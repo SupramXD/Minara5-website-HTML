@@ -634,6 +634,7 @@
     const swapContent = (p) => {
       if (!p) return;
       window.product = p;
+      try { document.dispatchEvent(new CustomEvent('minara:product', { detail: p })); } catch (e) { }
       const formatPrice = window.formatPrice || (val => {
         if (val === undefined || val === null || isNaN(val)) return "0";
         return Math.round(Number(val)).toString();

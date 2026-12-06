@@ -159,6 +159,7 @@ Studio Extrait is not associated with, endorsed by, sponsored by or manufactured
 
 ## 12. Machine-readable resources
 
+- Static fragrance index (no JavaScript): https://studioextrait.co.za/fragrances.html
 - Product records: https://studioextrait.co.za/products.json
 - Sitemap: https://studioextrait.co.za/sitemap.xml
 - Short index: https://studioextrait.co.za/llms.txt

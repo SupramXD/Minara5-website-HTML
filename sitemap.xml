@@ -1,13 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://studioextrait.co.za/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://studioextrait.co.za/images/second-hero/left.jpg</image:loc>
+      <image:title>Studio Extrait extrait de parfum</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://studioextrait.co.za/catalog.html</loc>
+    <lastmod>2026-12-06</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://studioextrait.co.za/fragrances.html</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
@@ -17,24 +28,40 @@
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://studioextrait.co.za/images/products/profile-a-warm-day.webp</image:loc>
+      <image:title>Caribbean, inspired by JPG Le Male, Studio Extrait extrait de parfum 50ml</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://studioextrait.co.za/product.html?id=profile-wild-bergamot</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://studioextrait.co.za/images/products/profile-wild-bergamot.webp</image:loc>
+      <image:title>Wild Bergamot, inspired by Dior Sauvage, Studio Extrait extrait de parfum 50ml</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://studioextrait.co.za/product.html?id=profile-the-bouquet</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://studioextrait.co.za/images/products/profile-the-bouquet.webp</image:loc>
+      <image:title>The Bouquet, inspired by Parfums de Marly Delina, Studio Extrait extrait de parfum 50ml</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://studioextrait.co.za/product.html?id=any-2-50ml-fragrances</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://studioextrait.co.za/images/products/any-2-50ml-fragrances.webp</image:loc>
+      <image:title>The Discovery Duet, any two 50ml Studio Extrait extraits</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://studioextrait.co.za/about.html</loc>
@@ -44,6 +71,12 @@
   </url>
   <url>
     <loc>https://studioextrait.co.za/returns-shipping.html</loc>
+    <lastmod>2026-12-06</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://studioextrait.co.za/contact.html</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -59,12 +92,6 @@
     <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://studioextrait.co.za/contact.html</loc>
-    <lastmod>2026-12-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://studioextrait.co.za/track-order.html</loc>

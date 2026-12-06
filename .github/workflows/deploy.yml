@@ -72,3 +72,10 @@ jobs:
 
       - name: Deploy hosting
         run: firebase deploy --only hosting --project minara5 --token "${{ secrets.FIREBASE_TOKEN }}" --non-interactive
+
+      # Tells Bing (and therefore Copilot / ChatGPT search surfaces), Yandex, Seznam,
+      # Naver and Yep that the pages changed, instead of waiting for their next crawl.
+      # The key file lives at the repo root; see tools/indexnow.js.
+      - name: Ping IndexNow
+        continue-on-error: true
+        run: node tools/indexnow.js

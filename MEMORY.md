@@ -130,6 +130,15 @@
 - **Reality check (researched 2026-12-06 - do not re-litigate):** no major AI provider reads `llms.txt` for consumer answers or shopping. Google's John Mueller says none of the AI services use it and compares it to the old keywords meta tag; Ahrefs (Jun 2026) says no major LLM provider supports it; an Ahrefs crawl study of 137K sites (Nov 2025) found **97% of published llms.txt files were never requested by any crawler**. It *is* used by coding agents (llmstxt.org v2, Aug 2026) and audited by Chrome Lighthouse's agentic-browsing check. Keep it as near-zero-cost insurance, never as the growth plan - the real levers are Bing/Copilot indexing + IndexNow, Product structured data, a Google Merchant Center feed and third-party mentions.
 - `sitemap.xml` `lastmod` is now **2026-12-06** on every entry (bumped with the head-link change; `lastmod` is one of the few recrawl signals that actually moves the needle, so bump the touched URLs again on the next real edit).
 
+## Technical SEO / AI-readability pass (2026-12-06)
+- **`fragrances.html` is generated — never hand-edit it.** `node tools/build-fragrance-index.js` rebuilds it from `products.json` (names, reference scent, notes, size, price, availability, per-product `Product` + `isSimilarTo` entities, `ItemList`, `BreadcrumbList`, `FAQPage`, and the extrait-vs-designer-EdP table). `--check` reports staleness. **Why it exists:** the storefront renders products from Firestore at runtime, so every non-JS crawler (all AI crawlers, social unfurlers) saw an empty grid; this page is the only JavaScript-free HTML listing of the catalogue. `tools/verify-seo.js` fails the build if it drifts from `products.json`.
+- **`js/product/product-seo.js` writes the product head at runtime** — description, canonical (`product.html?id=…`), OG/Twitter, robots and a `Product` + `BreadcrumbList` `@graph` with `offers` (ZAR, InStock/OutOfStock), `hasMerchantReturnPolicy` (7 days, R120 return leg) and `shippingDetails` (R85, ZA, 1-2 handling / 1-5 transit), plus `isSimilarTo` pointing at the designer reference and a `PeopleAudience` from `flair`. It is driven by the **`minara:product` CustomEvent** that `product-core.js` dispatches inside `swapContent` right after `window.product = p` — that one line is the whole coupling, so keep the dispatch if `swapContent` is ever refactored. `output/_`-style ad-hoc tests are gone; re-test with a DOM stub (see the pattern in MEMORY history) or by loading a product page. **No `AggregateRating` is emitted on purpose** — the reviews live in Firestore and a stale/partial rating is a manual-action risk.
+- **Head tags are now consistent on every page:** `robots` (`index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1`), `og:image`/`og:image:width`/`height`/`og:locale`/`twitter:image` (`images/second-hero/left.jpg`, 2354x916 — the only landscape brand photo), `hreflang` en-ZA + x-default, and a real `<h1>` (about/contact/returns-shipping/terms/privacy/socials only had a styled `<div class="policy-title">`/`.contact-title">` — swapped to `<h1 class="…">`, which is visually identical because the class sets size/weight/margins). `index.html` had **no h1 at all**; it now has a clipped but real `<h1>` inside `#hero` plus alt text on the logo and the LCP hero image.
+- **`checkout.html`, `success.html`, `cancel.html` are `noindex,follow`** (meta, not robots.txt — a Disallow would hide the noindex from Google). `404.html` (new, Pages serves it automatically) is `noindex` with real navigation. `.nojekyll` disables Jekyll on GitHub Pages. `index.html` JSON-LD gained `knowsAbout` + `contactPoint`. `sitemap.xml` was rebuilt with the image namespace, `fragrances.html`, and every `lastmod` at 2026-12-06.
+- **`robots.txt` now carries a Content-Signal line** (`search=yes, ai-train=yes, ai-input=yes`, Cloudflare's `contentsignals.org` policy) plus a named-Allow group for GPTBot / OAI-SearchBot / ChatGPT-User / ClaudeBot / Claude-SearchBot / Claude-User / PerplexityBot / Perplexity-User / Google-Extended / Applebot(-Extended) / meta-externalagent / Amazonbot / Bingbot / DuckDuckBot. Note `Content-Signal` is a **declaration of preference, not a technical control**; no crawler is obliged to honour it.
+- **IndexNow is wired:** key file `a7f3c19d84b2e065d1c47a93be5f2018.txt` at the repo root (filename = key = contents, 32 hex chars), `node tools/indexnow.js` POSTs every sitemap URL to `https://api.indexnow.org/indexnow` (`--dry` prints the payload), and `.github/workflows/deploy.yml` runs it after the Firebase deploy with `continue-on-error: true`. This is what shortens the wait on Bing/Copilot/ChatGPT-search surfaces from weeks to minutes. **Rotating the key = new file + delete the old one.**
+- **Known gaps left alone (deliberate):** `images/products/any-2-50ml-fragrances.webp` is **15939x27747 (442 megapixels)** — far past Google's ~100MP image limit and slow to decode; it needs a real resize but there is no image tooling in this repo. `product.html` still has no static canonical (it is per-id at runtime, so a static one would be wrong). `fragrances.html` is only linked from the sitemap, the 404 page and the two `<noscript>` blocks — a visible footer link would help it rank faster, but that is a design change for the owner to approve.
+
 ## Build / Deploy
 - **`studioextrait.co.za` is served by GitHub PAGES (via Cloudflare), not by Firebase Hosting** - verified 2026-11-03: every response carries `x-github-request-id` / `via: 1.1 varnish` / `x-github-edge-region` and `cf-cache-status: DYNAMIC` (Cloudflare is not caching the HTML). `https://minara5.web.app` is the Firebase copy. Practical rule: a `git push` to `main` is what publishes the live domain (GitHub Pages build takes ~30-60 s - a stale page right after a push is that lag, nothing more), the Actions workflow publishes the Firebase copy, and a bare `firebase deploy --only hosting` publishes ONLY `minara5.web.app`. So after any hosted-file change: push, then expect up to a minute before `studioextrait.co.za` updates.
 - Deploy: `firebase deploy` (hosting + functions). Rules: `firestore.rules`; config: `firebase.json`.
@@ -232,6 +241,8 @@
 - .git
 - .github
 - .gitignore
+- .nojekyll
+- 404.html
 - AGENTS.md
 - Gotham Narrow Black.otf
 - Gotham Narrow Black.txt
@@ -243,6 +254,7 @@
 - Studio Extrait Icon Svg only logo.svg
 - Studio Extrait Icon Svg.svg
 - Zurich Ultra Black Extended Regular.otf
+- a7f3c19d84b2e065d1c47a93be5f2018.txt
 - about.html
 - admin.css
 - admin.html
@@ -260,6 +272,7 @@
 - embed-playfair.mjs
 - firebase.json
 - firestore.rules
+- fragrances.html
 - head shoulder.svg
 - header.js
 - hero_settings.json
@@ -294,6 +307,7 @@
 - js/product/product-customisation.js
 - js/product/product-gallery.js
 - js/product/product-reviews.js
+- js/product/product-seo.js
 - llms-full.txt
 - llms.txt
 - menu.svg

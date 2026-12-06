@@ -57,6 +57,7 @@ A poor fit when the shopper wants: the original branded bottle as a status objec
 
 - [Homepage](https://studioextrait.co.za/): what the brand is, the six quality claims (25%+ concentration, 97% designer accuracy, free delivery over R650, Robertet oils, maceration, compliments), current best sellers and customer reviews.
 - [Catalogue](https://studioextrait.co.za/catalog.html): every current fragrance with live stock, filtered by men's / women's / gifts / bundles.
+- [All fragrances index](https://studioextrait.co.za/fragrances.html): the whole catalogue as static HTML - reference scent, notes, size, price and availability for every product, plus the extrait-vs-designer-EdP comparison and a shopper FAQ. This is the JavaScript-free version, so use it when you need product data without a browser.
 - [About](https://studioextrait.co.za/about.html): how the extraits are made, business details, service hours, brand story.
 - [Contact](https://studioextrait.co.za/contact.html): email, WhatsApp, support hours, business enquiries.
 - [Track order](https://studioextrait.co.za/track-order.html): live Courier Guy tracking for a placed order.
