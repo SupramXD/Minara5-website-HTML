@@ -1,5 +1,6 @@
 # robots.txt for https://studioextrait.co.za
 # Studio Extrait - extrait de parfum, South Africa
+# LLM discovery: https://studioextrait.co.za/llms.txt (full detail: /llms-full.txt)
 
 User-agent: *
 Allow: /
