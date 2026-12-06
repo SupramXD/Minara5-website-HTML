@@ -3063,6 +3063,9 @@
     window.__payWarm = Object.create(null);
     let payWarmTimer = null;
     let payWarmOtherTimer = null;
+    // FIFO queue for the actual gateway calls (see warmGatewayNow): one at a time, so the
+    // server's "reuse this checkout session's pending order" can never see two calls at once.
+    let warmQueue = Promise.resolve();
 
     // Warming the other rails costs one extra hosted session per COMPLETE form (sessions
     // only expire, they charge nothing), and it is what makes "tap EFT, then tap
@@ -3236,6 +3239,25 @@
       el.addEventListener('blur', apply);
     })();
 
+    // One id per checkout, stable for the whole browser session, so the Cloud Function can
+    // REUSE the same pending order for every warm-up instead of inserting one per call
+    // (see saveOrReusePendingOrder in functions/index.js). Kept in sessionStorage so it
+    // survives the round trip to the gateway and back; success.html clears it.
+    function checkoutSessionId() {
+      try {
+        let id = window.sessionStorage.getItem('minara_checkout_session');
+        if (!id || id.length < 8) {
+          id = 'cs' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+          window.sessionStorage.setItem('minara_checkout_session', id);
+        }
+        return id;
+      } catch (e) {
+        // Private mode / storage disabled: the server falls back to one row per call
+        // (the old behaviour). Never break the checkout over a storage exception.
+        return '';
+      }
+    }
+
     // Everything the gateway needs, in the exact shape handleCheckoutSubmit sends -
     // one builder for the warm-up and for the submit, so the two can never drift.
     function collectCheckoutOrder() {
@@ -3304,7 +3326,8 @@
         })),
         total: finalTotal,
         callbackUrl: window.location.origin + '/success.html',
-        cancelUrl: window.location.origin + '/cancel.html'
+        cancelUrl: window.location.origin + '/cancel.html',
+        checkoutSessionId: checkoutSessionId()
       };
 
       return { activeItems, payload, finalTotal, firstName, lastName, email, phone, compiledAddress };
@@ -3400,7 +3423,13 @@
       if (existing) return existing.promise;
 
       const record = { key, gateway: resolved, createdAt: Date.now(), settledAt: 0, settled: false, promise: null };
-      record.promise = createGatewaySession(resolved, order.payload).then((data) => {
+      // Serialise the calls: two warm-ups racing each other would both see "no pending
+      // order for this session yet" on the server and insert two rows. One at a time keeps
+      // the reuse reliable, and the queue is FIFO so the newest payload always wins.
+      const start = () => createGatewaySession(resolved, order.payload);
+      const queued = warmQueue.then(start, start);
+      warmQueue = queued.catch(() => {});
+      record.promise = queued.then((data) => {
         record.settled = true;
         record.settledAt = Date.now();
         if (data && data.redirectUrl) warmGatewayDestination(data.redirectUrl);
@@ -3493,7 +3522,10 @@
       const form = document.getElementById('checkoutDetailsForm');
       if (form && form.dataset.warmBound !== 'true') {
         form.dataset.warmBound = 'true';
-        const onEdit = () => window.schedulePaymentWarm(400);
+        // 900ms, not 400: every keystroke in a complete form used to reach the Cloud
+        // Function, and every one of those calls created a pending order. The server now
+        // reuses one row per checkout, and this just keeps the call volume sane.
+        const onEdit = () => window.schedulePaymentWarm(900);
         form.addEventListener('input', onEdit);
         form.addEventListener('change', onEdit);
       }

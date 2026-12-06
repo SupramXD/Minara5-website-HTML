@@ -919,6 +919,14 @@
           console.warn('Could not clear the saved checkout details:', draftErr);
         }
 
+        // A paid checkout ends the checkout session: the next visit must start a NEW
+        // pending order instead of updating this one (checkout.html's checkoutSessionId).
+        try {
+          sessionStorage.removeItem('minara_checkout_session');
+        } catch (sessionErr) {
+          console.warn('Could not clear the checkout session id:', sessionErr);
+        }
+
         // Use verified order data if present, or local fallback
         const finalOrder = verifiedOrder || orderData || {};
         const refToDisplay = finalOrder.orderId || activeRef;

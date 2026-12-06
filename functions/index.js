@@ -1383,6 +1383,74 @@ async function generateOrderReference() {
 }
 
 /**
+ * A checkout page warms its gateway session ahead of the click, and it does that more
+ * than once while the customer finishes typing (see checkout.html: `warmPaymentSession`).
+ * Every one of those calls used to mint a BRAND NEW pending order, so one abandoned
+ * checkout could leave 15+ "pending_payment" rows behind, all within a minute.
+ *
+ * The page now sends a `checkoutSessionId` that is stable for the whole checkout, and
+ * this helper REUSES the pending order that already belongs to it - updating the fields
+ * that can still change (items, total, address, contact) instead of inserting a row.
+ *
+ * Safety rules, all deliberate:
+ * - only a document that is still unpaid is ever reused (`paid !== true`, status
+ *   `pending_payment`, `stockDeducted` falsy), so a paid order is never touched;
+ * - only a document younger than CHECKOUT_REUSE_WINDOW_MS, so an old abandoned row can
+ *   never be resurrected as "the order";
+ * - equality-only queries, so no composite index is required.
+ * The webhooks write their own `paymentGateway` when a payment is confirmed, so a
+ * document reused across rails still ends up telling the truth about how it was paid.
+ */
+const CHECKOUT_REUSE_WINDOW_MS = 2 * 60 * 60 * 1000;
+
+function normaliseCheckoutSessionId(raw) {
+  const id = String(raw || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  return id.length >= 8 ? id : "";
+}
+
+async function saveOrReusePendingOrder(orderDoc, sessionId) {
+  if (sessionId) {
+    try {
+      const snap = await firestore.collection("orders")
+          .where("checkoutSessionId", "==", sessionId)
+          .where("paid", "==", false)
+          .get();
+
+      let reusable = null;
+      snap.forEach((doc) => {
+        const data = doc.data() || {};
+        if (data.stockDeducted) return;
+        if (data.status && data.status !== "pending_payment") return;
+        const createdAt = Date.parse(data.createdAt || data.timestamp || 0) || 0;
+        if (Date.now() - createdAt > CHECKOUT_REUSE_WINDOW_MS) return;
+        if (!reusable || createdAt > reusable.createdAt) reusable = {id: doc.id, createdAt};
+      });
+
+      if (reusable) {
+        // Update only what a shopper can still change. The document id (= the order
+        // number) and its original createdAt are never rewritten, so the row keeps the
+        // moment the checkout first existed.
+        const updates = {...orderDoc};
+        delete updates.createdAt;
+        await firestore.collection("orders").doc(reusable.id).set({
+          ...updates,
+          orderId: reusable.id,
+          updatedAt: new Date().toISOString(),
+          reusedByWarmup: admin.firestore.FieldValue.increment(1),
+        }, {merge: true});
+        logger.info(`Reused pending order ${reusable.id} for checkout session ${sessionId}.`);
+        return reusable.id;
+      }
+    } catch (err) {
+      // A failed lookup must never block a customer's payment: fall through and create.
+      logger.warn("Could not look up a pending order for this checkout session:", err);
+    }
+  }
+
+  return createOrderWithUniqueNumber({...orderDoc, checkoutSessionId: sessionId || null});
+}
+
+/**
  * Save a brand-new order under a unique number.
  * `create()` (not `set()`) is what makes the "no overlap" rule airtight: if two
  * checkouts pick the same number at the same moment, the second write fails with
@@ -1449,7 +1517,10 @@ exports.createYocoCheckout = onCall({secrets: [yocoSecretKey]}, async (request) 
 
   // Save the pending order before the customer leaves the site. The number is
   // allocated and verified here, atomically - no previous order can be replaced.
-  const reference = await createOrderWithUniqueNumber(orderDoc);
+  // A warm-up for the SAME checkout session reuses that session's pending row
+  // instead of inserting another one (see saveOrReusePendingOrder).
+  const checkoutSessionId = normaliseCheckoutSessionId((request.data || {}).checkoutSessionId);
+  const reference = await saveOrReusePendingOrder(orderDoc, checkoutSessionId);
 
   const withReference = (baseUrl, fallback) => {
     const target = baseUrl || fallback;
@@ -1663,7 +1734,10 @@ exports.createOzowCheckout = onCall({
 
   // Save the pending order before the customer leaves the site. The number is
   // allocated and verified here, atomically - no previous order can be replaced.
-  reference = await createOrderWithUniqueNumber(orderDoc, reference);
+  // A warm-up for the SAME checkout session reuses that session's pending row
+  // instead of inserting another one (see saveOrReusePendingOrder).
+  const checkoutSessionId = normaliseCheckoutSessionId((request.data || {}).checkoutSessionId);
+  reference = await saveOrReusePendingOrder(orderDoc, checkoutSessionId);
   // The customer sees this line in their own banking app, so it is rebuilt from
   // the final number.
   bankReference = reference.replace(/[^a-zA-Z0-9 -]/g, "").slice(0, 20);

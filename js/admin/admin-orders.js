@@ -55,6 +55,162 @@ function ordJsAttr(value) {
 }
 window.ordJsAttr = ordJsAttr;
 
+// -----------------------------------------------------------------------------
+// Duplicate pending orders
+// -----------------------------------------------------------------------------
+// Before 2026-12-06 checkout.html warmed the gateway session ahead of the click, and
+// every warm-up created a BRAND NEW pending order - one abandoned checkout could leave
+// a dozen or more "pending_payment" rows seconds apart. New orders reuse one row per
+// checkout session (saveOrReusePendingOrder in functions/index.js). These helpers hide
+// the rows that were already written, and let the desk delete the stale ones.
+const DUP_SAME_CHECKOUT_MS = 15 * 60 * 1000;       // rows from one checkout land in seconds
+const DUP_DELETE_AFTER_MS = 30 * 60 * 1000;        // never delete a row a live payment may use
+
+function isUnpaidPendingOrder(o) {
+  if (!o || o.paid || o.stockDeducted) return false;
+  const status = String(o.status || '');
+  return status === '' || status === 'pending' || status === 'pending_payment';
+}
+
+function orderCreatedMs(o) {
+  const t = o.createdAt || o.timestamp || 0;
+  const ms = new Date(t).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function orderDedupKey(o) {
+  const email = String(o.email || '').trim().toLowerCase();
+  const phone = String(o.phone || '').replace(/\D/g, '');
+  const total = Number(o.total || 0).toFixed(2);
+  const items = Array.isArray(o.items)
+    ? o.items.map(function (i) { return (i.id || i.name || '') + 'x' + (i.quantity || 1); }).sort().join(',')
+    : '';
+  return email + '|' + phone + '|' + total + '|' + items;
+}
+
+// Returns { visible, duplicates }: `visible` is what the desk should render, `duplicates`
+// is every row hidden behind a newer twin (newest wins - it is the row the customer's live
+// gateway session points at). Order-independent: works whether the caller sorted newest
+// first or not.
+function collapseDuplicatePendingOrders(orders) {
+  const list = Array.isArray(orders) ? orders.slice() : [];
+  const clusters = Object.create(null); // dedup key -> [{ newest, order }]
+  const duplicates = [];
+
+  list.forEach(function (o) {
+    if (!isUnpaidPendingOrder(o)) return;
+    const key = orderDedupKey(o);
+    const created = orderCreatedMs(o);
+    const bucket = clusters[key] || (clusters[key] = []);
+
+    let cluster = null;
+    for (let i = 0; i < bucket.length; i++) {
+      if (Math.abs(created - bucket[i].newest) <= DUP_SAME_CHECKOUT_MS) {
+        cluster = bucket[i];
+        break;
+      }
+    }
+
+    if (!cluster) {
+      bucket.push({ newest: created, order: o });
+      return;
+    }
+    if (created > cluster.newest) {
+      duplicates.push(cluster.order);
+      cluster.order = o;
+      cluster.newest = created;
+    } else {
+      duplicates.push(o);
+    }
+  });
+
+  const hiddenIds = new Set(duplicates.map(function (o) { return o.id; }));
+  return {
+    visible: list.filter(function (o) { return !hiddenIds.has(o.id); }),
+    duplicates: duplicates
+  };
+}
+window.collapseDuplicatePendingOrders = collapseDuplicatePendingOrders;
+
+function renderDuplicateCleanupBar(info) {
+  const host = document.getElementById('ordersCardsContainer');
+  if (!host || !host.parentNode) return;
+
+  let bar = document.getElementById('ordDupBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'ordDupBar';
+    host.parentNode.insertBefore(bar, host);
+  }
+
+  const stale = (info && info.duplicates ? info.duplicates : []).filter(function (o) {
+    return Date.now() - orderCreatedMs(o) > DUP_DELETE_AFTER_MS;
+  });
+
+  if (!stale.length) {
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+    return;
+  }
+
+  bar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 14px;padding:10px 14px;' +
+    'border:1px solid #e5e7eb;border-left:3px solid #c9a227;border-radius:8px;background:#fffdf3;' +
+    'font-size:12px;color:#3f3a26;line-height:1.5;';
+  bar.innerHTML =
+    '<span style="flex:1 1 260px;">' +
+    '<strong>' + stale.length + '</strong> duplicate pending order' + (stale.length === 1 ? '' : 's') +
+    ' hidden (same customer, same basket, same minute). Paid orders are never touched.' +
+    '</span>' +
+    '<button type="button" onclick="window.cleanDuplicateOrders()" style="cursor:pointer;border:1px solid #3f3a26;' +
+    'background:#3f3a26;color:#fff;border-radius:6px;padding:7px 14px;font-size:11px;letter-spacing:.08em;' +
+    'text-transform:uppercase;font-weight:700;">Delete ' + stale.length + ' stale duplicate' + (stale.length === 1 ? '' : 's') + '</button>';
+}
+
+// Deletes the hidden duplicates that are old enough that no payment can still be in
+// flight. Re-checks every guard on the live list before touching Firestore.
+window.cleanDuplicateOrders = async function () {
+  const info = collapseDuplicatePendingOrders(adminOrders);
+  const stale = info.duplicates.filter(function (o) {
+    return Date.now() - orderCreatedMs(o) > DUP_DELETE_AFTER_MS;
+  });
+
+  if (!stale.length) {
+    showCopyToast('No stale duplicates to remove');
+    return;
+  }
+  if (!window.confirm('Delete ' + stale.length + ' duplicate pending order' + (stale.length === 1 ? '' : 's') +
+    '?\n\nOnly unpaid rows with no stock deducted are removed. Paid orders are never touched.')) {
+    return;
+  }
+  if (!(window.db && window.dbDoc && window.dbDeleteDoc)) {
+    alert('Firestore is not ready - refresh the admin page and try again.');
+    return;
+  }
+
+  const ids = new Set();
+  let failed = 0;
+  for (let i = 0; i < stale.length; i++) {
+    const order = stale[i];
+    try {
+      await window.dbDeleteDoc(window.dbDoc(window.db, 'orders', order.id));
+      ids.add(order.id);
+    } catch (err) {
+      failed += 1;
+      console.error('Could not delete duplicate order ' + order.id, err);
+    }
+  }
+
+  // Mutate in place: `adminOrders` is shared with window.adminOrders, and other managers
+  // hold a reference to the same array.
+  for (let i = adminOrders.length - 1; i >= 0; i--) {
+    if (ids.has(adminOrders[i].id)) adminOrders.splice(i, 1);
+  }
+  renderOrdersView();
+  showCopyToast(failed
+    ? 'Removed ' + ids.size + ' duplicate(s), ' + failed + ' failed'
+    : 'Removed ' + ids.size + ' duplicate pending order' + (ids.size === 1 ? '' : 's'));
+};
+
 // Preload products.json for instant perfume thumbnail matching
 async function loadProductsCatalogForOrders() {
   try {
@@ -279,12 +435,19 @@ function getProductImageForItem(item) {
 
     // Unified Render Dispatcher
     function renderOrdersView() {
+      // 0. One row per real order: the pre-warm dupes are hidden here (and offered for
+      //    deletion by the bar above the list). Everything below counts the VISIBLE rows,
+      //    so the filter chips and the desk agree with each other.
+      const deduped = collapseDuplicatePendingOrders(adminOrders);
+      const rows = deduped.visible;
+      renderDuplicateCleanupBar(deduped);
+
       // 1. Calculate Filter Chip Counts
-      const totalAll = adminOrders.length;
-      const totalPaid = adminOrders.filter(o => o.paid || o.status === "paid" || o.status === "Pending Shipment").length;
-      const totalPending = adminOrders.filter(o => !o.paid && o.status !== "paid" && o.status !== "Shipped" && o.status !== "Delivered").length;
-      const totalShipped = adminOrders.filter(o => o.status === "Shipped").length;
-      const totalDelivered = adminOrders.filter(o => o.status === "Delivered").length;
+      const totalAll = rows.length;
+      const totalPaid = rows.filter(o => o.paid || o.status === "paid" || o.status === "Pending Shipment").length;
+      const totalPending = rows.filter(o => !o.paid && o.status !== "paid" && o.status !== "Shipped" && o.status !== "Delivered").length;
+      const totalShipped = rows.filter(o => o.status === "Shipped").length;
+      const totalDelivered = rows.filter(o => o.status === "Delivered").length;
 
       const cAll = document.getElementById("countOrders_all");
       const cPaid = document.getElementById("countOrders_paid");
@@ -299,15 +462,15 @@ function getProductImageForItem(item) {
       if (cDelv) cDelv.textContent = totalDelivered;
 
       // 2. Filter Orders
-      let filtered = adminOrders;
+      let filtered = rows;
       if (activeOrderFilter === "paid") {
-        filtered = adminOrders.filter(o => o.paid || o.status === "paid" || o.status === "Pending Shipment");
+        filtered = rows.filter(o => o.paid || o.status === "paid" || o.status === "Pending Shipment");
       } else if (activeOrderFilter === "pending_payment") {
-        filtered = adminOrders.filter(o => !o.paid && o.status !== "paid" && o.status !== "Shipped" && o.status !== "Delivered");
+        filtered = rows.filter(o => !o.paid && o.status !== "paid" && o.status !== "Shipped" && o.status !== "Delivered");
       } else if (activeOrderFilter === "shipped") {
-        filtered = adminOrders.filter(o => o.status === "Shipped");
+        filtered = rows.filter(o => o.status === "Shipped");
       } else if (activeOrderFilter === "delivered") {
-        filtered = adminOrders.filter(o => o.status === "Delivered");
+        filtered = rows.filter(o => o.status === "Delivered");
       }
 
       // 3. Search Query Filter
