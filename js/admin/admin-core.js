@@ -81,6 +81,9 @@
     if (tabId === 'finance-tab' && typeof window.loadFinance === 'function') {
       window.loadFinance(true);
     }
+    if (tabId === 'cart-tab' && typeof window.loadCartSettings === 'function') {
+      window.loadCartSettings();
+    }
   };
 
   // Safe fallback logout if auth module is loading asynchronously

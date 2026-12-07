@@ -27,10 +27,16 @@ setGlobalOptions({maxInstances: 10});
 // Access secrets configured via Firebase Secret Manager
 const githubTokenSecret = defineSecret("GITHUB_TOKEN");
 const courierGuySecret = defineSecret("COURIER_GUY_API_KEY");
-// Yoco Checkout API keys (test keys today, swap the same secret names for the
-// live keys once the domain is verified in the Yoco App).
-const yocoSecretKey = defineSecret("YOCO_TEST_SECRET_KEY");
+// Yoco Checkout API keys. The LIVE pair is `YOCO_SECRET_KEY` (sk_live_...) and
+// `YOCO_PUBLIC_KEY` (pk_live_...). The old test pair stays bound as a fallback
+// so the same code can still run against test-mode credentials - the live key
+// is PREFERRED whenever it is configured (see getYocoSecretKey).
+const yocoLiveSecretKey = defineSecret("YOCO_SECRET_KEY");
+const yocoTestSecretKey = defineSecret("YOCO_TEST_SECRET_KEY");
+const yocoPublicKeySecret = defineSecret("YOCO_PUBLIC_KEY");
 // Signing secret returned once by POST https://payments.yoco.com/api/webhooks.
+// For LIVE payments this must be the LIVE webhook's own `whsec_...` - the test
+// webhook's signing secret will not verify live events.
 const yocoWebhookSecret = defineSecret("YOCO_WEBHOOK_SECRET");
 
 // Ozow Payments API credentials (instant EFT). A Payin site has three values,
@@ -95,7 +101,17 @@ const FUNCTIONS_BASE_URL = process.env.FUNCTIONS_BASE_URL ||
  * browser - it is used for display/debugging only, never to authorise a charge.
  */
 function getYocoPublicKey() {
-  return process.env.YOCO_PUBLIC_KEY || YOCO_PUBLIC_KEY_DEFAULT;
+  let key = "";
+  try {
+    key = yocoPublicKeySecret.value();
+  } catch (e) {
+    // Ignore error if the secret is not initialised (e.g. emulator runs).
+  }
+  if (!key) {
+    key = process.env.YOCO_PUBLIC_KEY || "";
+  }
+  key = String(key).trim();
+  return key || YOCO_PUBLIC_KEY_DEFAULT;
 }
 
 /**
@@ -103,16 +119,32 @@ function getYocoPublicKey() {
  * checkout sessions are always created here on the server, as Yoco requires.
  */
 function getYocoSecretKey() {
-  let key = "";
+  // LIVE first: once YOCO_SECRET_KEY is configured the store charges real money.
+  let live = "";
   try {
-    key = yocoSecretKey.value();
+    live = yocoLiveSecretKey.value();
   } catch (e) {
     // Ignore error if the secret is not initialised (e.g. emulator runs).
   }
-  if (!key) {
-    key = process.env.YOCO_TEST_SECRET_KEY || process.env.YOCO_SECRET_KEY || "";
+  if (!live) {
+    live = process.env.YOCO_SECRET_KEY || "";
   }
-  return String(key).trim();
+  live = String(live).trim();
+  if (live) {
+    return live;
+  }
+
+  // Fall back to the TEST key so the same code still runs in test mode.
+  let test = "";
+  try {
+    test = yocoTestSecretKey.value();
+  } catch (e) {
+    // Ignore error if the secret is not initialised.
+  }
+  if (!test) {
+    test = process.env.YOCO_TEST_SECRET_KEY || "";
+  }
+  return String(test).trim();
 }
 
 /**
@@ -1206,6 +1238,19 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
       const updatedJsonBase64 = Buffer.from(updatedJsonStr, "utf-8").toString("base64");
       await writeFileToGitHub("custom_text_settings.json", updatedJsonBase64, "Update custom text settings", settingsSha, token);
       return {success: true, message: "Custom text settings synced to GitHub."};
+    } else if (action === "saveCartSettings") {
+      // Storefront behaviour flags (Admin -> Cart tab). Only the upsell toggle is
+      // stored today; anything unknown is dropped so a payload can never publish
+      // an arbitrary shape to the public JSON.
+      const settingsData = payload && typeof payload === "object" ? payload : {};
+      const clean = {
+        upsellEnabled: settingsData.upsellEnabled === true,
+        updatedAt: new Date().toISOString(),
+      };
+      const {sha: cartSha} = await getFileShaAndContent("cart_settings.json", token);
+      const updatedJsonBase64 = Buffer.from(JSON.stringify(clean, null, 2), "utf-8").toString("base64");
+      await writeFileToGitHub("cart_settings.json", updatedJsonBase64, "Update cart settings (upsell toggle)", cartSha, token);
+      return {success: true, message: "Cart settings synced to GitHub."};
     } else {
       throw new HttpsError("invalid-argument", `Action ${action} is not supported.`);
     }
@@ -1476,7 +1521,7 @@ async function createOrderWithUniqueNumber(orderDoc, preferredReference) {
   throw new HttpsError("internal", "Could not allocate a free order number. Please try again.");
 }
 
-exports.createYocoCheckout = onCall({secrets: [yocoSecretKey]}, async (request) => {
+exports.createYocoCheckout = onCall({secrets: [yocoLiveSecretKey, yocoTestSecretKey, yocoPublicKeySecret]}, async (request) => {
   const {customer, items, shipping, total, callbackUrl, cancelUrl} = request.data || {};
   if (!customer || !customer.email || !items || !Array.isArray(items) || items.length === 0 || !total) {
     throw new HttpsError("invalid-argument", "Missing required order details.");
@@ -1858,11 +1903,11 @@ exports.createOzowCheckout = onCall({
  * PayFast/Paystack integration) still call these names, so they stay wired to
  * the Yoco Checkout session creator. Safe to delete once nothing calls them.
  */
-exports.createPayFastTransaction = onCall({secrets: [yocoSecretKey]}, async (request) => {
+exports.createPayFastTransaction = onCall({secrets: [yocoLiveSecretKey, yocoTestSecretKey, yocoPublicKeySecret]}, async (request) => {
   return exports.createYocoCheckout.run(request);
 });
 
-exports.createPaystackTransaction = onCall({secrets: [yocoSecretKey]}, async (request) => {
+exports.createPaystackTransaction = onCall({secrets: [yocoLiveSecretKey, yocoTestSecretKey, yocoPublicKeySecret]}, async (request) => {
   return exports.createYocoCheckout.run(request);
 });
 
@@ -1963,7 +2008,7 @@ async function handleYocoWebhook(req, res) {
 }
 
 exports.yocoWebhook = onRequest({
-  secrets: [yocoSecretKey, yocoWebhookSecret, githubTokenSecret],
+  secrets: [yocoLiveSecretKey, yocoTestSecretKey, yocoWebhookSecret, githubTokenSecret],
 }, handleYocoWebhook);
 
 /**
@@ -1971,11 +2016,11 @@ exports.yocoWebhook = onRequest({
  * they now process Yoco payment notifications. Safe to delete later.
  */
 exports.payfastWebhook = onRequest({
-  secrets: [yocoSecretKey, yocoWebhookSecret, githubTokenSecret],
+  secrets: [yocoLiveSecretKey, yocoTestSecretKey, yocoWebhookSecret, githubTokenSecret],
 }, handleYocoWebhook);
 
 exports.paystackWebhook = onRequest({
-  secrets: [yocoSecretKey, yocoWebhookSecret, githubTokenSecret],
+  secrets: [yocoLiveSecretKey, yocoTestSecretKey, yocoWebhookSecret, githubTokenSecret],
 }, handleYocoWebhook);
 
 /**

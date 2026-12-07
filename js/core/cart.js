@@ -26,6 +26,45 @@
     }
   };
 
+  // ---------------------------------------------------------------------------
+  // Upsell / 2nd-bottle offer flag (Admin -> Cart tab)
+  // ---------------------------------------------------------------------------
+  // The owner can switch the upsell off from Admin -> Cart. That flag is published
+  // to `cart_settings.json` (public, same-origin) and mirrored in the admin-only
+  // Firestore doc `settings/cart`. It is read here once per page and cached, so the
+  // bag drawer's "add a 2nd bottle" nudge and the catalog's ?topup=1 prices can both
+  // obey it. Default is OFF until the JSON proves otherwise - a missing/unreadable
+  // file must never switch an offer ON.
+  (function loadUpsellSetting() {
+    if (typeof window === 'undefined') return;
+    const KEY = 'minara_cart_settings';
+    const apply = (enabled) => {
+      window.minaraUpsellEnabled = enabled === true;
+      try {
+        window.dispatchEvent(new CustomEvent('minara:upsell-settings', { detail: { enabled: window.minaraUpsellEnabled } }));
+      } catch (e) { /* CustomEvent unavailable - the drawer reads the flag directly */ }
+    };
+
+    // Cached answer first, so a returning visitor gets a stable value immediately.
+    try {
+      const cached = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (cached && typeof cached.upsellEnabled === 'boolean') apply(cached.upsellEnabled);
+    } catch (e) { /* ignore a damaged cache */ }
+    if (typeof window.minaraUpsellEnabled !== 'boolean') window.minaraUpsellEnabled = false;
+
+    // Then refresh from the published JSON (tiny, cache-busted, same origin).
+    try {
+      fetch('cart_settings.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(res => (res && res.ok ? res.json() : null))
+        .then(data => {
+          if (!data || typeof data.upsellEnabled !== 'boolean') return;
+          try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* storage disabled */ }
+          apply(data.upsellEnabled);
+        })
+        .catch(() => { /* keep the cached/default value */ });
+    } catch (e) { /* fetch unavailable */ }
+  })();
+
   // Helper to format price
   function getFormattedPrice(val) {
     if (typeof window.formatPrice === 'function') return window.formatPrice(val);
@@ -523,7 +562,7 @@
         const bottlePrice = Math.max(0, repPrice - saving);
         // else if (projCount === 3 && projSub >= 1300) saving = 486;
         // else if (projCount > 3 && projSub >= 1400) saving = Math.floor(projCount / 2) * 241;
-        if (saving > 0 && projSub >= 650) {
+        if (saving > 0 && projSub >= 650 && window.minaraUpsellEnabled === true) {
           nudge = `
           <a href="catalog.html?topup=1" style="margin-top:12px; display:flex; align-items:center; justify-content:center; gap:7px; padding-top:14px; padding-bottom:4px; border-top:1px solid #ececec; font-family:'Gotham Narrow Bold', sans-serif; font-size:10px; letter-spacing:0.9px; text-transform:uppercase; color:#000; text-decoration:none;">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1106e8" stroke-width="2" style="flex-shrink:0;"><path d="M12 5v14M5 12h14"/></svg>

@@ -34,12 +34,18 @@
         return false;
       }
     };
+    const upsellEnabled = () => window.minaraUpsellEnabled === true;
     const syncTopupState = () => {
-      if (document.body) document.body.classList.toggle('topup', requestedTopup && cartHasItems());
+      // The discounted ?topup=1 prices render only when the admin has the upsell
+      // switched ON (Admin -> Cart). With it off, a shared ?topup=1 link shows the
+      // normal catalog prices, never the R254 crossout.
+      if (document.body) document.body.classList.toggle('topup', requestedTopup && cartHasItems() && upsellEnabled());
     };
     syncTopupState();
     // Emptying the bag must immediately drop the upsell price from this page too.
     window.addEventListener('minara:cart-updated', syncTopupState);
+    // Re-sync when the cart_settings.json flag arrives (it is fetched asynchronously).
+    window.addEventListener('minara:upsell-settings', syncTopupState);
     const formatPrice = window.formatPrice || (val => {
       if (val === undefined || val === null || isNaN(val)) return "0";
       return Math.round(Number(val)).toString();

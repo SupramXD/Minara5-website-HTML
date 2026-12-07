@@ -116,6 +116,7 @@
               <button class="tab-btn" onclick="switchTab('reviews-tab')">Reviews Manager</button>
               <button class="tab-btn" onclick="switchTab('featured-reviews-tab')">⭐ Homepage Reviews</button>
               <button class="tab-btn" onclick="switchTab('features-tab')">📝 Homepage Feature Boxes & Site Texts (Returns, Accordions, Footer)</button>
+              <button class="tab-btn" onclick="switchTab('cart-tab')">🛒 Cart</button>
             </div>
 
             <!-- UNIFIED TAB: GENERAL STATISTICS & VISITOR TRACKING -->
@@ -520,6 +521,43 @@
                   </table>
                 </div>
 
+              </div>
+            </div>
+
+            <!-- TAB: CART SETTINGS (2nd-bottle upsell toggle) -->
+            <div id="cart-tab" class="tab-content">
+              <div class="console-panel full-width-panel" style="margin-bottom: 30px;">
+                <div class="panel-header">
+                  <h2 class="panel-title">Cart &amp; Upsell</h2>
+                  <span class="stat-label" style="font-size: 10px;">Storefront behaviour</span>
+                </div>
+
+                <div style="max-width: 660px;">
+                  <p style="font-size: 12.5px; color: var(--text-muted); line-height: 1.7; margin-bottom: 22px;">
+                    The <strong style="color:#fff;">2nd-bottle upsell</strong> is the &ldquo;tap to add a 2nd bottle&rdquo;
+                    nudge in the bag drawer plus the discounted <code>?topup=1</code> prices on the catalog. Switch it off
+                    to hide the whole offer from shoppers. The normal multi-bottle discount still applies when someone adds
+                    two bottles on their own.
+                  </p>
+
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:20px; padding:18px 20px; border:1px solid var(--border-color); border-radius:8px; background:rgba(255,255,255,0.02);">
+                    <div>
+                      <div style="font-family:'Outfit', sans-serif; font-weight:700; font-size:14px; text-transform:uppercase; letter-spacing:1px; color:#fff;">
+                        2nd-Bottle Upsell
+                        <span id="cartUpsellStateLabel" style="color: var(--danger); margin-left: 6px;">OFF</span>
+                      </div>
+                      <div id="cartUpsellStateNote" style="font-size:11.5px; color:var(--text-muted); margin-top:5px;">The 2nd-bottle upsell is hidden from shoppers.</div>
+                    </div>
+
+                    <label for="cartUpsellEnabled" aria-label="Toggle the 2nd-bottle upsell" style="position:relative; display:inline-block; width:56px; height:30px; flex-shrink:0; cursor:pointer;">
+                      <input type="checkbox" id="cartUpsellEnabled" onchange="handleToggleUpsell()" style="opacity:0; width:0; height:0; position:absolute;">
+                      <span id="cartUpsellTrack" aria-hidden="true" style="position:absolute; inset:0; background:#3a3a44; transition:.2s; border-radius:30px;"></span>
+                      <span id="cartUpsellKnob" aria-hidden="true" style="position:absolute; height:22px; width:22px; left:4px; top:4px; background:#fff; transition:.2s; border-radius:50%;"></span>
+                    </label>
+                  </div>
+
+                  <div id="cartSettingsStatus" style="font-size:11.5px; color:var(--text-muted); margin-top:16px;">Loading current setting&hellip;</div>
+                </div>
               </div>
             </div>
 
@@ -2803,7 +2841,8 @@
 
   <!-- Modular Admin Feature Scripts -->
   <script src="js/admin/admin-utils.js?v=20260915"></script>
-  <script src="js/admin/admin-core.js?v=20261103"></script>
+  <script src="js/admin/admin-core.js?v=20261207"></script>
+  <script src="js/admin/admin-cart.js?v=20261207"></script>
   <script src="js/admin/admin-users.js?v=20260826_1630"></script>
   <script src="js/admin/admin-checkout-emails.js?v=20261019"></script>
   <script src="js/admin/admin-notifications.js?v=20260826_1630"></script>
@@ -2818,6 +2857,6 @@
 
   <!-- Admin Auth & Security Gateway Bootstrapper -->
   <script type="module" src="js/admin/admin-auth.js?v=20261103"></script>
-  <script type="module" src="header.js?v=20261123"></script>
+  <script type="module" src="header.js?v=20261207"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
 ## Payments — Yoco Checkout API (replaced PayFast 2026-09-19)
 - Checkout is **server-side only** (Yoco requires it; the old browser-side PayFast sandbox fallback with hardcoded merchant credentials is gone). `createYocoCheckout` (callable) POSTs `https://payments.yoco.com/api/checkouts` with `Authorization: Bearer <secret>` + `Idempotency-Key: <reference>`, saves a pending `orders/<EXTRAIT-…>` doc (`paymentGateway: "yoco"`, `stockDeducted:false`) and returns `redirectUrl`; the storefront does `window.location.href = redirectUrl` so the browser keeps `studioextrait.co.za` as the referrer (that is what Yoco matches against a verified domain).
 - **Only the webhook may mark an order paid.** `yocoWebhook` (`POST /yocoWebhook`) verifies `webhook-signature` (HMAC-SHA256 of `webhook-id.webhook-timestamp.<rawBody>` with the base64-decoded `whsec_` secret, constant-time compare) → 403 on mismatch; it matches the order via `payload.metadata.orderId` (or `checkoutId`), sets `paid/status/yocoPaymentId/yocoAmountGross/yocoPaymentMethod/yocoCardScheme/yocoCardMask`, then deducts stock once. `success.html` therefore polls `verifyYocoPayment` (15 × 2 s) instead of trusting the browser callback.
-- Secrets: `YOCO_TEST_SECRET_KEY` (`sk_test_…`, also the natural home for the live key later) and `YOCO_WEBHOOK_SECRET` (`whsec_…`). Public test key `pk_test_2dff1e63rrv6qKe6af44` lives in `functions/index.js` (`YOCO_PUBLIC_KEY_DEFAULT`, overridable via `YOCO_PUBLIC_KEY`). Changing a secret's *value* = `firebase functions:secrets:set NAME --data-file <file>` → redeploy functions.
+- Secrets: the **LIVE** pair `YOCO_SECRET_KEY` (`sk_live_…`) + `YOCO_PUBLIC_KEY` (`pk_live_…`) is preferred by `getYocoSecretKey()`/`getYocoPublicKey()`; `YOCO_TEST_SECRET_KEY` (`sk_test_…`) and the `YOCO_PUBLIC_KEY_DEFAULT` `pk_test_…` in `functions/index.js` remain only as fallbacks. `YOCO_WEBHOOK_SECRET` (`whsec_…`) must be the **LIVE** webhook's signing secret once live (a test webhook secret cannot verify live events). Changing a secret's *value* = `firebase functions:secrets:set NAME --data-file <file>` → redeploy functions.
 - Webhook registered in the Yoco account (test mode): `sub_ngop46lJzpvsXnnuPeVuDnxB` → `https://us-central1-minara5.cloudfunctions.net/yocoWebhook`. A **live** webhook must be registered with the live secret key once live keys unlock (limit 5 webhooks/account, test+live share it).
 - Deprecated aliases kept for cached pages: `createPayFastTransaction`, `createPaystackTransaction`, `payfastWebhook`, `paystackWebhook`, `verifyPayFastPayment`, `verifyPaystackPayment` all forward to the Yoco functions — delete them once no cached storefront page calls them.
 - Verified end-to-end on deploy (2026-09-19): checkout creation returned `redirectUrl https://c.yoco.com/checkout/…`; a signed probe event returned `200 {"received":true,"matched":true}`; an unsigned one returned `403`; `verifyYocoPayment` returned `verified:true` for the webhook-paid doc and `pending:true` for an unpaid one (probe orders deleted afterwards).
@@ -195,6 +195,11 @@
 - Cards show `ONLY {X} LEFT` / `OUT OF STOCK` badge (`.se-card-badge`) when stock <= 2 (non-bundle); the badge is a FULL-WIDTH bar across the bottom of the image (`left:0; right:0; width:100%`) with centered text.
 - **No "AWAITING REVEAL" placeholder boxes** anywhere: catalog + home grids are cleared and populated only with real (Active) products; the dynamic placeholder loops and the static placeholder cards in `catalog.html`/`index.html` are removed.
 
+## Cart upsell toggle + checkout phone/giveaway (2026-12-07)
+- **Admin "Cart" tab toggles the 2nd-bottle upsell** (`admin.html` `#cart-tab`, `js/admin/admin-cart.js`, `admin-core.js` `cart-tab` loader). The switch saves itself through `handleToggleUpsell()` → `saveCartSettings()`: it writes the admin-only Firestore doc `settings/cart` (`{upsellEnabled}`) AND calls `syncToGithub({action:"saveCartSettings"})`, which publishes `cart_settings.json` at the repo root (new action in `functions/index.js`). `js/core/cart.js` fetches `cart_settings.json` once per page (cache-busted, localStorage `minara_cart_settings` cache, default **OFF**), exposes `window.minaraUpsellEnabled` and dispatches `minara:upsell-settings`. The drawer's "tap to add a 2nd bottle" nudge renders only when it is `true`, and `catalog-grid.js`'s `syncTopupState()` adds `body.topup` only when it is `true` (so a shared `?topup=1` link shows normal prices while off). The multi-bottle R241 discount itself is unchanged. `cart_settings.json` ships `upsellEnabled:false`. Toggling needs a Hosting redeploy (GitHub Action, ~1-2 min) to reach shoppers; Firestore gives the admin page the instant value. Cache tokens bumped to `20261207` (`header.js?v=` on every page, `js/core/cart.js`, `catalog-grid.js`, `admin-core.js`, `admin-cart.js`). **Functions must be redeployed once** for the new `saveCartSettings` action to exist.
+- **Checkout phone is a full country-code dropdown + live spacing** (`checkout.html`). The old static SA flag box is now `<select id="c_country_code">` populated from `COUNTRY_CODE_TABLE` (203 dial codes, South Africa first then A-Z; flag emoji + dial, country name in the option title). The field spaces digits as they are typed for any country (`formatPhoneInput`/`formatSaPhone`); SA keeps `082 123 4567` (3-3-4) and `+27 82 123 4567` (2-3-4), others get tidy three-digit groups. `normalisePhone(raw, dial)` writes E.164 `+<dial><national>` into `collectCheckoutOrder()`. **The spacing used to be wired at parse time, before `#c_phone` existed - that is why the field felt dead; it is now `window.wireCheckoutPhoneSpacing()` called in the render `setTimeout` (after the country `<select>` is populated and the draft restored).** `c_country_code` is a draft field, so a cancelled payment restores country + number.
+- **Checkout summary carries a quiet "Complimentary" giveaway line** under the item rows (`.summary-giveaway-note`, `checkout.html`): "Complimentary: 10 entries into our 3 × 50 ml giveaway" - small, grey, receipt-style, not a banner.
+
 ## Gotchas
 - `custom_text_settings.json` default titles differ from `admin-settings.js` defaults (e.g. "EXTRAIT DE PARFUM CONCENTRATION" vs "HAND-BLENDED IN SOUTH AFRICA"); `loadCustomTextSettings()` has rescue logic that may normalise/wipe stored edits.
 - Multi-bottle discount = `(count-1) * 241` (equates to each extra bottle being `price - 241`, e.g. R495 → R254). Applies ONLY when NO bundle in cart and all items are standard bottles. In `addToCart`, standard (non-bundle, no `priceExtra`) bottles ALWAYS push a separate line (never merge qty) via `splitStandard`, so the R254 version shows as its own row. In the cart, ONLY the discounted (additional) bottles render the sale crossout (R495 → R254); the first full-price bottle stays plain. Product boxes (home + catalog) render the R254 crossout ONLY in the topup flow — toggled by the `topup` body class, which `catalog-grid.js` adds ONLY when the URL has `?topup=1` AND the bag holds ≥1 active item (`window.minaraCartHasItems()`), re-synced live on `minara:cart-updated` (set by the cart nudge link `catalog.html?topup=1`; CSS in `home.css`/`catalog.css` using `.js-price-empty`/`.js-bundle-price`/`.js-bundle-was`; `.js-bundle-price` is blue `#1106e8`). Nudge text = "tap to add a 2nd bottle for R{bottlePrice} + free shipping" (larger, blue price) and links to `catalog.html?topup=1`. In topup mode the bundle product is hidden (`catalog-grid.js` sets `bundleProduct=null` when `body.topup`) to reduce friction. Product box flairs use new `flairText` + `flairColor` fields (admin sets text + colour; rendered as a translucent pill at the RIGHT edge of the title row on home + catalog cards — light tinted bg via `color-mix` + opaque coloured text). `.se-card-badge` (ONLY X LEFT) is now a full-width bar across the bottom of the image with centered text.
@@ -271,6 +276,7 @@
 - cancel.html
 - cart.svg
 - cart_green.svg
+- cart_settings.json
 - catalog.css
 - catalog.html
 - checkout.html
@@ -291,6 +297,7 @@
 - index.html
 - js/admin/admin-analytics.js
 - js/admin/admin-auth.js
+- js/admin/admin-cart.js
 - js/admin/admin-checkout-emails.js
 - js/admin/admin-core.js
 - js/admin/admin-costing.js
@@ -320,6 +327,7 @@
 - js/product/product-seo.js
 - llms-full.txt
 - llms.txt
+- memory_update.txt
 - menu.svg
 - minara 5 transparent 2.svg
 - minara 5 transparent.svg
