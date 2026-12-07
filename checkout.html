@@ -27,7 +27,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js">
-  <link rel="modulepreload" href="header.js?v=20261207">
+  <link rel="modulepreload" href="header.js?v=20261207b">
   <!-- Redirect speed. The hosted payment session is created by a Cloud Function and
        the customer then lands on the gateway's own host (Ozow pay.ozow.com, Yoco
        c.yoco.com), so both connections are opened while they are still filling the
@@ -2455,8 +2455,12 @@
       const newsletterDiscountAmount = localStorage.getItem("minara_discount_5") === "active"
         ? Math.round(subtotalAfterBundle * 0.05)
         : 0;
+      // TEST HOOK: a product priced at exactly R5 makes shipping free (same rule as
+      // js/core/cart.js calculateCartPricing, so the two can never disagree).
+      const hasFiveRandTestItem = items.some((item) =>
+        (Number(item.price) + (Number(item.priceExtra) || 0)) === 5);
       // Free shipping is decided on the subtotal AFTER the 2+ bottle discount (R650+).
-      const shippingFee = subtotalAfterBundle >= 650 ? 0 : 85;
+      const shippingFee = (subtotalAfterBundle >= 650 || hasFiveRandTestItem) ? 0 : 85;
 
       return {
         totalBottles,
@@ -4341,7 +4345,7 @@ ZW|Zimbabwe|263
     });
   </script>
 
-  <script type="module" src="header.js?v=20261207"></script>
+  <script type="module" src="header.js?v=20261207b"></script>
 
 </body>
 

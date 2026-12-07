@@ -301,8 +301,14 @@
 
     const subtotalAfterBundle = Math.max(0, rawSubtotal - bundleDiscount);
 
-    // Free shipping threshold: Cart subtotal >= R650 -> FREE shipping, otherwise R85 flat fee
-    const shippingFee = (subtotalAfterBundle >= 650 || activeItems.length === 0) ? 0 : 85;
+    // TEST HOOK: if any product's unit price is exactly R5, shipping is FREE so a
+    // R5 test product can be paid for end-to-end without also paying R85 delivery.
+    // Set a product's price to 5 in the admin to use it; set it back afterwards.
+    const hasFiveRandTestItem = activeItems.some((item) =>
+      (Number(item.price) + (Number(item.priceExtra) || 0)) === 5);
+
+    // Free shipping threshold: Cart subtotal >= R650 -> FREE shipping, otherwise R85 flat fee.
+    const shippingFee = (subtotalAfterBundle >= 650 || activeItems.length === 0 || hasFiveRandTestItem) ? 0 : 85;
     
     const hasNewsletterDiscount = localStorage.getItem("minara_discount_5") === "active";
     const newsletterDiscountAmount = hasNewsletterDiscount ? Math.round(subtotalAfterBundle * 0.05) : 0;
@@ -544,9 +550,11 @@
     // FREE SHIPPING PROGRESS + SMART 2-BOTTLE NUDGE (computed, minimal)
     if (hasItems) {
       const subtotal = pricing.subtotalAfterBundle;
-      const diff = Math.max(0, 650 - subtotal);
-      const pct = Math.max(0, Math.min(100, Math.round((subtotal / 650) * 100)));
-      const free = subtotal >= 650;
+      // `free` also honours the R5 test-product free-shipping hook (pricing.shippingFee
+      // is already 0 in that case), so the progress bar never contradicts the summary.
+      const free = subtotal >= 650 || pricing.shippingFee === 0;
+      const diff = free ? 0 : Math.max(0, 650 - subtotal);
+      const pct = free ? 100 : Math.max(0, Math.min(100, Math.round((subtotal / 650) * 100)));
       const statusText = free
         ? 'FREE SHIPPING UNLOCKED'
         : `R${getFormattedPrice(diff)} FROM FREE SHIPPING`;
