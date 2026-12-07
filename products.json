@@ -111,7 +111,7 @@
     "id": "profile-wild-bergamot",
     "nameShort": "Wild Bergamot",
     "name": "Inspired by Dior's Sauvage",
-    "price": 495,
+    "price": 5,
     "retailPrice": null,
     "stock": 3,
     "image": "images/products/profile-wild-bergamot.webp",
@@ -142,12 +142,12 @@
           "name": "Calabrian Bergamot"
         },
         {
-          "icon": "Perfume Note Icons/Pink_Pepper.webp",
-          "name": "Pink Pepper"
+          "name": "Pink Pepper",
+          "icon": "Perfume Note Icons/Pink_Pepper.webp"
         },
         {
-          "icon": "Perfume Note Icons/Patchouli.webp",
-          "name": "Patchouli"
+          "name": "Patchouli",
+          "icon": "Perfume Note Icons/Patchouli.webp"
         },
         {
           "icon": "Perfume Note Icons/Cedar.webp",
