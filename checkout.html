@@ -27,7 +27,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js">
-  <link rel="modulepreload" href="header.js?v=20261207b">
+  <link rel="modulepreload" href="header.js?v=20261208">
   <!-- Redirect speed. The hosted payment session is created by a Cloud Function and
        the customer then lands on the gateway's own host (Ozow pay.ozow.com, Yoco
        c.yoco.com), so both connections are opened while they are still filling the
@@ -707,6 +707,45 @@
     .form-input::placeholder {
       font-style: italic;
       color: #9ca3af;
+    }
+
+    /* MOBILE NUMBER: the +27 dial code lives INSIDE the box as a faint prefix
+       (2026-12-08). It is a hint, never part of the value - the field hides it and
+       pulls the text back to the normal 14px padding as soon as there is anything to
+       read (`.is-filled` is set by updatePhonePrefix() in the checkout script), so a
+       customer typing "082 123 4567" can never end up looking at "+27 082 123 4567".
+       rgba(0,0,0,.45) is the "slightly translucent, but not too much" the owner asked
+       for: clearly readable, clearly not typed text (and darker than placeholder grey). */
+    .phone-field {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .phone-field-prefix {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.2px;
+      color: rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .phone-field-input {
+      padding-left: 46px;
+    }
+
+    .phone-field.is-filled .phone-field-prefix {
+      display: none;
+    }
+
+    .phone-field.is-filled .phone-field-input {
+      padding-left: 14px;
     }
 
     .form-select {
@@ -2701,23 +2740,20 @@
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                 <label for="c_phone" style="margin-bottom: 0;">Mobile number</label>
               </div>
-              <div style="display: flex; gap: 8px;">
-                <!-- Country calling code: a standard dropdown of every dial code. The
-                     flag+code shown is the selected country; the full country name is
-                     the option's title, so hunting for a country is easy. Populated by
-                     js below (populateCountryCodeSelect); a South Africa option is the
-                     fallback so the box is never empty before that runs. -->
-                <select id="c_country_code" aria-label="Country calling code" style="border: 1px solid #d1d5db; padding: 10px 8px; border-radius: 0px; background: #ffffff; font-size: 12px; color: #111; font-weight: bold; flex-shrink: 0; max-width: 128px; cursor: pointer;">
-                  <option value="+27" data-iso="ZA" title="South Africa">🇿🇦 +27</option>
-                </select>
-                <!-- The placeholder is the dial code and nothing else: a sample
-                     number in a translucent grey read as a number already in the box,
-                     so it is gone. The field spaces the digits for the customer as they
-                     type (see formatPhoneInput below) - a leading 0 is equally fine and
-                     gets its own national spacing. -->
-                <input type="tel" id="c_phone" class="form-input" placeholder="+27" inputmode="tel" style="flex: 1;" required autocomplete="tel">
+              <!-- Mobile number: ONE field (2026-12-08, owner's request - the country
+                   <select> and its "pick your country" instruction are gone). We deliver
+                   inside South Africa only, so the dial code is drawn INSIDE the box as a
+                   faint "+27" prefix. It is a HINT, not part of the value: it disappears
+                   the moment there is something to read in the field, because either
+                   shape is accepted and both normalise to +27 for the gateway
+                   ("082 123 4567" and "+27 82 123 4567" - see normalisePhone below).
+                   The field also spaces the digits as the customer types (see
+                   formatPhoneInput). -->
+              <div class="phone-field">
+                <span id="c_phone_prefix" class="phone-field-prefix" aria-hidden="true">+27</span>
+                <input type="tel" id="c_phone" class="form-input phone-field-input" placeholder="" inputmode="tel" required autocomplete="tel">
               </div>
-              <div style="font-size: 10.5px; color: #9ca3af; margin-top: 5px;">The driver will use this to contact you - pick your country, then start with 0 or your full number.</div>
+              <div style="font-size: 10.5px; color: #9ca3af; margin-top: 5px;">The driver will use this to contact you - start with 0 (082 123 4567) or with +27 (+27 82 123 4567), both work.</div>
             </div>
 
             <!-- Payment: choose a method, then one button pays. The rows are
@@ -2892,9 +2928,8 @@
         // The full address form starts hidden (lookup-first), so every other start-up
         // step that touches it goes through these two helpers.
         window.setManualAddressVisible(false, false);
-        // The country <select> must be filled BEFORE the draft restore, or restoring a
-        // drafted country code would silently fall back to South Africa.
-        populateCountryCodeSelect();
+        // No country <select> any more - the +27 dial code is drawn inside the phone
+        // field itself - so there is nothing to populate before the draft restore.
         window.restoreCheckoutDraft();
         window.wireCheckoutPhoneSpacing();
         window.attachCheckoutDraftAutosave();
@@ -3533,35 +3568,46 @@ ZW|Zimbabwe|263
       }
     }
 
+    // The faint "+27" inside the phone box is a HINT, so it is hidden (and the text
+    // pulled back to the normal left padding) as soon as the field holds anything.
+    // Runs on every keystroke, on focus/blur and once after a draft restore.
+    function updatePhonePrefix() {
+      const el = document.getElementById('c_phone');
+      const wrap = el && el.closest ? el.closest('.phone-field') : null;
+      if (!wrap) return;
+      wrap.classList.toggle('is-filled', String(el.value || '').trim() !== '');
+    }
+
     // Wired AFTER the form is rendered (this used to run at parse time, before
     // #c_phone existed, which is why the field felt dead). Idempotent.
+    // The country <select> is gone (2026-12-08): the dial code is a fixed +27 drawn
+    // inside the field, and getSelectedDial()/getSelectedIso() fall back to +27 / ZA
+    // without it, so normalisePhone() and formatPhoneInput() keep working unchanged
+    // (the COUNTRY_CODE_TABLE helpers are kept for a day a selector is needed again).
     window.wireCheckoutPhoneSpacing = function () {
-      populateCountryCodeSelect();
-      const sel = getCountrySelect();
       const el = document.getElementById('c_phone');
-
-      if (sel && sel.dataset.phoneBound !== 'true') {
-        sel.dataset.phoneBound = 'true';
-        sel.addEventListener('change', () => {
-          syncCountrySelectTitle();
-          if (el) {
-            el.placeholder = getSelectedDial();
-            applyPhoneFormat(el, false);
-          }
-          if (typeof window.saveCheckoutDraft === 'function') window.saveCheckoutDraft();
-        });
-      }
-
       if (!el) return;
+
       if (el.dataset.phoneBound !== 'true') {
         el.dataset.phoneBound = 'true';
-        el.addEventListener('input', () => applyPhoneFormat(el, true));
-        el.addEventListener('change', () => applyPhoneFormat(el, false));
-        el.addEventListener('blur', () => applyPhoneFormat(el, false));
+        el.addEventListener('input', () => {
+          applyPhoneFormat(el, true);
+          updatePhonePrefix();
+        });
+        el.addEventListener('change', () => {
+          applyPhoneFormat(el, false);
+          updatePhonePrefix();
+        });
+        el.addEventListener('focus', updatePhonePrefix);
+        el.addEventListener('blur', () => {
+          applyPhoneFormat(el, false);
+          updatePhonePrefix();
+        });
       }
       // Re-space whatever is already there (a draft restore / autofill writes .value
       // directly and fires no input event).
       applyPhoneFormat(el, false);
+      updatePhonePrefix();
     };
 
     // One id per checkout, stable for the whole browser session, so the Cloud Function can
@@ -4094,7 +4140,7 @@ ZW|Zimbabwe|263
     // typed is still filled in instead of being retyped from scratch.
     const CHECKOUT_DRAFT_KEY = 'minara_checkout_draft';
     const CHECKOUT_DRAFT_FIELDS = [
-      'c_fullname', 'c_email', 'c_phone', 'c_country_code',
+      'c_fullname', 'c_email', 'c_phone',
       'c_address_search', 'c_building', 'c_street', 'c_suburb', 'c_city', 'c_postal',
       'c_instructions', 'c_province'
     ];
@@ -4345,7 +4391,7 @@ ZW|Zimbabwe|263
     });
   </script>
 
-  <script type="module" src="header.js?v=20261207b"></script>
+  <script type="module" src="header.js?v=20261208"></script>
 
 </body>
 

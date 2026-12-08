@@ -547,17 +547,16 @@
       html += '</div>';
     }
 
-    // FREE SHIPPING PROGRESS + SMART 2-BOTTLE NUDGE (computed, minimal)
+    // SMART 2-BOTTLE NUDGE ONLY - the "R{amount} FROM FREE SHIPPING" progress meter
+    // was REMOVED on 2026-12-08 at the owner's request. It printed a second, competing
+    // number directly above the SHIPPING row, which already states the fee (and strikes
+    // the R85 through when it is free), so the drawer sells free shipping on that row
+    // alone and keeps only the upsell line here.
     if (hasItems) {
       const subtotal = pricing.subtotalAfterBundle;
       // `free` also honours the R5 test-product free-shipping hook (pricing.shippingFee
-      // is already 0 in that case), so the progress bar never contradicts the summary.
+      // is already 0 in that case).
       const free = subtotal >= 650 || pricing.shippingFee === 0;
-      const diff = free ? 0 : Math.max(0, 650 - subtotal);
-      const pct = free ? 100 : Math.max(0, Math.min(100, Math.round((subtotal / 650) * 100)));
-      const statusText = free
-        ? 'FREE SHIPPING UNLOCKED'
-        : `R${getFormattedPrice(diff)} FROM FREE SHIPPING`;
       let nudge = '';
       const bundleInCart = activeCartItems.some(it => (it.id && it.id.indexOf('any-2-50ml') > -1) || it.isBundle);
       if (!free && !bundleInCart) {
@@ -579,17 +578,12 @@
           </a>`;
         }
       }
-      html += `
+      if (nudge) {
+        html += `
         <div style="padding: 12px 20px 0 20px; width:100%; box-sizing:border-box;">
-          <div style="text-align:center; font-family:'Gotham Narrow Bold', sans-serif; font-size:9px; letter-spacing:1.1px; text-transform:uppercase; color:${free ? '#3c763d' : '#000'}; margin-bottom:6px;">
-            ${statusText}
-            
-          </div>
-          <div style="height:2px; background:#ececec; width:100%; border-radius:99px; overflow:hidden;">
-            <div style="height:100%; width:${pct}%; background:${free ? '#3c763d' : '#000'}; transition:width .3s ease;"></div>
-          </div>
           ${nudge}
         </div>`;
+      }
     }
 
     // FOOTER

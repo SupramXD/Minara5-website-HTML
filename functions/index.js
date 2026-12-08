@@ -1984,6 +1984,20 @@ async function handleYocoWebhook(req, res) {
     updatedAt: new Date().toISOString(),
   };
 
+  // THE CONFIRMING GATEWAY IS THE ONLY SOURCE OF TRUTH about how the order was paid.
+  // Every rail is pre-warmed ahead of the click against the SAME pending order (one
+  // `checkoutSessionId`, see saveOrReusePendingOrder), so the document can still carry
+  // whichever gateway's warm-up wrote LAST - which is how a Yoco CARD payment ended up
+  // announcing itself as "Instant EFT (Ozow)" on the Discord card, the receipt email,
+  // success.html and the admin rail chip. Stamping the rail here (a webhook the customer
+  // cannot influence) fixes all of them at once, and the Ozow fields of a session nobody
+  // paid are cleared so they can never describe a card order.
+  if (isPaid) {
+    updateData.paymentGateway = "yoco";
+    updateData.ozowRail = admin.firestore.FieldValue.delete();
+    updateData.ozowSelectedBankId = admin.firestore.FieldValue.delete();
+  }
+
   if (orderSnap.exists) {
     const existingData = orderSnap.data();
     if (isPaid && !existingData.stockDeducted) {
@@ -2115,6 +2129,12 @@ async function handleOzowWebhook(req, res) {
       (isFailed ? "payment_failed" : (needsReview ? "payment_needs_review" : "pending_payment"));
     updateData.paid = isPaid;
     updateData.paidAt = isPaid ? new Date().toISOString() : null;
+    // Ozow confirmed the money, so Ozow (or its Capitec Pay Bank API rail) is how this
+    // order was really paid - even if the last warm-up before the click happened to be a
+    // Yoco one and left `paymentGateway: "yoco"` on the shared pending document (see the
+    // same stamp in handleYocoWebhook). Only ever written for a real payment: a failed or
+    // duplicate notification must never relabel an order.
+    if (isPaid) updateData.paymentGateway = "ozow";
   }
 
   if (orderSnap.exists) {
@@ -3045,7 +3065,14 @@ function buildDiscordOrderAlert(order, orderId, settings, flags) {
 
   const gateway = String(order.paymentGateway || "").toLowerCase();
   const rail = String(order.ozowRail || "").toLowerCase();
-  const paymentLabel = gateway === "yoco" ? "Card / Apple Pay / Google Pay (Yoco)" :
+  // Name the CARD when Yoco told us which one was charged (`yocoCardScheme` /
+  // `yocoCardMask` are written by the webhook), so the owner never has to infer the rail
+  // from a label: a card payment used to be able to read "Instant EFT (Ozow)" here
+  // because the warm-ups share one pending order (see handleYocoWebhook).
+  const cardLabel = [String(order.yocoCardScheme || "").trim(), String(order.yocoCardMask || "").trim()]
+      .filter(Boolean).join(" ").slice(0, 40);
+  const paymentLabel = gateway === "yoco" ?
+    (cardLabel ? `Card · ${cardLabel} (Yoco)` : "Card / Apple Pay / Google Pay (Yoco)") :
     (gateway === "ozow" ?
       (rail === "bank-api" ? "Capitec Pay (Ozow)" : "Instant EFT (Ozow)") :
       describePaymentMethod(order));
