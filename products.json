@@ -224,5 +224,35 @@
       "baseNotes": "Cedar",
       "baseNotesDesc": "The notes that linger all day"
     }
+  },
+  {
+    "id": "ysl-s-libre",
+    "nameShort": "Floral Vanilla",
+    "name": "YSL's Libre",
+    "price": 495,
+    "retailPrice": "3600",
+    "stock": 4,
+    "image": "images/products/ysl-s-libre.webp",
+    "galleryImages": [
+      "images/products/ysl-s-libre.webp"
+    ],
+    "image_thumb": "images/products/ysl-s-libre_thumb.webp",
+    "description": "Ysl's libre",
+    "status": "Active",
+    "flair": "Feminine",
+    "flairText": "Vanilla",
+    "flairColor": "#f8a669",
+    "invisibleFlair": "women",
+    "standardBottleImg": "",
+    "masculinePremiumBottleImg": "",
+    "femininePremiumBottleImg": "",
+    "customisations": [],
+    "sizes": [
+      "50ml"
+    ],
+    "isBundle": false,
+    "bundleSize": 0,
+    "sortOrder": 5,
+    "scentProfile": null
   }
 ]
