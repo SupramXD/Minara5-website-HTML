@@ -383,8 +383,17 @@
         const inspiredEl = item.querySelector('.product-inspired');
 
         let rawName = p.name ? p.name.replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
+        // A product's OWN title lives in `nameShort`; `name` holds the designer scent it
+        // is inspired by. That reference is normally written "Inspired by X", but the
+        // admin product form lets an owner type just "YSL's Libre" there (their own name
+        // goes in the short-name field), so a short name that DIFFERS from `name` also
+        // makes this an inspired-by product. Without that rule the designer reference
+        // became the card title, the real product name never showed and the retail price
+        // dropped onto its own lonely line (fixed 2026-12-11).
+        const shortName = p.nameShort ? String(p.nameShort).replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
         const inspiredMatch = rawName.match(/^inspired\s+by\s+(.+)/i);
-        const isInspired = inspiredMatch || (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-"));
+        const hasOwnTitle = !!rawName && !!shortName && shortName.toLowerCase() !== rawName.toLowerCase();
+        const isInspired = !!inspiredMatch || hasOwnTitle || (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-"));
         const retailVal = window.getRetailNumber ? window.getRetailNumber(p.retailPrice) : null;
         const retailRText = window.formatRetailLabel ? window.formatRetailLabel(p.retailPrice) : '';
 
@@ -405,7 +414,7 @@
         }
 
         if (p.isGiftItem && p.giftLabel) {
-          titleEl.textContent = p.nameShort || rawName;
+          titleEl.textContent = shortName || rawName;
           titleEl.style.fontSize = "12px";
           titleEl.style.color = "#111111";
           titleEl.style.fontFamily = "'Gotham Narrow Bold', sans-serif";
@@ -417,10 +426,10 @@
 
           inspiredEl.innerHTML = `<span style="font-family:'Gotham Narrow Bold', sans-serif; font-size: 8px; font-weight: bold; color: #1106e8; letter-spacing: 0.8px; text-transform: uppercase; display: block; margin-bottom: 6px;">${p.giftLabel}</span>`;
           inspiredEl.style.display = 'block';
-        } else if (inspiredMatch || (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-"))) {
+        } else if (isInspired) {
           const fragranceName = inspiredMatch ? inspiredMatch[1] : rawName;
 
-          titleEl.textContent = p.nameShort || rawName;
+          titleEl.textContent = shortName || rawName;
           titleEl.style.fontSize = "12px";
           titleEl.style.color = "#111111";
           titleEl.style.fontFamily = "'Gotham Narrow Bold', sans-serif";
@@ -433,7 +442,7 @@
           inspiredEl.innerHTML = `<span style="font-family:'Gotham Narrow Bold', sans-serif; font-size: 7px; font-weight: bold; color: #999999; letter-spacing: 1.2px; text-transform: uppercase; display: block; margin-bottom: 1px;">INSPIRED BY</span><i style="font-family:'Gotham Narrow Bold', sans-serif; font-style: italic; font-weight: 500; font-size: 9.5px; text-transform: uppercase; color: #444444; letter-spacing: 0.5px; display: block; margin-bottom: 6px;">${formatBrandName(fragranceName)}${retailVal ? ` <span class="hp-retail-price">${retailRText}</span>` : ''}</i>`;
           inspiredEl.style.display = 'block';
         } else {
-          titleEl.textContent = p.isBundle ? "PICK ANY 2 50ML" : rawName;
+          titleEl.textContent = p.isBundle ? "PICK ANY 2 50ML" : (shortName || rawName);
           titleEl.style.fontSize = "12px";
           titleEl.style.color = "#111111";
           titleEl.style.fontFamily = "'Gotham Narrow Bold', sans-serif";
@@ -464,7 +473,7 @@
         } else {
           img.style.display = 'none';
         }
-        img.setAttribute('alt', rawName);
+        img.setAttribute('alt', shortName || rawName);
         const pBox = item.querySelector('.product-box');
         if (pBox && Number(p.stock) <= 2 && !p.isBundle) {
           const cardBadge = document.createElement('span');

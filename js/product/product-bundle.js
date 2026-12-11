@@ -26,6 +26,21 @@
     return img ? img : 'Studio Extrait Icon Svg only logo.svg';
   }
 
+  // The designer scent a product is inspired by. `name` normally reads "Inspired by
+  // X", but the admin product form lets an owner type just "YSL's Libre" there while
+  // their own product name goes in `nameShort` - so a short name that DIFFERS from
+  // `name` also means `name` is the reference (fixed 2026-12-11).
+  function resolveInspiredBy(product) {
+    if (!product) return "";
+    const rawName = String(product.name || "").replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim();
+    const shortName = String(product.nameShort || "").replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim();
+    const match = rawName.match(/Inspired\s+by\s+(.+)/i);
+    if (match) return match[1].trim();
+    if (rawName && shortName && shortName.toLowerCase() !== rawName.toLowerCase()) return rawName;
+    if (product.id && (String(product.id).startsWith("inspired-by-") || String(product.id).startsWith("profile-"))) return rawName;
+    return "";
+  }
+
   function setupBundleSelectors(p, catalogList, reviewsMapData) {
     const container = document.getElementById("bundlePickerContainer");
     const wrap = document.getElementById("bundleChoicesWrap");
@@ -65,11 +80,7 @@
               item.scentProfile = fullP.scentProfile;
               if (!item.nameShort) item.nameShort = fullP.nameShort || fullP.name;
               if (!item.image) item.image = getThumbnailUrl(fullP);
-              if (!item.inspiredBy) {
-                const m = fullP.name ? fullP.name.match(/Inspired\s+by\s+(.+)/i) : null;
-                if (m) item.inspiredBy = m[1];
-                else if (fullP.id && (fullP.id.startsWith("inspired-by-") || fullP.id.startsWith("profile-"))) item.inspiredBy = fullP.name;
-              }
+              if (!item.inspiredBy) item.inspiredBy = resolveInspiredBy(fullP);
             }
             selectedScents[idx] = item;
           }
@@ -157,13 +168,8 @@
         nameEl.style.cssText = "font-size: 11px; font-weight: bold; text-transform: uppercase; color: #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;";
         nameEl.textContent = prod.nameShort || prod.name;
 
-        let inspiredByText = "";
-        const m = prod.name ? prod.name.match(/Inspired\s+by\s+(.+)/i) : null;
-        if (m) {
-          inspiredByText = formatBrandName(m[1]);
-        } else if (prod.id && (prod.id.startsWith("inspired-by-") || prod.id.startsWith("profile-"))) {
-          inspiredByText = formatBrandName(prod.name);
-        } else if (prod.flair) {
+        let inspiredByText = formatBrandName(resolveInspiredBy(prod));
+        if (!inspiredByText && prod.flair) {
           inspiredByText = prod.flair;
         }
 
@@ -279,12 +285,7 @@
         if (!isp && selectedScents[i].id) {
           const fullP = activeCatalogFragrances.find(fp => fp.id === selectedScents[i].id);
           if (fullP) {
-            const m = fullP.name ? fullP.name.match(/Inspired\s+by\s+(.+)/i) : null;
-            if (m) {
-              isp = m[1];
-            } else if (fullP.id && (fullP.id.startsWith("inspired-by-") || fullP.id.startsWith("profile-"))) {
-              isp = fullP.name;
-            }
+            isp = resolveInspiredBy(fullP);
           }
         }
         if (isp) {
@@ -486,10 +487,9 @@
       row.className = "drawer-item";
 
       let inspiredText = "";
-      const match = fp.name ? fp.name.match(/Inspired\s+by\s+(.+)/i) : null;
-      if (match || (fp.id && (fp.id.startsWith("inspired-by-") || fp.id.startsWith("profile-")))) {
-        const fragranceName = match ? match[1] : fp.name;
-        inspiredText = `Inspired by ${formatBrandName(fragranceName)}`;
+      const referenceName = resolveInspiredBy(fp);
+      if (referenceName) {
+        inspiredText = `Inspired by ${formatBrandName(referenceName)}`;
       } else {
         inspiredText = fp.name;
       }

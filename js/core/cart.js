@@ -410,7 +410,12 @@
                   });
                 };
                 
-                if (match || (scent.id && (scent.id.startsWith("inspired-by-") || scent.id.startsWith("profile-")))) {
+                // The product's own title lives in `nameShort`; `name` is the designer
+                // reference and may be typed without an "Inspired by" prefix, so a
+                // distinct short name still earns the INSPIRED BY line (2026-12-11).
+                const scentShort = scent.nameShort ? String(scent.nameShort).replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
+                const hasOwnTitle = !!clean && !!scentShort && scentShort.toLowerCase() !== clean.toLowerCase();
+                if (match || hasOwnTitle || (scent.id && (scent.id.startsWith("inspired-by-") || scent.id.startsWith("profile-")))) {
                   const fragranceName = match ? match[1] : clean;
                   inspiredText = `INSPIRED BY ${formatBrandName(fragranceName)}`;
                 }
@@ -490,7 +495,9 @@
                   });
                 };
                 
-                if (match || (scent.id && (scent.id.startsWith("inspired-by-") || scent.id.startsWith("profile-")))) {
+                const scentShort = scent.nameShort ? String(scent.nameShort).replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
+                const hasOwnTitle = !!clean && !!scentShort && scentShort.toLowerCase() !== clean.toLowerCase();
+                if (match || hasOwnTitle || (scent.id && (scent.id.startsWith("inspired-by-") || scent.id.startsWith("profile-")))) {
                   const fragranceName = match ? match[1] : clean;
                   inspiredText = `INSPIRED BY ${formatBrandName(fragranceName)}`;
                 }

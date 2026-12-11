@@ -63,9 +63,17 @@
     el.textContent = JSON.stringify(data);
   }
 
-  function parseReference(rawName) {
-    var m = String(rawName || '').match(/Inspired\s+by\s+(.+)/i);
-    if (!m) return null;
+  function parseReference(rawName, nameShort) {
+    var full = String(rawName || '').trim();
+    var m = full.match(/Inspired\s+by\s+(.+)/i);
+    if (!m) {
+      // A short name that DIFFERS from `name` means `name` is the designer reference
+      // itself - the admin product form lets an owner type just "YSL's Libre" there
+      // (fixed 2026-12-11).
+      var ownShort = String(nameShort || '').trim();
+      if (!ownShort || !full || ownShort.toLowerCase() === full.toLowerCase()) return null;
+      m = [full, full];
+    }
     var ref = m[1].trim();
     var brandMatch = ref.match(/^(.+?)'s\s+(.+)$/);
     return brandMatch
@@ -79,7 +87,7 @@
     var id = p.id;
     var url = SITE + '/product.html?id=' + encodeURIComponent(id);
     var shortName = (p.nameShort || p.name || 'Fragrance').toString().trim();
-    var ref = parseReference(p.name);
+    var ref = parseReference(p.name, p.nameShort);
     var isBundle = p.isBundle === true || p.isBundle === 'true';
     var price = Number(p.price || 0);
     var stock = Number(p.stock || 0);

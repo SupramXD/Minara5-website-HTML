@@ -1,6 +1,16 @@
 // Studio Extrait - Dynamic Fragrance Search Drawer Core Module
 
 (function() {
+  // A product's OWN title lives in `nameShort`; `name` holds the designer scent it is
+  // inspired by. That reference is normally written "Inspired by X", but the admin
+  // product form lets an owner type just "YSL's Libre" there, so a short name that
+  // DIFFERS from `name` also makes this an inspired-by product (fixed 2026-12-11).
+  function isInspiredProduct(clean, id, nameShort) {
+    const shortName = nameShort ? String(nameShort).replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
+    const hasOwnTitle = !!clean && !!shortName && shortName.toLowerCase() !== String(clean).toLowerCase();
+    return hasOwnTitle || (id && (id.startsWith("inspired-by-") || id.startsWith("profile-")));
+  }
+
   window.formatInspiredNameHTML = function(name, id, nameShort) {
     if (!name) return "";
     let clean = name.replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim();
@@ -16,7 +26,7 @@
       });
     };
 
-    if (match || (id && (id.startsWith("inspired-by-") || id.startsWith("profile-")))) {
+    if (match || isInspiredProduct(clean, id, nameShort)) {
       const fragranceName = match ? match[1] : clean;
       return `<span style="font-family:'Gotham Narrow Bold', sans-serif; font-weight: 700; font-size: 11.5px; text-transform: uppercase; color: #111111; display: block; margin-bottom: 2px;">${nameShort || clean}</span><span style="font-family:'Gotham Narrow Bold', sans-serif; font-size: 8px; font-weight: bold; color: #777777; letter-spacing: 1.2px; text-transform: uppercase; display: block;">INSPIRED BY <i style="font-family:'Gotham Narrow Bold', sans-serif; font-style: italic; font-weight: 500; font-size: 11.5px; text-transform: uppercase; color: #111111; letter-spacing: 0.5px; display: inline-block;">${formatBrandName(fragranceName)}</i></span>`;
     }
@@ -38,7 +48,7 @@
       });
     };
 
-    if (match || (id && (id.startsWith("inspired-by-") || id.startsWith("profile-")))) {
+    if (match || isInspiredProduct(clean, id, nameShort)) {
       const fragranceName = match ? match[1] : clean;
       return `<span style="font-family:'Gotham Narrow Bold', sans-serif; font-weight: 700; font-size: 11px; display: block; text-transform: uppercase; color: #111111; margin-bottom: 2px;">${nameShort || clean}</span><span style="font-size: 8px; font-weight: bold; color: #777777; letter-spacing: 1px; display: block;">INSPIRED BY <i style="font-family:'Gotham Narrow Bold', sans-serif; font-style: italic; font-weight: 500; font-size: 11px; text-transform: uppercase; color: #111111; letter-spacing: 0.5px; display: inline-block;">${formatBrandName(fragranceName)}</i></span>`;
     }

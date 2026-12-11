@@ -87,7 +87,7 @@
 - **Designer-receipt email (2026-10-30, final):** `renderOrderConfirmation()` in `functions/index.js` is a minimal high-fashion invoice. **Header: one line of text - `STUDIO EXTRAIT` in the site's own sans (Gotham Narrow Bold stack, 17px bold, 4.5px tracking, uppercase, `white-space:nowrap`)**, then a single black hairline and the `ORDER CONFIRMATION` micro-caps label. No subtitle, no logo images, no italic signature (all removed after owner feedback: the serif wordmark read as "weird/slim", the subtitle wrapped, and the extra flourishes looked over-designed). Then: 3-column meta row (ORDER `#4821` monospace / DATE / PAYMENT), bold sans greeting "Thank you, X.", one short line of body copy, itemised table with micro-cap labels, **a small `SHIPPING` row when `total > sum(lineTotals)`** (the R85 courier fee; hidden when free), `TOTAL PAID` in serif over a black rule, two-column DELIVERING TO / NEXT, an outlined "Track Your Order" link, and a closing line that points **only to WhatsApp** (`https://wa.me/27689176485`). Amounts use `formatZarExact()` (`R495.00`). Paddings 32/28 desktop, 26/20 under 480px. NOTE: the owner believes the site uses "Playfair" (a free Google font) - it does not: the site loads **Gotham Narrow** (`home.css`), there is no Playfair file in the repo, and email clients strip webfonts anyway, so the header stays in the site's sans stack and only ever renders as Helvetica/Arial in Gmail.
 - **`orders@studioextrait.co.za` is NOT usable yet (verified 2026-10-30):** with the panel From set to `orders@`, Gmail **rewrote the sender back to `jadon@` and stamped `Sender: StudioExtrait <studioextrait@gmail.com>`** on the message (read from the Sent folder over IMAP) → the address is not a verified "Send mail as" entry. Root cause: **nothing addressed to `orders@` ever reaches the inbox** (IMAP `SEARCH TO "orders@studioextrait.co.za"` = 0 hits), i.e. **ImprovMX only routes `jadon@`**. Fix order: (1) improv.mx → domain → Aliases → add `orders` → forward to studioextrait@gmail.com (or enable catch-all); (2) in Gmail "Send mail as", delete + re-add `orders@` (`smtp.gmail.com:587`, user studioextrait@gmail.com, app password) so the verification email can actually arrive, and click it; (3) only then set `settings/mail.fromEmail = orders@…` - the `Sender:` header disappearing is the proof. Live setting is currently `fromEmail = jadon@studioextrait.co.za` (clean, no Sender line), `replyTo` jadon@.
 - **From / Reply-To are configurable (2026-10-30):** `getMailSettings()` takes the `fromEmail` and `replyTo` saved in Admin → Site Texts → Order Confirmation Emails for the Gmail SMTP/API senders too (falling back to `jadon@studioextrait.co.za`), so a *verified* Gmail **Send-As alias** works without redeploying. The live `settings/mail` doc is `{provider: "gmail-smtp", fromName: "Studio Extrait", fromEmail: "jadon@studioextrait.co.za", replyTo: "jadon@studioextrait.co.za", enabled: true}` (created 2026-10-30 via the REST API because the panel had never been saved). Note the Gmail **OAuth** token in Secret Manager expired on 30 Oct (7-day testing-mode limit) - harmless, the app-password SMTP sender is the active one.
-- **JS cache-busting tokens (verified 2026-12-08):** `header.js` (and therefore every page's `header.js?v=`) is **`20261208`** (bumped for the 2026-12-08 batch: cart drawer + checkout), `admin-settings.js` is `?v=20261123`, `home-products.js` / `catalog-grid.js` / `home-main.js` / `home.css` / `admin-auth.js` / `admin-core.js` are `20261103`, and the product-page bundle (`product-core.js`, `product-customisation.js`, `admin-products.js`, `product-layout.css`, `product-bundle.css`, `product-bundle.js`) is still `20261029`. Bump a file's `?v=` whenever that file changes, or returning visitors keep the cached copy.
+- **JS cache-busting tokens (verified 2026-12-11):** `header.js` (and therefore every page's `header.js?v=`) is **`20261211`** (2026-12-11 batch: product-name/inspired-by fix - `header.js` also imports `js/core/cart.js` and `js/core/search.js` at `?v=20261211`), `home-products.js` / `home-reviews.js` / `catalog-grid.js` / `product-core.js` / `product-bundle.js` / `product-seo.js` are `20261211`, `admin-settings.js` is `?v=20261123`, `home-main.js` / `home.css` / `admin-auth.js` / `admin-core.js` are `20261103`, and `product-customisation.js` / `product-layout.css` / `product-bundle.css` / `admin-products.js` are still `20261029`. Bump a file's `?v=` whenever that file changes, or returning visitors keep the cached copy.
 - **Density claim is 25%+ everywhere (2026-10-28):** the first batch measured closer to 27%, so every storefront mention reads "25%+" (homepage feature box, footer, meta descriptions, about/contact/catalog, product accordions, product descriptions). The only remaining "20%" strings are `js/admin/admin-costing.js` (private costing default) and a CSS `calc(20% - 5px)` - never change those to a concentration claim.
 - **Site Texts copy revision (added 2026-10-28, now `20261123`):** `custom_text_settings.json` carries `"custom_text_version": 20261123`. `header.js` (`CUSTOM_TEXT_REVISION` + `customTextRevisionOk()`) only applies a stored `features` / `footer_description` when the stored doc has the same or newer `custom_text_version`, so Site Texts written before a copy rewrite can never override the reviewed copy on the page. `js/admin/admin-settings.js` holds the same constant, replaces stale Firestore/localStorage blocks with the current defaults on load (the existing auto-correct path stamps and re-publishes them), and stamps `payload.custom_text_version` on every publish - **bump the constant in all three places whenever the feature boxes or footer copy change again.** (It was bumped to 20261029 for the 95% → 97% title so the stored 20261028 block cannot win; `20261123` adds the Robertet Group to the IMPORTED FRENCH OILS box.)
 - **Product & Brand Disclaimer** (returns page + `custom_text_settings.json` + `js/pages/returns-shipping.js` + `admin-settings.js`): independent-label statement only - no "inspired", no scent-reference framing.
@@ -191,6 +191,7 @@
 ## Conventions
 - Price formatting: `formatPrice` (no commas), `formatRetailPrice` (commas, e.g. R2,200).
 - localStorage keys: `minara_products`, `minara_custom_text`, `minara_discount_5` ("active" = 5% off), `bundle_selections_pending`.
+- **Injected products keep their own name (fixed 2026-12-11).** `nameShort` is the product's OWN title (card title, cart row, product page, `<title>`); `name` is the designer scent it is inspired by. The admin form lets an owner type just `YSL's Libre` in the `name` field (their own name goes in `nameShort`), so the literal `Inspired by …` prefix can never be the only test: **a `nameShort` that DIFFERS from `name` also makes the product an inspired-by product**. Before this, `catalog-grid.js` / `home-products.js`'s non-inspired branch printed `name` as the title (so the designer reference *was* the product name) and dropped `nameShort` entirely, while the retail price fell into the orphan `.product-retail-price` block. The rule (and a `resolveInspiredBy()` helper in `product-core.js` / `product-bundle.js`) now lives in `catalog-grid.js`, `home-products.js`, `js/core/search.js` (`formatInspiredNameHTML` / `formatCartInspiredNameHTML`), `js/core/cart.js` (bundle scent rows), `product-core.js` (badge, page title, `document.title`, honest-comparison accordion), `product-bundle.js`, `home-reviews.js`, `product-seo.js` (`parseReference`) and `tools/build-fragrance-index.js`. The admin add/edit forms now label the two fields explicitly ("this is the card title" / "the scent it is inspired by"). Live case: doc `ysl-s-libre` = `nameShort: "Floral Vanilla"`, `name: "YSL's Libre"`, `retailPrice: "3600"` renders as title **FLORAL VANILLA** + `INSPIRED BY YSL'S LIBRE R3,600`. Verified by rendering the real renderers in headless Chrome against the real docs (catalog card, home card, search/cart name HTML, SEO `<title>` + JSON-LD).
 - Card pattern: title -> type (ONLY on the bundle: `50ml extraits · you choose the scents`; singles render NO type line — `typeText` is `''`/hidden) -> inspired-by line (`INSPIRED BY` + the designer scent taken from the product's `name`) -> price block -> button. The product title/short name stays the fragrance's own theme (`nameShort`); the designer reference owns the `name` field only. For inspired products the retail anchor renders INLINE to the right of the name (`.hp-retail-price`) — the compliance copy ships no `retailPrice` at all.
 - Cards show `ONLY {X} LEFT` / `OUT OF STOCK` badge (`.se-card-badge`) when stock <= 2 (non-bundle); the badge is a FULL-WIDTH bar across the bottom of the image (`left:0; right:0; width:100%`) with centered text.
 - **No "AWAITING REVEAL" placeholder boxes** anywhere: catalog + home grids are cleared and populated only with real (Active) products; the dynamic placeholder loops and the static placeholder cards in `catalog.html`/`index.html` are removed.
@@ -349,6 +350,41 @@
 - success.html
 - template product.html
 - terms.html
+- tmp-bump-log.txt
+- tmp-bump-versions.cjs
+- tmp-card-ysl.cjs
+- tmp-card-ysl.txt
+- tmp-cart-grep.txt
+- tmp-chrome.txt
+- tmp-dom-err.txt
+- tmp-dom-home-err.txt
+- tmp-dom-home-report.txt
+- tmp-dom-home-status.txt
+- tmp-dom-home.html
+- tmp-dom-misc-err.txt
+- tmp-dom-misc-status.txt
+- tmp-dom-misc.html
+- tmp-dom-report.txt
+- tmp-dom-status.txt
+- tmp-dom.html
+- tmp-dom2-err.txt
+- tmp-dom2-len.txt
+- tmp-dom2-status.txt
+- tmp-dom2.html
+- tmp-env.txt
+- tmp-fetch-products.cjs
+- tmp-fs.json
+- tmp-harness-catalog.html
+- tmp-harness-home.html
+- tmp-harness-misc.html
+- tmp-memory-log.txt
+- tmp-node.txt
+- tmp-products-dump.txt
+- tmp-report-dom.cjs
+- tmp-report-home.cjs
+- tmp-scripts.txt
+- tmp-seo-grep.txt
+- tmp-syntax.txt
 - track-order.html
 - track.svg
 ```

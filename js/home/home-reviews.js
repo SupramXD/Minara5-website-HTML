@@ -181,7 +181,12 @@
             if (!p || !p.id) return;
             productNameMap[p.id] = p.nameShort || p.name || p.id;
             const m = p.name ? p.name.match(/inspired\s+by\s+(.+)/i) : null;
+            // A short name that differs from `name` means `name` is the designer
+            // reference itself (the admin form lets an owner type "YSL's Libre").
+            const ownShort = String(p.nameShort || "").trim();
+            const hasOwnTitle = !!ownShort && !!p.name && ownShort.toLowerCase() !== String(p.name).trim().toLowerCase();
             if (m) inspiredMap[p.id] = m[1];
+            else if (hasOwnTitle) inspiredMap[p.id] = String(p.name).trim();
             else if ((p.id.indexOf("inspired-by-") === 0 || p.id.indexOf("profile-") === 0)) inspiredMap[p.id] = p.name;
           });
         }

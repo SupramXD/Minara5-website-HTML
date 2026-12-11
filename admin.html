@@ -1158,13 +1158,15 @@
 
                   <form id="productForm" onsubmit="handleAddProduct(event)">
                     <div class="form-group">
-                      <label for="prodNameShort">Fragrance Name Short (e.g. No21)</label>
-                      <input type="text" id="prodNameShort" class="form-input" placeholder="e.g. No23">
+                      <label for="prodNameShort">Fragrance Name Short (this is the card title)</label>
+                      <input type="text" id="prodNameShort" class="form-input" placeholder="e.g. No23 / Floral Vanilla">
+                      <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">Printed as the big product name on every card, cart row and product page.</div>
                     </div>
 
                     <div class="form-group">
-                      <label for="prodName">Product Title / Name</label>
-                      <input type="text" id="prodName" class="form-input" placeholder="e.g. Inspired by Le Male" required>
+                      <label for="prodName">Product Title / Name (the scent it is inspired by)</label>
+                      <input type="text" id="prodName" class="form-input" placeholder="e.g. YSL's Libre" required>
+                      <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">Printed as the &ldquo;INSPIRED BY&rdquo; line under the product name. Repeat the product name here for a bundle.</div>
                     </div>
                     
                     <div class="form-group">
@@ -2412,13 +2414,15 @@
                 <!-- TAB 1: GENERAL INFO -->
                 <div id="editTabContentGeneral" class="edit-tab-content" style="display: block;">
                   <div class="form-group">
-                    <label for="editProdNameShort">Fragrance Name Short (e.g. No21)</label>
-                    <input type="text" id="editProdNameShort" class="form-input" placeholder="e.g. No23">
+                    <label for="editProdNameShort">Fragrance Name Short (this is the card title)</label>
+                    <input type="text" id="editProdNameShort" class="form-input" placeholder="e.g. No23 / Floral Vanilla">
+                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">Printed as the big product name on every card, cart row and product page.</div>
                   </div>
 
                   <div class="form-group">
-                    <label for="editProdName">Product Title / Name</label>
+                    <label for="editProdName">Product Title / Name (the scent it is inspired by)</label>
                     <input type="text" id="editProdName" class="form-input" required>
+                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">Printed as the &ldquo;INSPIRED BY&rdquo; line under the product name. Repeat the product name here for a bundle.</div>
                   </div>
                   
                   <div class="form-group">
@@ -2857,6 +2861,6 @@
 
   <!-- Admin Auth & Security Gateway Bootstrapper -->
   <script type="module" src="js/admin/admin-auth.js?v=20261103"></script>
-  <script type="module" src="header.js?v=20261208"></script>
+  <script type="module" src="header.js?v=20261211"></script>
 </body>
 </html>

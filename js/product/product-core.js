@@ -220,6 +220,22 @@
   }
   window.formatBrandName = formatBrandName;
 
+  // The designer scent a product is inspired by. `name` normally reads "Inspired by
+  // X", but the admin product form lets an owner type just "YSL's Libre" there while
+  // their own product name goes in `nameShort` - so a short name that DIFFERS from
+  // `name` also means `name` is the reference (fixed 2026-12-11).
+  function resolveInspiredBy(product) {
+    if (!product) return "";
+    const rawName = String(product.name || "").replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim();
+    const shortName = String(product.nameShort || "").replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim();
+    const match = rawName.match(/Inspired\s+by\s+(.+)/i);
+    if (match) return match[1].trim();
+    if (rawName && shortName && shortName.toLowerCase() !== rawName.toLowerCase()) return rawName;
+    if (product.id && (String(product.id).startsWith("inspired-by-") || String(product.id).startsWith("profile-"))) return rawName;
+    return "";
+  }
+  window.resolveProductInspiredBy = resolveInspiredBy;
+
   // Render Scent Profile & Fragrance Pyramid (Notes Breakdown)
   function renderProductScentProfile(p, selectedBundleScents, catalogList) {
     const container = document.getElementById('productScentProfileContainer');
@@ -323,7 +339,7 @@
               slotIndex: slotIdx,
               slotNumber: slotIdx + 1,
               item: fullData,
-              inspiredBy: item.inspiredBy || (fullData.name ? (fullData.name.match(/Inspired\s+by\s+(.+)/i) ? fullData.name.match(/Inspired\s+by\s+(.+)/i)[1] : "") : "")
+              inspiredBy: item.inspiredBy || resolveInspiredBy(fullData)
             });
           }
         });
@@ -649,8 +665,16 @@
       if (flairEl) flairEl.style.display = 'none';
 
       let rawName = p.name ? p.name.replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
+      // A product's OWN title lives in `nameShort`; `name` holds the designer scent it
+      // is inspired by. The admin product form lets an owner type just "YSL's Libre"
+      // there (their own name goes in the short-name field), so a short name that
+      // DIFFERS from `name` also makes this an inspired-by product - otherwise the
+      // designer reference became the page title and the real name never showed
+      // (fixed 2026-12-11).
+      const shortName = p.nameShort ? String(p.nameShort).replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
       const match = rawName.match(/Inspired\s+by\s+(.+)/i);
-      let isInspired = match || (p.id && (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-")));
+      const hasOwnTitle = !!rawName && !!shortName && shortName.toLowerCase() !== rawName.toLowerCase();
+      let isInspired = !!match || hasOwnTitle || !!(p.id && (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-")));
       let inspiredFragranceName = "";
       if (isInspired) {
         inspiredFragranceName = match ? match[1] : rawName;
@@ -658,7 +682,7 @@
 
       const nameShortEl = document.querySelector('.product-name-short');
       if (nameShortEl) {
-        let nameText = (p.nameShort || p.name).toUpperCase();
+        let nameText = (shortName || rawName).toUpperCase();
         if (p.isBundle) {
           nameText += " BUNDLE";
         }
@@ -698,15 +722,15 @@
         }
       }
 
-      document.title = (p.name || "Product") + " – Studio Extrait";
+      document.title = (shortName || rawName || "Product") + " – Studio Extrait";
 
       const titleEl = document.querySelector('.product-title');
       if (titleEl) {
         if (isInspired) {
           titleEl.textContent = `INSPIRED BY ${formatBrandName(inspiredFragranceName).toUpperCase()}`;
           titleEl.style.cssText = "font-family: inherit; font-size: 9.5px; font-weight: 500; opacity: 0.65; text-transform: uppercase; letter-spacing: 0.8px; margin-top: 0px; margin-bottom: 2px; color: #000; text-align: left; display: block;";
-        } else if (p.name && p.name !== p.nameShort) {
-          titleEl.textContent = p.name.toUpperCase();
+        } else if (rawName && rawName !== shortName) {
+          titleEl.textContent = rawName.toUpperCase();
           titleEl.style.display = 'block';
         } else {
           titleEl.style.display = 'none';
@@ -767,7 +791,6 @@
 
       const honestComparisonText = document.getElementById('honestComparisonText');
       if (honestComparisonText) {
-        const match = p.name ? p.name.match(/Inspired\s+by\s+(.+)/i) : null;
         // Clone/dupe wording stays blocked so the accordion can never describe our
         // product as a counterfeit. Naming the designer scent we mirror and its
         // similarity index is allowed - that is what the 97% accuracy claim is.
@@ -779,10 +802,13 @@
           return !blockedTokens.some((token) => value.includes(token));
         };
         const ownFormulationText = "Blended in South Africa in small batches from premium imported oils at a dense 25%+ extrait concentration, then macerated for even, long wear. Expect 8-12 hours of longevity and strong projection, without the luxury brand premium.";
-        const isInspiredProduct = !!(match || (p.id && (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-"))));
+        // `isInspired` above already covers a short name that differs from `name`, so a
+        // product injected with name = "YSL's Libre" gets the product-specific accordion
+        // instead of the generic own-formulation paragraph (fixed 2026-12-11).
+        const isInspiredProduct = isInspired;
         if (isInspiredProduct) {
-          const inspiredName = (match ? match[1] : String(p.name || "")).replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();
-          const productLabel = String(p.nameShort || p.name || "").trim();
+          const inspiredName = String(inspiredFragranceName || "").replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();
+          const productLabel = String(shortName || rawName || "").trim();
           const similarityRaw = Number(
               p.similarity !== undefined && p.similarity !== null ? p.similarity :
                   (p.scentProfile && p.scentProfile.similarity !== undefined ? p.scentProfile.similarity : 97),
@@ -952,13 +978,7 @@
           addToBagBtn.parentNode.insertBefore(returnLink, addToBagBtn.nextSibling);
 
           addToBagBtn.onclick = () => {
-            let inspiredByText = "";
-            const inspiredMatch = p.name ? p.name.match(/Inspired\s+by\s+(.+)/i) : null;
-            if (inspiredMatch) {
-              inspiredByText = inspiredMatch[1];
-            } else if ((p.id.startsWith("inspired-by-") || p.id.startsWith("profile-"))) {
-              inspiredByText = p.name;
-            }
+            const inspiredByText = resolveInspiredBy(p);
 
             const pending = JSON.parse(sessionStorage.getItem("bundle_selections_pending") || "{}");
             pending[bundleSlot] = {

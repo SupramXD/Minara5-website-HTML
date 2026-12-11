@@ -25,9 +25,14 @@ const abs = (u) => (!u ? SITE + '/images/second-hero/left.jpg'
   : /^https?:/i.test(u) ? u : SITE + '/' + String(u).replace(/^\/+/, ''));
 
 function referenceOf(p) {
-  const m = String(p.name || '').match(/Inspired\s+by\s+(.+)/i);
-  if (!m) return null;
-  const ref = m[1].trim();
+  const full = String(p.name || '').trim();
+  const m = full.match(/Inspired\s+by\s+(.+)/i);
+  const shortName = String(p.nameShort || '').trim();
+  // A short name that DIFFERS from `name` means `name` is the designer reference itself -
+  // the admin product form lets an owner type just "YSL's Libre" there (fixed 2026-12-11).
+  const ref = m ? m[1].trim()
+    : (shortName && full && shortName.toLowerCase() !== full.toLowerCase() ? full : '');
+  if (!ref) return null;
   const b = ref.match(/^(.+?)'s\s+(.+)$/);
   return b ? { full: ref, brand: b[1].trim(), scent: b[2].trim() } : { full: ref, brand: '', scent: ref };
 }

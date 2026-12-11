@@ -269,17 +269,24 @@
       const buildCardHtml = (p) => {
         const rawName = p.name ? p.name.replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
         const tSrc = getThumbnailImageUrl(p.image, p.image_thumb);
+        // A product's OWN title lives in `nameShort`; `name` holds the designer scent it
+        // is inspired by. The admin product form lets an owner type just "YSL's Libre"
+        // there (no "Inspired by" prefix), so a short name that DIFFERS from `name` is
+        // also an inspired-by product - otherwise the designer reference became the card
+        // title and the real product name never appeared (fixed 2026-12-11).
+        const shortName = p.nameShort ? String(p.nameShort).replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
         const inspiredMatch = rawName.match(/^inspired\s+by\s+(.+)/i);
-        const isInspired = inspiredMatch || (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-"));
+        const hasOwnTitle = !!rawName && !!shortName && shortName.toLowerCase() !== rawName.toLowerCase();
+        const isInspired = !!inspiredMatch || hasOwnTitle || (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-"));
 
         const retailVal = window.getRetailNumber ? window.getRetailNumber(p.retailPrice) : null;
         const retailLabelText = window.formatRetailLabel ? window.formatRetailLabel(p.retailPrice) : '';
         const retailInline = retailVal && !p.isBundle ? ` <span class="hp-retail-price">${retailLabelText}</span>` : '';
         let inspiredHtml = '';
-        let titleText = rawName;
-        if (inspiredMatch || (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-"))) {
+        let titleText = shortName || rawName;
+        if (isInspired) {
           const fragranceName = inspiredMatch ? inspiredMatch[1] : rawName;
-          titleText = p.nameShort || rawName;
+          titleText = shortName || rawName;
           inspiredHtml = `<span style="font-family:'Gotham Narrow Bold', sans-serif; font-size: 7px; font-weight: bold; color: #999999; letter-spacing: 1.2px; text-transform: uppercase; display: block; margin-bottom: 1px;">INSPIRED BY</span><i style="font-family:'Gotham Narrow Bold', sans-serif; font-style: italic; font-weight: 500; font-size: 9.5px; text-transform: uppercase; color: #444444; letter-spacing: 0.5px; display: block; margin-bottom: 6px;">${formatBrandName(fragranceName)}${retailInline}</i>`;
         } else if (p.isBundle) { titleText = 'PICK ANY 2 50ML'; }
 
@@ -332,7 +339,7 @@
           <div class="home-product-card">
             <a href="${p.url}" class="product-link-anchor" style="text-decoration:none; color:inherit; display:block;">
               <div class="hp-box">
-                ${tSrc ? `<img class="product-img" loading="lazy" decoding="async" src="${tSrc}" alt="${rawName}">` : ''}
+                ${tSrc ? `<img class="product-img" loading="lazy" decoding="async" src="${tSrc}" alt="${window.escapeHTML ? window.escapeHTML(shortName || rawName) : (shortName || rawName)}">` : ''}
                 ${(p.stock <= 2 && !p.isBundle) ? `<span class="se-card-badge">${p.stock <= 0 ? 'OUT OF STOCK' : `ONLY ${p.stock} LEFT`}</span>` : ''}
               </div>
             </a>
