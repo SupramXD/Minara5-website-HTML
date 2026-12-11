@@ -117,6 +117,7 @@
               <button class="tab-btn" onclick="switchTab('featured-reviews-tab')">⭐ Homepage Reviews</button>
               <button class="tab-btn" onclick="switchTab('features-tab')">📝 Homepage Feature Boxes & Site Texts (Returns, Accordions, Footer)</button>
               <button class="tab-btn" onclick="switchTab('cart-tab')">🛒 Cart</button>
+              <button class="tab-btn" onclick="switchTab('promo-codes-tab')">🎟️ Promo Codes</button>
             </div>
 
             <!-- UNIFIED TAB: GENERAL STATISTICS & VISITOR TRACKING -->
@@ -1785,6 +1786,103 @@
               </div>
             </div>
 
+            <!-- TAB: PROMO CODES (percent or rand off, with a use limit) -->
+            <div id="promo-codes-tab" class="tab-content">
+              <div class="console-panel full-width-panel">
+                <div class="panel-header">
+                  <h2 class="panel-title">🎟️ Promo Codes</h2>
+                  <span class="stat-label" style="font-size: 10px;" id="promoCodesCount">Live Firebase Feed</span>
+                </div>
+
+                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6;">
+                  Codes are entered at checkout by tapping the <strong>Secure payment</strong> card five times, which
+                  reveals the promo field. A code is <strong>never</strong> checked by the browser: the discount amount
+                  and the charged total are calculated on the server, every use is counted there, and a code is only
+                  spent once the payment is actually confirmed. Codes are stored in <code>promo_codes</code>, which the
+                  storefront cannot read.
+                </p>
+
+                <form id="promoCodeForm" onsubmit="createPromoCode(event)" style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 26px;">
+                  <div class="finance-form-row">
+                    <div class="form-group">
+                      <label for="promoCodeName">Code</label>
+                      <input type="text" id="promoCodeName" class="form-input" placeholder="e.g. WELCOME10" maxlength="24" required style="background:#1a1a24; color:#fff; text-transform:uppercase; letter-spacing:1px;">
+                      <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">3-24 characters: A-Z, 0-9 and dashes. Saved uppercase.</div>
+                    </div>
+                    <div class="form-group">
+                      <label for="promoCodeType">Discount type</label>
+                      <select id="promoCodeType" class="form-input" style="background:#1a1a24; color:#fff;" onchange="minaraPromoTypeHint()">
+                        <option value="percent">Percent off (%)</option>
+                        <option value="amount">Amount off (R)</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="promoCodeValue">Value</label>
+                      <input type="number" id="promoCodeValue" class="form-input" min="0.01" step="0.01" placeholder="10" required>
+                      <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;" id="promoCodeValueHint">Percent of the goods value (never of shipping).</div>
+                    </div>
+                  </div>
+
+                  <div class="finance-form-row">
+                    <div class="form-group">
+                      <label for="promoCodeMaxUses">How many uses (0 = unlimited)</label>
+                      <input type="number" id="promoCodeMaxUses" class="form-input" min="0" step="1" value="0">
+                    </div>
+                    <div class="form-group">
+                      <label for="promoCodeMinSubtotal">Minimum order (R, optional)</label>
+                      <input type="number" id="promoCodeMinSubtotal" class="form-input" min="0" step="0.01" placeholder="0">
+                    </div>
+                    <div class="form-group">
+                      <label for="promoCodeExpires">Expires (optional)</label>
+                      <input type="date" id="promoCodeExpires" class="form-input" style="background:#1a1a24; color:#fff;">
+                      <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">Works all day on that date.</div>
+                    </div>
+                  </div>
+
+                  <div class="form-group" style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 0;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 0;">
+                      <input type="checkbox" id="promoCodeActive" checked style="width: 18px; height: 18px; accent-color: var(--accent);"> Active
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 0;">
+                      <input type="checkbox" id="promoCodeOncePerEmail" checked style="width: 18px; height: 18px; accent-color: var(--accent);"> One use per email address
+                    </label>
+                  </div>
+
+                  <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+                    <button type="submit" class="btn-action accent-btn" style="padding: 12px 22px;">Save Promo Code</button>
+                    <span id="promoFormMessage" style="font-size: 11px;"></span>
+                  </div>
+                </form>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap;">
+                  <div class="stat-label" style="font-size: 10px;">Existing codes</div>
+                  <button type="button" class="btn-action" onclick="loadPromoCodes()">Refresh List</button>
+                </div>
+
+                <div class="admin-table-container">
+                  <table class="admin-table" id="promoCodesTable">
+                    <thead>
+                      <tr>
+                        <th>Code</th>
+                        <th>Type</th>
+                        <th>Value</th>
+                        <th>Used / Max</th>
+                        <th>Min order</th>
+                        <th>Expires</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="promoCodesTableBody">
+                      <tr>
+                        <td colspan="8" style="text-align: center; opacity: 0.5; padding: 30px;">Click Refresh to load codes...</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
             <!-- TAB: CHECKOUT EMAILS (addresses captured before the order was finished) -->
             <div id="checkout-emails-tab" class="tab-content">
               <div class="console-panel full-width-panel">
@@ -2845,12 +2943,13 @@
 
   <!-- Modular Admin Feature Scripts -->
   <script src="js/admin/admin-utils.js?v=20260915"></script>
-  <script src="js/admin/admin-core.js?v=20261207"></script>
+  <script src="js/admin/admin-core.js?v=20261211"></script>
   <script src="js/admin/admin-cart.js?v=20261207"></script>
+  <script src="js/admin/admin-promo-codes.js?v=20261211"></script>
   <script src="js/admin/admin-users.js?v=20260826_1630"></script>
   <script src="js/admin/admin-checkout-emails.js?v=20261019"></script>
   <script src="js/admin/admin-notifications.js?v=20260826_1630"></script>
-  <script src="js/admin/admin-orders.js?v=20261206"></script>
+  <script src="js/admin/admin-orders.js?v=20261211"></script>
   <script src="js/admin/admin-costing.js?v=20261027"></script>
   <script src="js/admin/admin-products.js?v=20261029b"></script>
   <script src="js/admin/admin-analytics.js?v=20260826_1630"></script>

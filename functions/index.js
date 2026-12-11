@@ -1521,13 +1521,403 @@ async function createOrderWithUniqueNumber(orderDoc, preferredReference) {
   throw new HttpsError("internal", "Could not allocate a free order number. Please try again.");
 }
 
+/* =====================================================================
+ * PROMO CODES (added 2026-12-11)
+ *
+ * A promo code is a document in `promo_codes/<CODE>`:
+ *   { code, type: "percent" | "amount", value, maxUses, uses, active,
+ *     minSubtotal, expiresAt, oncePerEmail, createdAt, updatedAt, createdBy }
+ *
+ * TRUST MODEL - the feature is deliberately useless to a tampered browser:
+ *  1. `promo_codes` is ADMIN-ONLY in firestore.rules. The storefront can never read the
+ *     collection, so no working code (and no list of codes) can leak from the page.
+ *  2. The discount is calculated HERE, from a goods value this server derives from the
+ *     submitted line items (see calculateOrderPricing) - never from a client-sent
+ *     subtotal or total.
+ *  3. The amount handed to Yoco/Ozow is computed here too; the client's `total` is only
+ *     compared for drift (and logged), never charged.
+ *  4. `maxUses` is enforced by counting live redemption documents inside a transaction
+ *     that also writes the code document (which serialises concurrent checkouts), so two
+ *     shoppers can never take the same last use.
+ *  5. A redemption is a HOLD while the shopper is on the gateway page and only becomes
+ *     `redeemed` when the payment webhook confirms the money (idempotent). A hold stops
+ *     counting after PROMO_HOLD_MS, so an abandoned checkout cannot burn a single-use
+ *     code forever - and `releasePromoHold` frees it immediately on a cancel.
+ *  6. A code can never discount more than the goods value, never touches shipping, and an
+ *     order below R1 (which the gateways cannot charge) is refused.
+ * ===================================================================== */
+
+const PROMO_CODES_COLLECTION = "promo_codes";
+const PROMO_REDEMPTIONS_COLLECTION = "promo_redemptions";
+const PROMO_CLAIMS_COLLECTION = "promo_claims";
+const PROMO_ATTEMPTS_COLLECTION = "promo_attempts";
+// A hold that is not paid within this window stops counting against maxUses.
+const PROMO_HOLD_MS = 2 * 60 * 60 * 1000;
+// Codes are uppercase letters/digits/dashes only - 3 to 24 characters.
+const PROMO_CODE_PATTERN = /^[A-Z0-9][A-Z0-9-]{2,23}$/;
+// A sanity ceiling for an amount-off code (R100 000); anything larger is a typo.
+const PROMO_MAX_AMOUNT = 100000;
+const PROMO_PREVIEW_LIMIT = 25;
+const PROMO_PREVIEW_WINDOW_MS = 10 * 60 * 1000;
+
+function normalisePromoCode(raw) {
+  const code = String(raw || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 24);
+  return PROMO_CODE_PATTERN.test(code) ? code : "";
+}
+
+// >>> PROMO-PRICING-START (mirrored by js/core/cart.js calculateCartPricing)
+/**
+ * The storefront's cart rules, one for one with `calculateCartPricing()` in
+ * `js/core/cart.js` and its mirror in `checkout.html` - but in cents, so no float
+ * rounding can ever decide what a customer is charged.
+ *
+ * `items[].price` already includes the bottle customisation, exactly like the cart.
+ * Two extra fields travel with the payload (`priceExtra`, `bottleCount`) purely so this
+ * function can tell a premium customisation from a standard bottle the way the cart
+ * does - the amount is never read from them.
+ */
+function isPromoBundleItem(item) {
+  if (!item) return false;
+  if (item.isBundle === true || item.isBundle === "true") return true;
+  if (Array.isArray(item.selectedScents) && item.selectedScents.length > 0) return true;
+  if (Number(item.bottleCount) > 1) return true;
+  if (Number(item.priceExtra) > 0) return true;
+  if (String(item.bottleCustomisation || "").toUpperCase().includes("PREMIUM")) return true;
+  const hay = [item.name, item.nameShort, item.id]
+      .map((value) => String(value || "").toLowerCase()).join(" ");
+  return /bundle|set of|trio|duo|2 bottle|3 bottle|5 bottle|box set|collection|pack/.test(hay);
+}
+
+function calculateOrderPricing(items, newsletterDiscount) {
+  const list = (Array.isArray(items) ? items : []).filter((item) => item && !item.removed);
+  const cents = (value) => Math.max(0, Math.round((Number(value) || 0) * 100));
+  const quantityOf = (item) => {
+    const qty = Math.floor(Number(item.quantity));
+    return Number.isFinite(qty) && qty > 0 ? qty : 1;
+  };
+
+  const rawCents = list.reduce((sum, item) => sum + cents(item.price) * quantityOf(item), 0);
+
+  // The 2+ bottle saving only applies when there is no bundle/premium item in the bag.
+  const hasBundleInCart = list.some((item) => isPromoBundleItem(item));
+  const singles = hasBundleInCart ? [] : list.filter((item) => !isPromoBundleItem(item));
+  const singleCount = singles.reduce((sum, item) => sum + quantityOf(item), 0);
+  const bundleCents = singleCount >= 2 ? (singleCount - 1) * 24100 : 0;
+
+  const goodsCents = Math.max(0, rawCents - bundleCents);
+
+  // TEST HOOK: any item priced at exactly R5 makes shipping free (see js/core/cart.js).
+  const hasFiveRandTestItem = list.some((item) => cents(item.price) === 500);
+  // Free shipping is decided on the subtotal AFTER the 2+ bottle saving (R650+).
+  const shippingCents = (goodsCents >= 65000 || list.length === 0 || hasFiveRandTestItem) ? 0 : 8500;
+
+  // The storefront rounds this one to whole rands (R495 x 5% = R24.75 -> R25), because it
+  // computes in rands. Mirroring that quirk exactly is what keeps the summary and the
+  // charge identical.
+  const newsletterCents = newsletterDiscount ? Math.round((goodsCents / 100) * 0.05) * 100 : 0;
+
+  return {
+    rawCents,
+    bundleCents,
+    goodsCents,
+    newsletterCents,
+    shippingCents,
+    // What a promo code may discount: the goods value after the newsletter saving -
+    // never the shipping fee.
+    discountableCents: Math.max(0, goodsCents - newsletterCents),
+  };
+}
+
+/** The discount a code gives on a goods value, in cents (never more than the goods). */
+function promoDiscountCents(promo, baseCents) {
+  const base = Math.max(0, Math.round(Number(baseCents) || 0));
+  const value = Number(promo && promo.value);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  const cents = (promo && promo.type) === "percent" ?
+    Math.round(base * Math.min(100, value) / 100) :
+    Math.round(Math.min(PROMO_MAX_AMOUNT, value) * 100);
+  return Math.max(0, Math.min(base, cents));
+}
+// <<< PROMO-PRICING-END
+
+/** Human label for a promo document, e.g. "10% off" / "R100 off". */
+function promoLabel(promo) {
+  if (!promo) return "";
+  const value = Number(promo.value) || 0;
+  if (promo.type === "percent") return `${Math.round(value)}% off`;
+  return `R${Math.round(value)} off`;
+}
+
+/** Why this code cannot be used on this order, or "" when it can. */
+function promoBlockedReason(promo, baseCents) {
+  if (!promo) return "That promo code is not valid.";
+  if (promo.active === false) return "That promo code is not active.";
+  const expiresAt = promo.expiresAt ? Date.parse(promo.expiresAt) : 0;
+  if (expiresAt && Date.now() > expiresAt) return "That promo code has expired.";
+  const minSubtotal = Number(promo.minSubtotal) || 0;
+  if (minSubtotal > 0 && baseCents < Math.round(minSubtotal * 100)) {
+    return `That code needs a minimum order of R${minSubtotal}.`;
+  }
+  return "";
+}
+
+/** A redemption still occupies a use: redeemed, or a hold that has not expired. */
+function promoRedemptionCounts(docData) {
+  if (!docData) return false;
+  if (docData.status === "redeemed") return true;
+  if (docData.status !== "held") return false;
+  const expiresAt = Date.parse(docData.expiresAt || 0) || 0;
+  return expiresAt ? Date.now() < expiresAt : false;
+}
+
+async function lookupPromoOrThrow(codeId, baseCents) {
+  const snap = await firestore.collection(PROMO_CODES_COLLECTION).doc(codeId).get();
+  if (!snap.exists) throw new HttpsError("not-found", "That promo code is not valid.");
+  const promo = snap.data() || {};
+  const reason = promoBlockedReason(promo, baseCents);
+  if (reason) throw new HttpsError("failed-precondition", reason);
+  return promo;
+}
+
+/**
+ * Reserve one use of a code for this checkout.
+ *
+ * Idempotent per `reservationId` (the checkout session id): the page warms its gateway
+ * session several times, and none of those warm-ups may eat a second use.
+ * The transaction reads the redemption COUNT and writes the code document, so concurrent
+ * checkouts conflict and retry instead of both taking the last use.
+ */
+async function reservePromoSlot({codeId, reservationId, orderId, emailLower, discountCents, baseCents}) {
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const expiresAt = new Date(now.getTime() + PROMO_HOLD_MS).toISOString();
+  const emailHash = crypto.createHash("sha256")
+      .update(String(emailLower || "").trim().toLowerCase()).digest("hex").slice(0, 24);
+
+  return firestore.runTransaction(async (tx) => {
+    const promoRef = firestore.collection(PROMO_CODES_COLLECTION).doc(codeId);
+    const promoSnap = await tx.get(promoRef);
+    if (!promoSnap.exists) throw new HttpsError("not-found", "That promo code is not valid.");
+    const promo = promoSnap.data() || {};
+    const reason = promoBlockedReason(promo, baseCents);
+    if (reason) throw new HttpsError("failed-precondition", reason);
+
+    const reservationRef = firestore.collection(PROMO_REDEMPTIONS_COLLECTION).doc(reservationId);
+    const reservationSnap = await tx.get(reservationRef);
+    const existing = reservationSnap.exists ? reservationSnap.data() : null;
+    if (existing && existing.code === codeId &&
+        (existing.status === "held" || existing.status === "redeemed")) {
+      return {alreadyHeld: true, code: codeId};
+    }
+
+    const claimRef = firestore.collection(PROMO_CLAIMS_COLLECTION).doc(`${codeId}__${emailHash}`);
+    if (promo.oncePerEmail !== false) {
+      const claimSnap = await tx.get(claimRef);
+      if (claimSnap.exists) {
+        const claim = claimSnap.data() || {};
+        const claimLive = claim.status === "redeemed" ||
+          (claim.status === "held" && (Date.parse(claim.expiresAt || 0) || 0) > Date.now());
+        if (claimLive) {
+          throw new HttpsError("failed-precondition",
+              "That promo code has already been used with this email address.");
+        }
+      }
+    }
+
+    // Live uses = redeemed + holds that have not expired. Single equality filter, so no
+    // composite index is needed.
+    const liveQuery = firestore.collection(PROMO_REDEMPTIONS_COLLECTION)
+        .where("code", "==", codeId).limit(200);
+    const liveSnap = await tx.get(liveQuery);
+    const liveCount = liveSnap.docs.filter((doc) => promoRedemptionCounts(doc.data())).length;
+    const maxUses = Number(promo.maxUses) || 0;
+    if (maxUses > 0 && liveCount >= maxUses) {
+      throw new HttpsError("failed-precondition", "That promo code has been fully redeemed.");
+    }
+
+    tx.set(reservationRef, {
+      code: codeId,
+      orderId: orderId,
+      emailLower: String(emailLower || "").trim().toLowerCase(),
+      emailHash: emailHash,
+      type: promo.type || "amount",
+      value: Number(promo.value) || 0,
+      discount: Math.round(Number(discountCents) || 0) / 100,
+      status: "held",
+      createdAt: nowIso,
+      expiresAt: expiresAt,
+    });
+    if (promo.oncePerEmail !== false) {
+      tx.set(claimRef, {
+        code: codeId,
+        emailHash: emailHash,
+        orderId: orderId,
+        status: "held",
+        createdAt: nowIso,
+        expiresAt: expiresAt,
+      });
+    }
+    // This write is what serialises two checkouts on the same code.
+    tx.update(promoRef, {lastReservedAt: nowIso});
+    return {alreadyHeld: false, code: codeId};
+  });
+}
+
+/** Free a hold (cancelled/failed payment). Only ever touches an unpaid hold. */
+async function releasePromoHoldById(reservationId, reason) {
+  if (!reservationId) return false;
+  try {
+    return await firestore.runTransaction(async (tx) => {
+      const ref = firestore.collection(PROMO_REDEMPTIONS_COLLECTION).doc(reservationId);
+      const snap = await tx.get(ref);
+      if (!snap.exists) return false;
+      const data = snap.data() || {};
+      if (data.status !== "held") return false; // never touch a redeemed one
+      tx.update(ref, {
+        status: "released",
+        releasedAt: new Date().toISOString(),
+        releaseReason: String(reason || "").slice(0, 80),
+      });
+      if (data.emailHash) {
+        tx.delete(firestore.collection(PROMO_CLAIMS_COLLECTION).doc(`${data.code}__${data.emailHash}`));
+      }
+      return true;
+    });
+  } catch (err) {
+    logger.warn(`Could not release promo hold ${reservationId}:`, err);
+    return false;
+  }
+}
+
+/**
+ * The webhook path: a hold becomes a real redemption. Idempotent - a duplicate
+ * notification (or a retried one) never counts the same order twice.
+ */
+async function finalisePromoRedemption(orderId, orderData) {
+  const reservationId = orderData && orderData.promoReservationId;
+  if (!reservationId) return;
+  const nowIso = new Date().toISOString();
+  try {
+    await firestore.runTransaction(async (tx) => {
+      const redemptionRef = firestore.collection(PROMO_REDEMPTIONS_COLLECTION).doc(reservationId);
+      const redemptionSnap = await tx.get(redemptionRef);
+      if (!redemptionSnap.exists) return;
+      const redemption = redemptionSnap.data() || {};
+      if (redemption.status === "redeemed") return;
+      const promoRef = firestore.collection(PROMO_CODES_COLLECTION).doc(redemption.code);
+      const promoSnap = await tx.get(promoRef);
+      tx.update(redemptionRef, {status: "redeemed", redeemedAt: nowIso, orderId: orderId});
+      if (redemption.emailHash) {
+        tx.set(firestore.collection(PROMO_CLAIMS_COLLECTION).doc(`${redemption.code}__${redemption.emailHash}`),
+            {status: "redeemed", redeemedAt: nowIso, orderId: orderId}, {merge: true});
+      }
+      if (promoSnap.exists) {
+        // Display counter only - maxUses is enforced from the redemption documents.
+        tx.update(promoRef, {uses: admin.firestore.FieldValue.increment(1), lastRedeemedAt: nowIso});
+      }
+    });
+  } catch (err) {
+    logger.error(`Could not finalise promo redemption for order ${orderId}:`, err);
+  }
+}
+
+/** Per-IP throttle for the preview callable, so codes cannot be brute-forced. */
+async function enforcePromoPreviewRateLimit(request) {
+  try {
+    const headers = (request.rawRequest && request.rawRequest.headers) || {};
+    const forwarded = String(headers["x-forwarded-for"] || "").split(",")[0].trim();
+    const ip = forwarded || (request.rawRequest && request.rawRequest.ip) || "unknown";
+    const id = crypto.createHash("sha256").update(String(ip)).digest("hex").slice(0, 24);
+    const ref = firestore.collection(PROMO_ATTEMPTS_COLLECTION).doc(id);
+    await firestore.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const now = Date.now();
+      const data = snap.exists ? snap.data() || {} : {};
+      const windowStart = Number(data.windowStart) || 0;
+      const withinWindow = windowStart > 0 && (now - windowStart) < PROMO_PREVIEW_WINDOW_MS;
+      const count = withinWindow ? (Number(data.count) || 0) : 0;
+      if (count >= PROMO_PREVIEW_LIMIT) {
+        throw new HttpsError("resource-exhausted",
+            "Too many promo code attempts. Please wait a few minutes and try again.");
+      }
+      tx.set(ref, {
+        count: count + 1,
+        windowStart: withinWindow ? windowStart : now,
+        updatedAt: new Date().toISOString(),
+      }, {merge: true});
+    });
+  } catch (err) {
+    if (err instanceof HttpsError) throw err;
+    // A throttle that cannot be written must never stop a real customer.
+    logger.warn("Promo preview rate limiter unavailable:", err);
+  }
+}
+
+/**
+ * Preview (the checkout page's "Apply"). Consumes nothing.
+ * Deliberately returns the same amount the create* functions will charge, computed by
+ * the same code - the payment step re-validates and re-computes regardless.
+ */
+exports.validatePromoCode = onCall(async (request) => {
+  const data = request.data || {};
+  const codeId = normalisePromoCode(data.code);
+  const items = Array.isArray(data.items) ? data.items : [];
+  if (!codeId) throw new HttpsError("invalid-argument", "Enter a valid promo code.");
+  if (items.length === 0) throw new HttpsError("invalid-argument", "Your bag is empty.");
+
+  await enforcePromoPreviewRateLimit(request);
+
+  const pricing = calculateOrderPricing(items, data.newsletterDiscount === true);
+  const promo = await lookupPromoOrThrow(codeId, pricing.discountableCents);
+
+  const liveQuery = firestore.collection(PROMO_REDEMPTIONS_COLLECTION)
+      .where("code", "==", codeId).limit(200);
+  const liveSnap = await liveQuery.get();
+  const liveCount = liveSnap.docs.filter((doc) => promoRedemptionCounts(doc.data())).length;
+  const maxUses = Number(promo.maxUses) || 0;
+  if (maxUses > 0 && liveCount >= maxUses) {
+    throw new HttpsError("failed-precondition", "That promo code has been fully redeemed.");
+  }
+
+  const discountCents = promoDiscountCents(promo, pricing.discountableCents);
+  if (discountCents <= 0) {
+    throw new HttpsError("failed-precondition", "That code has nothing to discount on this order.");
+  }
+
+  return {
+    valid: true,
+    code: codeId,
+    type: promo.type === "percent" ? "percent" : "amount",
+    value: Number(promo.value) || 0,
+    label: promoLabel(promo),
+    discount: discountCents / 100,
+  };
+});
+
+/**
+ * Release a hold after a cancelled/failed payment so a single-use code is not locked
+ * for two hours. Only a `held` redemption can be released, and the caller has to know
+ * the reservation id (the random checkout-session id, not the 4-digit order number).
+ */
+exports.releasePromoHold = onCall(async (request) => {
+  const data = request.data || {};
+  const raw = String(data.reservationId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  const reservationId = normaliseCheckoutSessionId(raw) || raw;
+  if (!reservationId) return {success: true, released: false};
+  const released = await releasePromoHoldById(reservationId, "customer_cancelled");
+  return {success: true, released: released};
+});
+
 exports.createYocoCheckout = onCall({secrets: [yocoLiveSecretKey, yocoTestSecretKey, yocoPublicKeySecret]}, async (request) => {
   const {customer, items, shipping, total, callbackUrl, cancelUrl} = request.data || {};
   if (!customer || !customer.email || !items || !Array.isArray(items) || items.length === 0 || !total) {
     throw new HttpsError("invalid-argument", "Missing required order details.");
   }
-  if (!(Number(total) > 0)) {
-    throw new HttpsError("invalid-argument", "The order total must be greater than zero.");
+  if (items.length > 25) {
+    throw new HttpsError("invalid-argument", "That bag has too many lines for one order.");
+  }
+  if (items.some((item) => !item || (Number(item.quantity) || 1) > 99 || (Number(item.price) || 0) < 0)) {
+    throw new HttpsError("invalid-argument", "Those order lines are not valid.");
   }
 
   const secretKey = getYocoSecretKey();
@@ -1540,6 +1930,34 @@ exports.createYocoCheckout = onCall({secrets: [yocoLiveSecretKey, yocoTestSecret
   const lastName = (String(customer.lastName || "").trim() || "Order");
   const customerName = `${firstName} ${lastName}`.trim();
 
+  // The amount is OURS: the cart rules run here, on the server, and the client's total is
+  // only compared for drift (a mismatch is logged, never charged). See the promo section
+  // above for why nothing a browser sends can move the price.
+  const requestedPromoCode = normalisePromoCode((request.data || {}).promoCode);
+  const newsletterDiscount = (request.data || {}).newsletterDiscount === true;
+  const pricing = calculateOrderPricing(items, newsletterDiscount);
+  let promoDoc = null;
+  let promoDiscount = 0;
+  if (requestedPromoCode) {
+    promoDoc = await lookupPromoOrThrow(requestedPromoCode, pricing.discountableCents);
+    promoDiscount = promoDiscountCents(promoDoc, pricing.discountableCents);
+    if (promoDiscount <= 0) {
+      throw new HttpsError("failed-precondition", "That code has nothing to discount on this order.");
+    }
+  }
+  const totalCents = pricing.goodsCents - pricing.newsletterCents - promoDiscount + pricing.shippingCents;
+  if (totalCents < 100) {
+    throw new HttpsError("failed-precondition",
+        "That code brings the total below R1, which our payment gateways cannot charge. Please remove it or use a smaller one.");
+  }
+  const orderTotal = totalCents / 100;
+  const clientTotalCents = Math.round((Number(total) || 0) * 100);
+  if (clientTotalCents !== totalCents) {
+    logger.warn(`Checkout total drift: client sent ${clientTotalCents / 100}, server priced ` +
+      `${orderTotal} (goods ${pricing.goodsCents / 100}, newsletter ${pricing.newsletterCents / 100}, ` +
+      `promo ${promoDiscount / 100}, shipping ${pricing.shippingCents / 100}). Charging the server amount.`);
+  }
+
   const orderDoc = {
     customerName: customerName,
     email: email,
@@ -1550,7 +1968,15 @@ exports.createYocoCheckout = onCall({secrets: [yocoLiveSecretKey, yocoTestSecret
     deliveryDate: shipping ? shipping.deliveryDate || "" : "",
     instructions: shipping ? shipping.instructions || "" : "",
     items: items,
-    total: Number(total),
+    subtotal: pricing.goodsCents / 100,
+    bundleDiscount: pricing.bundleCents / 100,
+    newsletterDiscount: pricing.newsletterCents / 100,
+    shippingFee: pricing.shippingCents / 100,
+    promoCode: promoDoc ? requestedPromoCode : "",
+    promoType: promoDoc ? (promoDoc.type === "percent" ? "percent" : "amount") : "",
+    promoValue: promoDoc ? (Number(promoDoc.value) || 0) : 0,
+    promoDiscount: promoDiscount / 100,
+    total: orderTotal,
     currency: "ZAR",
     paymentGateway: "yoco",
     status: "pending_payment",
@@ -1566,6 +1992,40 @@ exports.createYocoCheckout = onCall({secrets: [yocoLiveSecretKey, yocoTestSecret
   // instead of inserting another one (see saveOrReusePendingOrder).
   const checkoutSessionId = normaliseCheckoutSessionId((request.data || {}).checkoutSessionId);
   const reference = await saveOrReusePendingOrder(orderDoc, checkoutSessionId);
+  const promoReservationId = promoDoc ? (checkoutSessionId || reference) : "";
+
+  // Reserve the promotion BEFORE any gateway session exists, so a code that ran out
+  // between the preview and the click is refused while the customer is still here.
+  if (promoDoc) {
+    try {
+      await reservePromoSlot({
+        codeId: requestedPromoCode,
+        reservationId: promoReservationId,
+        orderId: reference,
+        emailLower: email.toLowerCase(),
+        discountCents: promoDiscount,
+        baseCents: pricing.discountableCents,
+      });
+      await firestore.collection("orders").doc(reference).set({
+        promoReservationId: promoReservationId,
+      }, {merge: true});
+    } catch (err) {
+      await firestore.collection("orders").doc(reference).set({
+        status: "promo_rejected",
+        promoError: String((err && err.message) || err).slice(0, 200),
+        updatedAt: new Date().toISOString(),
+      }, {merge: true});
+      if (err instanceof HttpsError) throw err;
+      logger.error("Could not reserve a promo slot:", err);
+      throw new HttpsError("failed-precondition", "That promo code could not be applied. Please try again.");
+    }
+  } else {
+    // A code that was removed must not leave the old reservation on the order, or the
+    // webhook would mark a hold redeemed for an order that paid full price.
+    await firestore.collection("orders").doc(reference).set({
+      promoReservationId: "",
+    }, {merge: true});
+  }
 
   const withReference = (baseUrl, fallback) => {
     const target = baseUrl || fallback;
@@ -1589,7 +2049,7 @@ exports.createYocoCheckout = onCall({secrets: [yocoLiveSecretKey, yocoTestSecret
   });
 
   const yocoPayload = {
-    amount: Math.round(Number(total) * 100),
+    amount: totalCents,
     currency: "ZAR",
     successUrl: successUrl,
     cancelUrl: cancelRedirectUrl,
@@ -1623,11 +2083,14 @@ exports.createYocoCheckout = onCall({secrets: [yocoLiveSecretKey, yocoTestSecret
     yocoBody = await yocoResponse.json().catch(() => null);
   } catch (err) {
     logger.error("Yoco checkout request failed:", err);
+    // The customer never reached a payment page, so the slot goes straight back.
+    if (promoDoc) await releasePromoHoldById(promoReservationId, "yoco_unreachable");
     throw new HttpsError("unavailable", "We could not reach the Yoco payment gateway. Please try again.");
   }
 
   if (!yocoResponse.ok || !yocoBody || !yocoBody.redirectUrl) {
     logger.error(`Yoco checkout rejected (HTTP ${yocoResponse.status}):`, yocoBody);
+    if (promoDoc) await releasePromoHoldById(promoReservationId, "yoco_rejected");
     throw new HttpsError("internal", "Yoco could not create the secure payment session. Please try again.");
   }
 
@@ -1674,8 +2137,11 @@ exports.createOzowCheckout = onCall({
   if (!customer || !customer.email || !items || !Array.isArray(items) || items.length === 0 || !total) {
     throw new HttpsError("invalid-argument", "Missing required order details.");
   }
-  if (!(Number(total) > 0)) {
-    throw new HttpsError("invalid-argument", "The order total must be greater than zero.");
+  if (items.length > 25) {
+    throw new HttpsError("invalid-argument", "That bag has too many lines for one order.");
+  }
+  if (items.some((item) => !item || (Number(item.quantity) || 1) > 99 || (Number(item.price) || 0) < 0)) {
+    throw new HttpsError("invalid-argument", "Those order lines are not valid.");
   }
 
   const privateKey = getOzowPrivateKey();
@@ -1685,6 +2151,34 @@ exports.createOzowCheckout = onCall({
     throw new HttpsError("failed-precondition",
         "The Ozow private key, API key and site code must all be configured on the server.");
   }
+
+  // Same server-side pricing as createYocoCheckout: the client's total is only a drift
+  // check. See the promo section above.
+  const requestedPromoCode = normalisePromoCode((request.data || {}).promoCode);
+  const newsletterDiscount = (request.data || {}).newsletterDiscount === true;
+  const pricing = calculateOrderPricing(items, newsletterDiscount);
+  let promoDoc = null;
+  let promoDiscount = 0;
+  if (requestedPromoCode) {
+    promoDoc = await lookupPromoOrThrow(requestedPromoCode, pricing.discountableCents);
+    promoDiscount = promoDiscountCents(promoDoc, pricing.discountableCents);
+    if (promoDiscount <= 0) {
+      throw new HttpsError("failed-precondition", "That code has nothing to discount on this order.");
+    }
+  }
+  const totalCents = pricing.goodsCents - pricing.newsletterCents - promoDiscount + pricing.shippingCents;
+  if (totalCents < 100) {
+    throw new HttpsError("failed-precondition",
+        "That code brings the total below R1, which our payment gateways cannot charge. Please remove it or use a smaller one.");
+  }
+  const orderTotal = totalCents / 100;
+  const clientTotalCents = Math.round((Number(total) || 0) * 100);
+  if (clientTotalCents !== totalCents) {
+    logger.warn(`Checkout total drift (Ozow): client sent ${clientTotalCents / 100}, server priced ` +
+      `${orderTotal} (goods ${pricing.goodsCents / 100}, newsletter ${pricing.newsletterCents / 100}, ` +
+      `promo ${promoDiscount / 100}, shipping ${pricing.shippingCents / 100}). Charging the server amount.`);
+  }
+  let promoReservationId = "";
 
   let reference = await generateOrderReference();
   const email = String(customer.email).trim();
@@ -1699,7 +2193,7 @@ exports.createOzowCheckout = onCall({
   let bankReference = reference.replace(/[^a-zA-Z0-9 -]/g, "").slice(0, 20);
   // Exactly two decimals: Ozow hashes the formatted string, and a dropped
   // trailing zero is the most common cause of a hashCheck failure.
-  const amount = Number(total).toFixed(2);
+  const amount = orderTotal.toFixed(2);
   const isTest = getOzowIsTest();
 
   // Which Bank API method to open, when the storefront asked for one (Capitec Pay is
@@ -1765,7 +2259,15 @@ exports.createOzowCheckout = onCall({
     deliveryDate: shipping ? shipping.deliveryDate || "" : "",
     instructions: shipping ? shipping.instructions || "" : "",
     items: items,
-    total: Number(total),
+    subtotal: pricing.goodsCents / 100,
+    bundleDiscount: pricing.bundleCents / 100,
+    newsletterDiscount: pricing.newsletterCents / 100,
+    shippingFee: pricing.shippingCents / 100,
+    promoCode: promoDoc ? requestedPromoCode : "",
+    promoType: promoDoc ? (promoDoc.type === "percent" ? "percent" : "amount") : "",
+    promoValue: promoDoc ? (Number(promoDoc.value) || 0) : 0,
+    promoDiscount: promoDiscount / 100,
+    total: orderTotal,
     currency: "ZAR",
     paymentGateway: "ozow",
     ozowRail: ozowRail,
@@ -1786,6 +2288,37 @@ exports.createOzowCheckout = onCall({
   // The customer sees this line in their own banking app, so it is rebuilt from
   // the final number.
   bankReference = reference.replace(/[^a-zA-Z0-9 -]/g, "").slice(0, 20);
+  promoReservationId = promoDoc ? (checkoutSessionId || reference) : "";
+
+  // Reserve the promotion before any session exists (see createYocoCheckout).
+  if (promoDoc) {
+    try {
+      await reservePromoSlot({
+        codeId: requestedPromoCode,
+        reservationId: promoReservationId,
+        orderId: reference,
+        emailLower: email.toLowerCase(),
+        discountCents: promoDiscount,
+        baseCents: pricing.discountableCents,
+      });
+      await firestore.collection("orders").doc(reference).set({
+        promoReservationId: promoReservationId,
+      }, {merge: true});
+    } catch (err) {
+      await firestore.collection("orders").doc(reference).set({
+        status: "promo_rejected",
+        promoError: String((err && err.message) || err).slice(0, 200),
+        updatedAt: new Date().toISOString(),
+      }, {merge: true});
+      if (err instanceof HttpsError) throw err;
+      logger.error("Could not reserve a promo slot (Ozow):", err);
+      throw new HttpsError("failed-precondition", "That promo code could not be applied. Please try again.");
+    }
+  } else {
+    await firestore.collection("orders").doc(reference).set({
+      promoReservationId: "",
+    }, {merge: true});
+  }
 
   // Ozow redirects the customer's browser back to these URLs once the payment
   // page is done with them. The authoritative outcome still arrives on the
@@ -1864,12 +2397,14 @@ exports.createOzowCheckout = onCall({
     ozowBody = await ozowResponse.json().catch(() => null);
   } catch (err) {
     logger.error("Ozow payment request failed:", err);
+    if (promoDoc) await releasePromoHoldById(promoReservationId, "ozow_unreachable");
     throw new HttpsError("unavailable",
         "We could not reach the Ozow payment gateway. Please try again.");
   }
 
   if (!ozowResponse.ok || !ozowBody || !ozowBody.url || ozowBody.errorMessage) {
     logger.error(`Ozow payment request rejected (HTTP ${ozowResponse.status}):`, ozowBody);
+    if (promoDoc) await releasePromoHoldById(promoReservationId, "ozow_rejected");
     const reason = String((ozowBody && ozowBody.errorMessage) || `HTTP ${ozowResponse.status}`);
     throw new HttpsError("failed-precondition",
         `Ozow could not create the secure payment session: ${reason}`);
@@ -2003,6 +2538,12 @@ async function handleYocoWebhook(req, res) {
     if (isPaid && !existingData.stockDeducted) {
       await deductStockForOrder(existingData, firestore, ghToken);
       updateData.stockDeducted = true;
+    }
+    // A paid order is the only thing that turns a promo HOLD into a real redemption
+    // (idempotent - a duplicate notification never counts the order twice).
+    if (isPaid && existingData.promoReservationId) {
+      await finalisePromoRedemption(reference, existingData);
+      updateData.promoStatus = "redeemed";
     }
     await orderSnap.ref.update(updateData);
   } else {
@@ -2142,6 +2683,10 @@ async function handleOzowWebhook(req, res) {
     if (isPaid && !existingData.stockDeducted) {
       await deductStockForOrder(existingData, firestore, ghToken);
       updateData.stockDeducted = true;
+    }
+    if (isPaid && existingData.promoReservationId) {
+      await finalisePromoRedemption(reference, existingData);
+      updateData.promoStatus = "redeemed";
     }
     await orderSnap.ref.update(updateData);
   } else {

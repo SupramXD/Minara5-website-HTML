@@ -848,6 +848,7 @@ function getProductImageForItem(item) {
           <div>
             <div class="ord-total-label">Order total</div>
             <div class="ord-total-sub">#${ordEsc(orderRef)} · placed ${ordEsc(dateStr)}${order.paymentGateway ? ' · via ' + ordEsc(order.paymentGateway) : ''}</div>
+            ${order.promoCode ? `<div class="ord-total-sub" style="margin-top:4px;">Promo <strong>${ordEsc(order.promoCode)}</strong> · -R${formatRetailPrice(order.promoDiscount || 0)}${order.promoStatus === 'redeemed' ? '' : ' · not redeemed yet'}</div>` : ''}
           </div>
           <div class="ord-total-value">R${formatRetailPrice(order.total || 0)}</div>
         </div>`;

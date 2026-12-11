@@ -707,6 +707,30 @@
     function closeMenu() { document.getElementById("menuPanel").classList.remove("open"); }
   </script>
 
+  <script>
+    // The payment was cancelled (or failed) - the promo code this checkout was HOLDING must
+    // go back on the shelf immediately instead of waiting out its two-hour expiry, or a
+    // single-use code would look "already redeemed" to the customer's next attempt.
+    // Best effort only: no UI, no retry, and an unpaid hold is the only thing it can touch.
+    (function releasePromoHoldAfterCancel() {
+      try {
+        let lastOrder = {};
+        try { lastOrder = JSON.parse(localStorage.getItem('minara_last_order') || '{}') || {}; } catch (e) { lastOrder = {}; }
+        const sessionId = sessionStorage.getItem('minara_checkout_session') || '';
+        const params = new URLSearchParams(window.location.search);
+        const orderId = params.get('reference') || lastOrder.paymentId || '';
+        const reservationId = sessionId || orderId;
+        if (!reservationId) return;
+        fetch('https://us-central1-minara5.cloudfunctions.net/releasePromoHold', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          keepalive: true,
+          body: JSON.stringify({ data: { reservationId: reservationId, orderId: orderId } })
+        }).catch(() => {});
+      } catch (e) { /* never break the cancel page over a promo hold */ }
+    })();
+  </script>
+
   <script type="module" src="header.js?v=20261211"></script>
 
 </body>

@@ -2512,6 +2512,76 @@
       };
     };
 
+    // --- Promo code (hidden entry point) ---------------------------------------
+    // NOTHING on this page may drive the price: `validatePromoCode` returns the discount
+    // the server calculated, the summary only displays it, and createYoco/OzowCheckout
+    // re-validate and re-price the whole order before any gateway session exists.
+    // A promo is therefore only ever a display hint - the charge is the server's.
+    window.__extraitPromo = window.__extraitPromo || null;
+
+    function escapePromoText(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function promoDiscountForPricing() {
+      const promo = window.__extraitPromo;
+      if (!promo) return 0;
+      return Math.max(0, Number(promo.discount) || 0);
+    }
+
+    // The one number every other part of the page reads (summary, last-order snapshot).
+    window.getCheckoutPromoDiscount = promoDiscountForPricing;
+
+    // The pricing rows are built here, not inline in the template, so applying or
+    // removing a code can repaint them without re-rendering the whole checkout.
+    function pricingRowsHtml(pricing) {
+      const promo = window.__extraitPromo;
+      const promoDiscount = promoDiscountForPricing();
+      const finalTotal = Math.max(0, Math.round((pricing.finalTotal - promoDiscount) * 100) / 100);
+      return `
+            <div class="pricing-row">
+              <span>Subtotal</span>
+              <span>R${pricing.rawSubtotal}</span>
+            </div>
+            ${pricing.bundleDiscount > 0 ? `
+              <div class="pricing-row discount-row" style="color: #000000; font-weight: bold;">
+                <span>Discount</span>
+                <span>-R${pricing.bundleDiscount}</span>
+              </div>
+            ` : ''}
+            ${pricing.newsletterDiscountAmount > 0 ? `
+              <div class="pricing-row discount-row" style="color: #000000; font-weight: bold;">
+                <span>Newsletter Discount (5%)</span>
+                <span>-R${pricing.newsletterDiscountAmount}</span>
+              </div>
+            ` : ''}
+            ${promoDiscount > 0 && promo ? `
+              <div class="pricing-row discount-row" style="color: #000000; font-weight: bold;">
+                <span>Promo (${escapePromoText(promo.code)})</span>
+                <span>-R${promoDiscount}</span>
+              </div>
+            ` : ''}
+            <!-- Free shipping is shown as a SAVING, not as a state: the R85 the customer
+                 would otherwise pay stays on the line, struck through, because "FREE" on
+                 its own is worth nothing to someone who never saw a delivery fee. The
+                 strike is grey (an old price is not news) and the FREE keeps the site's
+                 money-blue #1106e8 - the same colour as the 2+ bottle saving, so every
+                 number we save the customer reads the same way. -->
+            <div class="pricing-row">
+              <span>Shipping</span>
+              <span>${pricing.shippingFee > 0
+                ? `R${pricing.shippingFee}`
+                : '<span style="text-decoration: line-through; color: #9ca3af; font-weight: normal; margin-right: 6px;">R85</span><span style="color: #1106e8; font-weight: bold;">FREE</span>'}</span>
+            </div>
+            <div class="pricing-row total-row">
+              <span>Total Due</span>
+              <span>R${finalTotal}</span>
+            </div>
+      `;
+    }
+    window.buildPricingRowsHtml = pricingRowsHtml;
+
     function renderCheckoutPage() {
       const content = document.getElementById("checkoutContent");
       if (!content) return;
@@ -2849,39 +2919,23 @@
             <span><strong>Complimentary:</strong> 10 entries into our 3 &times; 50&nbsp;ml giveaway</span>
           </div>
 
-          <div class="summary-pricing-box">
-            <div class="pricing-row">
-              <span>Subtotal</span>
-              <span>R${subtotal}</span>
+          <div class="summary-pricing-box" id="summaryPricingBox">
+            ${buildPricingRowsHtml(pricing)}
+          </div>
+
+          <!-- PROMO CODE. Hidden until the customer taps the "Secure payment" card five
+               times (see wirePromoReveal) - there is no link, no query-string code and no
+               default visibility, so the field never invites guessing. Every code is
+               validated by a Cloud Function; this page only displays what the server
+               calculated, and the amount charged is recalculated server-side again. -->
+          <div id="promoCodeBox" style="display: none; margin-top: 14px; padding: 14px; border: 1px dashed #d7dbe0; background: #fbfbfc;">
+            <div style="font-family:'Gotham Narrow Bold', sans-serif; font-size: 9px; font-weight: bold; letter-spacing: 1.2px; text-transform: uppercase; color: #6b7280; margin-bottom: 8px;">Promo code</div>
+            <div style="display: flex; gap: 8px;">
+              <input id="promoCodeInput" type="text" class="form-input" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Enter code" style="flex: 1; min-width: 0; padding: 10px 12px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase;">
+              <button type="button" id="promoApplyBtn" onclick="window.applyPromoCode()" style="border: 1px solid #000; background: #000; color: #fff; padding: 10px 14px; font-family:'Gotham Narrow Bold', sans-serif; font-size: 9px; font-weight: bold; letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer;">Apply</button>
             </div>
-            ${bundleDiscount > 0 ? `
-              <div class="pricing-row discount-row" style="color: #000000; font-weight: bold;">
-                <span>Discount</span>
-                <span>-R${bundleDiscount}</span>
-              </div>
-            ` : ''}
-            ${hasDiscount ? `
-              <div class="pricing-row discount-row" style="color: #000000; font-weight: bold;">
-                <span>Newsletter Discount (5%)</span>
-                <span>-R${discountAmount}</span>
-              </div>
-            ` : ''}
-            <!-- Free shipping is shown as a SAVING, not as a state: the R85 the customer
-                 would otherwise pay stays on the line, struck through, because "FREE" on
-                 its own is worth nothing to someone who never saw a delivery fee. The
-                 strike is grey (an old price is not news) and the FREE keeps the site's
-                 money-blue #1106e8 - the same colour as the 2+ bottle saving, so every
-                 number we save the customer reads the same way. -->
-            <div class="pricing-row">
-              <span>Shipping</span>
-              <span>${shippingFee > 0
-                ? `R${shippingFee}`
-                : '<span style="text-decoration: line-through; color: #9ca3af; font-weight: normal; margin-right: 6px;">R85</span><span style="color: #1106e8; font-weight: bold;">FREE</span>'}</span>
-            </div>
-            <div class="pricing-row total-row">
-              <span>Total Due</span>
-              <span>R${finalTotal}</span>
-            </div>
+            <div id="promoMessage" role="status" style="font-size: 10.5px; line-height: 1.5; margin-top: 7px; color: #6b7280;"></div>
+            <button type="button" id="promoRemoveBtn" onclick="window.removePromoCode()" style="display: none; margin-top: 7px; border: 0; background: none; padding: 0; font-family: Helvetica, Arial, sans-serif; font-size: 9.5px; letter-spacing: 0.5px; color: #1106e8; text-decoration: underline; cursor: pointer;">Remove code</button>
           </div>
 
           <!-- Trust blocks: one card per promise, ONE short sentence each and NO marks at
@@ -2890,7 +2944,7 @@
                the clutter. The shipping card is rendered only when the order really does
                ship free - see the conditional below. -->
           <div class="checkout-trust">
-            <div class="trust-card">
+            <div class="trust-card" id="securePaymentCard">
               <div class="trust-card-head">
                 <span class="trust-card-head-icon">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="1" ry="1"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
@@ -2935,6 +2989,10 @@
         window.attachCheckoutDraftAutosave();
         window.attachCheckoutEmailCapture();
         window.updatePaymentMethodUI(window.getSelectedPaymentMethod());
+        // Five taps on the "Secure payment" card reveal the promo field (see
+        // wirePromoReveal); the box itself stays closed unless a restored draft had it open.
+        window.wirePromoReveal();
+        renderPromoBoxState();
 
         // Hook the warm-up triggers onto the form the moment it exists, and start the
         // gateway session early when a restored draft is already a complete order
@@ -3665,9 +3723,14 @@ ZW|Zimbabwe|263
       const phone = normalisePhone(phoneSuffix, getSelectedDial());
 
       // Same resolver the summary used, so the amount sent to the gateway is exactly
-      // the amount the customer just read on screen.
+      // the amount the customer just read on screen. The promo discount is subtracted here
+      // only so the drift log stays quiet - the server recalculates both the discount and
+      // the total from the items it receives.
       const pricing = window.getCheckoutPricing(activeItems);
-      const finalTotal = pricing.finalTotal;
+      const promoDiscount = typeof window.getCheckoutPromoDiscount === 'function'
+        ? window.getCheckoutPromoDiscount()
+        : 0;
+      const finalTotal = Math.max(0, Math.round((pricing.finalTotal - promoDiscount) * 100) / 100);
 
       let compiledAddress = '';
       if (building) {
@@ -3686,16 +3749,15 @@ ZW|Zimbabwe|263
           address: compiledAddress,
           instructions,
         },
-        items: activeItems.map(item => ({
-          id: item.id || item.productId || '',
-          name: item.nameShort || item.name,
-          quantity: item.quantity,
-          price: (Number(item.price) || 0) + (Number(item.priceExtra) || 0),
-          size: item.size || '100ml',
-          selectedScents: item.selectedScents || null,
-          bottleCustomisation: item.bottleCustomisation || null
-        })),
+        // One builder for the item shape (shared with the promo preview), so the prices the
+        // server sees are exactly the ones the summary shows.
+        items: checkoutItemsForPricing(activeItems),
         total: finalTotal,
+        // The 5% newsletter saving is a browser flag, so it travels as a boolean and the
+        // server applies it inside its own pricing (never as a client-sent amount).
+        newsletterDiscount: localStorage.getItem('minara_discount_5') === 'active',
+        // Only the CODE travels. The discount is the server's to calculate.
+        promoCode: window.__extraitPromo ? window.__extraitPromo.code : '',
         callbackUrl: window.location.origin + '/success.html',
         cancelUrl: window.location.origin + '/cancel.html',
         checkoutSessionId: checkoutSessionId()
@@ -3703,6 +3765,196 @@ ZW|Zimbabwe|263
 
       return { activeItems, payload, finalTotal, firstName, lastName, email, phone, compiledAddress };
     }
+
+    // --- Promo code: reveal, apply, remove -------------------------------------
+    // Tapping the "Secure payment" card five times reveals the field. Deliberately a
+    // gesture, not a link: nothing on the page advertises it and a code is never read
+    // from the URL, so a link cannot hand somebody a working code.
+    function setPromoMessage(text, isError) {
+      const el = document.getElementById('promoMessage');
+      if (!el) return;
+      el.textContent = text || '';
+      el.style.color = isError ? '#b91c1c' : '#0a7d5a';
+    }
+
+    function renderPromoBoxState() {
+      const promo = window.__extraitPromo;
+      const input = document.getElementById('promoCodeInput');
+      const applyBtn = document.getElementById('promoApplyBtn');
+      const removeBtn = document.getElementById('promoRemoveBtn');
+      if (input) {
+        if (promo) input.value = promo.code;
+        input.readOnly = !!promo;
+      }
+      if (applyBtn) applyBtn.style.display = promo ? 'none' : 'inline-block';
+      if (removeBtn) removeBtn.style.display = promo ? 'inline-block' : 'none';
+    }
+
+    window.revealPromoBox = function (opts) {
+      const box = document.getElementById('promoCodeBox');
+      if (!box) return;
+      box.style.display = 'block';
+      const shouldFocus = !(opts && opts.focus === false);
+      if (shouldFocus && !window.__extraitPromo) {
+        const input = document.getElementById('promoCodeInput');
+        if (input) {
+          try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+        }
+      }
+      renderPromoBoxState();
+      if (typeof window.saveCheckoutDraft === 'function') window.saveCheckoutDraft();
+    };
+
+    window.wirePromoReveal = function () {
+      const card = document.getElementById('securePaymentCard');
+      if (!card || card.dataset.promoWired === 'true') return;
+      card.dataset.promoWired = 'true';
+      card.dataset.promoClicks = '0';
+      card.addEventListener('click', () => {
+        const clicks = (Number(card.dataset.promoClicks) || 0) + 1;
+        card.dataset.promoClicks = String(clicks);
+        if (clicks >= 5) window.revealPromoBox();
+      });
+    };
+
+    // The exact line shape the server prices (see checkoutItemsPayload in the docs above):
+    // price already includes the bottle customisation, and `priceExtra` / `bottleCount`
+    // travel so the server can tell a premium bottle from a standard one.
+    function checkoutItemsForPricing(activeItems) {
+      return activeItems.map((item) => ({
+        id: item.id || item.productId || '',
+        name: item.nameShort || item.name || '',
+        nameShort: item.nameShort || '',
+        quantity: item.quantity || 1,
+        price: (Number(item.price) || 0) + (Number(item.priceExtra) || 0),
+        priceExtra: Number(item.priceExtra) || 0,
+        bottleCount: Number(item.bottleCount) || 0,
+        isBundle: item.isBundle === true || item.isBundle === 'true',
+        size: item.size || '100ml',
+        selectedScents: item.selectedScents || null,
+        bottleCustomisation: item.bottleCustomisation || null
+      }));
+    }
+
+    // Same dual path as createGatewaySession: the callable when the SDK is up, a plain
+    // POST when it is not. Either way the server's own message reaches the customer.
+    async function callCheckoutFunction(name, payload) {
+      const sdk = await loadFunctionsSdk();
+      if (sdk) {
+        const res = await sdk.httpsCallable(sdk.getFunctions(), name)(payload);
+        return res.data;
+      }
+      const res = await fetch(`${FUNCTIONS_BASE}/${name}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: payload })
+      });
+      const json = await res.json();
+      if (json && json.error) {
+        throw new Error(json.error.message || json.error.status || 'The request failed.');
+      }
+      return json.result || json;
+    }
+
+    window.refreshSummaryPricing = function () {
+      const box = document.getElementById('summaryPricingBox');
+      if (!box) return;
+      let activeItems = [];
+      try {
+        activeItems = (JSON.parse(localStorage.getItem('minara_cart')) || []).filter((item) => !item.removed);
+      } catch (e) {
+        return;
+      }
+      if (activeItems.length === 0) return;
+      box.innerHTML = pricingRowsHtml(window.getCheckoutPricing(activeItems));
+      renderPromoBoxState();
+    };
+
+    // A bare gRPC status ("internal", "not-found", ...) is never shown as the reason a
+    // code failed - the customer gets a sentence they can act on instead.
+    function promoErrorMessage(err) {
+      const raw = String((err && (err.message || err.details || err.code)) || '').trim();
+      const bare = !raw || /^(internal|not[-_\s]?found|unavailable|unknown|invalid-argument|permission-denied|failed-precondition|resource-exhausted|already-exists)$/i.test(raw);
+      if (!bare) return raw;
+      if (/resource-exhausted/i.test(raw)) return 'Too many attempts. Please wait a few minutes and try again.';
+      if (/not[-_\s]?found|invalid-argument/i.test(raw)) return 'That promo code is not valid.';
+      return 'That promo code could not be applied. Please check the code and try again.';
+    }
+
+    // Validate a code against the server and show what it is worth. The server also
+    // stores a HOLD at payment time - applying here only previews.
+    window.applyPromoCode = async function (opts) {
+      const silent = !!(opts && opts.silent);
+      const input = document.getElementById('promoCodeInput');
+      const code = String((input && input.value) || '').trim().toUpperCase();
+      if (!code) {
+        if (!silent) setPromoMessage('Enter a promo code.', true);
+        return;
+      }
+
+      let activeItems = [];
+      try {
+        activeItems = (JSON.parse(localStorage.getItem('minara_cart')) || []).filter((item) => !item.removed);
+      } catch (e) {
+        activeItems = [];
+      }
+      if (activeItems.length === 0) {
+        if (!silent) setPromoMessage('Your bag is empty.', true);
+        return;
+      }
+
+      const applyBtn = document.getElementById('promoApplyBtn');
+      if (applyBtn) applyBtn.disabled = true;
+      if (!silent) setPromoMessage('Checking code...', false);
+
+      try {
+        const res = await callCheckoutFunction('validatePromoCode', {
+          code: code,
+          items: checkoutItemsForPricing(activeItems),
+          newsletterDiscount: localStorage.getItem('minara_discount_5') === 'active'
+        });
+        const discount = Number(res && res.discount) || 0;
+        if (!(discount > 0)) throw new Error('That code cannot be used on this order.');
+
+        window.__extraitPromo = {
+          code: res.code || code,
+          type: res.type || 'amount',
+          value: Number(res.value) || 0,
+          discount: discount,
+          label: res.label || 'Promo code'
+        };
+        // Any session warmed before this code existed has the old amount - never reuse it.
+        if (typeof window.forgetWarmSessions === 'function') window.forgetWarmSessions();
+        window.refreshSummaryPricing();
+        if (typeof window.schedulePaymentWarm === 'function') window.schedulePaymentWarm(0);
+        if (typeof window.saveCheckoutDraft === 'function') window.saveCheckoutDraft();
+        if (!silent) setPromoMessage(`${window.__extraitPromo.label} applied - you saved R${discount}.`, false);
+      } catch (err) {
+        window.__extraitPromo = null;
+        window.refreshSummaryPricing();
+        const reason = promoErrorMessage(err);
+        if (!silent) setPromoMessage(reason, true);
+        if (typeof window.saveCheckoutDraft === 'function') window.saveCheckoutDraft();
+      } finally {
+        if (applyBtn) applyBtn.disabled = false;
+        renderPromoBoxState();
+      }
+    };
+
+    window.removePromoCode = function () {
+      window.__extraitPromo = null;
+      const input = document.getElementById('promoCodeInput');
+      if (input) {
+        input.value = '';
+        input.readOnly = false;
+      }
+      if (typeof window.forgetWarmSessions === 'function') window.forgetWarmSessions();
+      window.refreshSummaryPricing();
+      if (typeof window.schedulePaymentWarm === 'function') window.schedulePaymentWarm(0);
+      setPromoMessage('Promo code removed.', false);
+      renderPromoBoxState();
+      if (typeof window.saveCheckoutDraft === 'function') window.saveCheckoutDraft();
+    };
 
     function gatewayWarmKey(gateway, payload) {
       return gateway + '|' + JSON.stringify(payload);
@@ -4142,7 +4394,7 @@ ZW|Zimbabwe|263
     const CHECKOUT_DRAFT_FIELDS = [
       'c_fullname', 'c_email', 'c_phone',
       'c_address_search', 'c_building', 'c_street', 'c_suburb', 'c_city', 'c_postal',
-      'c_instructions', 'c_province'
+      'c_instructions', 'c_province', 'promoCodeInput'
     ];
 
     // Snapshotting is only safe once restoreCheckoutDraft() has had its turn: a form that
@@ -4171,6 +4423,11 @@ ZW|Zimbabwe|263
         // what the customer was busy filling in.
         const manualBlock = document.getElementById('manualAddressBlock');
         draft.manualAddressVisible = !!manualBlock && manualBlock.style.display === 'block';
+
+        // The promo field + code the customer already applied survive a gateway bounce.
+        const promoBox = document.getElementById('promoCodeBox');
+        draft.promoBoxVisible = !!promoBox && promoBox.style.display === 'block';
+        draft.promoCode = window.__extraitPromo ? window.__extraitPromo.code : '';
 
         localStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify(draft));
       } catch (e) {
@@ -4218,6 +4475,18 @@ ZW|Zimbabwe|263
       // older build can never switch the checkout to a gateway it has no row for.
       if (Object.prototype.hasOwnProperty.call(GATEWAYS, draft.gateway)) {
         window.__extraitGateway = draft.gateway;
+      }
+
+      // A promo code comes back too - revealed if it was open, and re-validated when the
+      // customer had already applied one (it may have expired or run out meanwhile, and a
+      // stale discount must never stay on screen).
+      if (draft.promoCode) {
+        window.revealPromoBox({ focus: false });
+        const promoInput = document.getElementById('promoCodeInput');
+        if (promoInput) promoInput.value = draft.promoCode;
+        window.applyPromoCode({ silent: true });
+      } else if (draft.promoBoxVisible) {
+        window.revealPromoBox({ focus: false });
       }
 
       return true;

@@ -54,6 +54,13 @@
 
 - **Is Capitec Pay worth having? Answered 2026-10-15 (desk research only - no code, copy or config changed):** `tools/ozow-captures/2026-10-15-capitec-pay-market-fit.md`. Verdict: **a conversion rail, not an audience rail** - it wins back Capitec clients who are already at our checkout (one-tap app approval instead of an Instant EFT session), it does not bring a new customer type. Numbers to reuse instead of re-researching: Capitec FY2026 **26m active clients / 15m active app users** (1 in 3 SA adults, +19%; TimesLIVE 22 Apr 2026); e-commerce transactions **including Capitec Pay +32% to 643m** (FY2026) after **+47% to 488m** (FY2025); Capitec Pay alone **267.3m txns / R56bn** in its first ~2 years from its **6 Feb 2023** launch, with Capitec's commission to providers **capped at R7/txn** (Dec 2024); **>US$3bn/yr, +54% YoY, ~85% conversion** (EBANX, Sep 2025); Peach/World Wide Worx *2026 Online Retail Report* puts Capitec Pay at **~40% of payment value at some processors**, notes only **51.2% of SA adults shop online** and that they cluster in **R50k+ households (67.8%)** and **25-34s (39.5%)**; Stitch 2025 survey: **42%** of ~2,000 tried it for the first time in the last year, 13% preference in one goods category vs card 34%. Expect **~10-25% of the Ozow mix** (mostly cannibalised from our own Instant EFT row, not new orders); the bigger basket lever is **BNPL's R800-R8,000 sweet spot** against our R749 Duet, which is a separate decision. Target-buyer read for any future copy: R495-R749 = the mass **middle** (household ~R22k-R75k/month, 25-40, metro, mobile-first), so the ladder - not the rail - decides who can buy.
 
+## Promo codes (added 2026-12-11)
+- **Entry point:** five taps on the "Secure payment" trust card at checkout reveals `#promoCodeBox` (`window.wirePromoReveal` → `revealPromoBox`). Deliberately a gesture - no link, no `?code=`, no default visibility. `#promoCodeInput` is in `CHECKOUT_DRAFT_FIELDS`, and the draft also keeps `promoCode`/`promoBoxVisible`, so a cancelled payment restores the field, the code and the discount (re-validated on return).
+- **Admin:** new **🎟️ Promo Codes** tab (`admin.html`, `js/admin/admin-promo-codes.js`, dispatched from `switchTab('promo-codes-tab')`). Creates `promo_codes/<CODE>` = `{code, type: "percent"|"amount", value, maxUses (0 = unlimited), uses (display counter), minSubtotal, expiresAt, oncePerEmail, active, createdAt, updatedAt, createdBy}`; Pause/Activate, Delete (type DELETE to confirm).
+- **Not exploitable by construction:** `promo_codes`, `promo_redemptions` and `promo_claims` are **admin-only** in `firestore.rules` (the storefront can never read a code) and `promo_attempts` is server-only. `validatePromoCode` (preview only, per-IP throttle 25 attempts / 10 min) never spends anything; `createYocoCheckout`/`createOzowCheckout` **re-price the whole order in cents** with `calculateOrderPricing()` - a line-for-line port of `js/core/cart.js calculateCartPricing` (2+ bottle saving, the R650 free-shipping threshold, the R5 test hook, and the whole-rand rounding of the 5% newsletter saving) - and charge **their own** total; the client's `total` is only compared and drift-logged. The code discounts the goods value *after* the 2+ bottle + newsletter savings (never shipping), is capped at the goods value, and a total below R1 is refused. `calculateOrderPricing` is parity-tested against the real `calculateCartPricing` (24 cart shapes, both newsletter states, plus discount/state/count assertions) - keep the two in step or the charge and the summary diverge.
+- **Usage accounting:** a checkout **holds** a slot at session creation (`promo_redemptions/<checkoutSessionId>`, a transaction that also writes the code doc, which is what serialises two shoppers taking the last use; idempotent per session, so warm-ups never eat a second use). `maxUses` is counted from live redemption docs - `redeemed` plus unexpired `held` - so there is no counter to drift; a hold stops counting after 2 h, `oncePerEmail` (default ON) writes `promo_claims/<CODE>__<emailHash>`, the **payment webhook** flips a hold to `redeemed` (idempotent; `promoReservationId` is stored on the order), and `cancel.html` calls `releasePromoHold` so a cancelled payment frees the slot immediately. Orders gained `subtotal / bundleDiscount / newsletterDiscount / shippingFee / promoCode / promoType / promoValue / promoDiscount / total`, and the admin order modal shows the code and its discount.
+- **Deploy:** `firebase deploy --only functions:validatePromoCode,functions:releasePromoHold,functions:createYocoCheckout,functions:createOzowCheckout,functions:yocoWebhook,functions:ozowWebhook` **and** `firebase deploy --only firestore:rules` - the GitHub Action ships hosting only, so without both the panel exists but codes can never be applied.
+
 ## Payment brand badges (2026-10-05: mockups replaced, sizes unified, one block per gateway)
 - Self-hosted official art in `images/payments/`: `visa.svg` (VISA wordmark, `viewBox="60 143 660 215"`), `mastercard.svg` (interlocking-circle symbol - the vertical lockup's wordmark is illegible below ~90px), `ozow.png` (Ozow nav logo off their Webflow CDN, transparent, 150x49), `yoco.svg` (Wikimedia `File:Yoco logo.svg`, single path, `#141414`, `viewBox="2 7 106 27"`), `googlepay.svg` (Google's own hosted mark, `https://www.gstatic.com/instantbuy/svg/light_gpay.svg` - the "G Pay" mark with the grey `#5F6368` wordmark that belongs on light backgrounds; a `viewBox="0 0 41 17"` was added because gstatic ships width/height only) and `applepay.svg` (Apple's official `Apple_Pay_Mark_RGB_041619` from `https://developer.apple.com/assets/elements/icons/apple-pay/apple-pay.svg`, 166x106, the black-framed mark as-is - never hand-edit these files). `capitec.svg` (added 2026-10-14) is the **Capitec symbol**, taken from the public-domain Wikimedia `Capitec Bank logo.svg` (vector-extracted from Capitec's own brochure) with **only its `viewBox` cropped** around the symbol - the full lockup's wordmark renders ~5px tall at the 11px badge height, i.e. as a smudge, so never use that file uncropped and never widen its `viewBox` back to the full 289.7x50 lockup. The "Capitec Pay" half of the rail is the site's second **type-drawn** chip (`.pay-badge-capitecpay`, 8.5px bold uppercase in Capitec navy `#004771` sampled off that artwork; in `checkout.html` and inlined in `js/core/cart.js`), exactly like the EFT chip, because no official Capitec Pay lockup exists at badge size; the two sit inside one `.pay-brand-rail` so a wrap can never split the symbol from the words. Each file keeps explicit `width`/`height` matching its `viewBox` so `height: …px; width: auto` scales it; all are cropped tight to the artwork - do not re-add padding.
 - Every hand-drawn mock badge (fake "VISA" text, two-circle Mastercard, `EFT` box, black `yoco` box) is gone from `checkout.html` and `js/core/cart.js` (drawer badge row, rendered only when `hasItems`).
@@ -87,7 +94,7 @@
 - **Designer-receipt email (2026-10-30, final):** `renderOrderConfirmation()` in `functions/index.js` is a minimal high-fashion invoice. **Header: one line of text - `STUDIO EXTRAIT` in the site's own sans (Gotham Narrow Bold stack, 17px bold, 4.5px tracking, uppercase, `white-space:nowrap`)**, then a single black hairline and the `ORDER CONFIRMATION` micro-caps label. No subtitle, no logo images, no italic signature (all removed after owner feedback: the serif wordmark read as "weird/slim", the subtitle wrapped, and the extra flourishes looked over-designed). Then: 3-column meta row (ORDER `#4821` monospace / DATE / PAYMENT), bold sans greeting "Thank you, X.", one short line of body copy, itemised table with micro-cap labels, **a small `SHIPPING` row when `total > sum(lineTotals)`** (the R85 courier fee; hidden when free), `TOTAL PAID` in serif over a black rule, two-column DELIVERING TO / NEXT, an outlined "Track Your Order" link, and a closing line that points **only to WhatsApp** (`https://wa.me/27689176485`). Amounts use `formatZarExact()` (`R495.00`). Paddings 32/28 desktop, 26/20 under 480px. NOTE: the owner believes the site uses "Playfair" (a free Google font) - it does not: the site loads **Gotham Narrow** (`home.css`), there is no Playfair file in the repo, and email clients strip webfonts anyway, so the header stays in the site's sans stack and only ever renders as Helvetica/Arial in Gmail.
 - **`orders@studioextrait.co.za` is NOT usable yet (verified 2026-10-30):** with the panel From set to `orders@`, Gmail **rewrote the sender back to `jadon@` and stamped `Sender: StudioExtrait <studioextrait@gmail.com>`** on the message (read from the Sent folder over IMAP) → the address is not a verified "Send mail as" entry. Root cause: **nothing addressed to `orders@` ever reaches the inbox** (IMAP `SEARCH TO "orders@studioextrait.co.za"` = 0 hits), i.e. **ImprovMX only routes `jadon@`**. Fix order: (1) improv.mx → domain → Aliases → add `orders` → forward to studioextrait@gmail.com (or enable catch-all); (2) in Gmail "Send mail as", delete + re-add `orders@` (`smtp.gmail.com:587`, user studioextrait@gmail.com, app password) so the verification email can actually arrive, and click it; (3) only then set `settings/mail.fromEmail = orders@…` - the `Sender:` header disappearing is the proof. Live setting is currently `fromEmail = jadon@studioextrait.co.za` (clean, no Sender line), `replyTo` jadon@.
 - **From / Reply-To are configurable (2026-10-30):** `getMailSettings()` takes the `fromEmail` and `replyTo` saved in Admin → Site Texts → Order Confirmation Emails for the Gmail SMTP/API senders too (falling back to `jadon@studioextrait.co.za`), so a *verified* Gmail **Send-As alias** works without redeploying. The live `settings/mail` doc is `{provider: "gmail-smtp", fromName: "Studio Extrait", fromEmail: "jadon@studioextrait.co.za", replyTo: "jadon@studioextrait.co.za", enabled: true}` (created 2026-10-30 via the REST API because the panel had never been saved). Note the Gmail **OAuth** token in Secret Manager expired on 30 Oct (7-day testing-mode limit) - harmless, the app-password SMTP sender is the active one.
-- **JS cache-busting tokens (verified 2026-12-11):** `header.js` (and therefore every page's `header.js?v=`) is **`20261211`** (2026-12-11 batch: product-name/inspired-by fix - `header.js` also imports `js/core/cart.js` and `js/core/search.js` at `?v=20261211`), `home-products.js` / `home-reviews.js` / `catalog-grid.js` / `product-core.js` / `product-bundle.js` / `product-seo.js` are `20261211`, `admin-settings.js` is `?v=20261123`, `home-main.js` / `home.css` / `admin-auth.js` / `admin-core.js` are `20261103`, and `product-customisation.js` / `product-layout.css` / `product-bundle.css` / `admin-products.js` are still `20261029`. Bump a file's `?v=` whenever that file changes, or returning visitors keep the cached copy.
+- **JS cache-busting tokens (verified 2026-12-11):** `header.js` (and therefore every page's `header.js?v=`) is **`20261211`** (2026-12-11 batches: product-name/inspired-by fix - `header.js` also imports `js/core/cart.js` and `js/core/search.js` at `?v=20261211`), `home-products.js` / `home-reviews.js` / `catalog-grid.js` / `product-core.js` / `product-bundle.js` / `product-seo.js` / `admin-core.js` / `admin-orders.js` / `admin-promo-codes.js` are `20261211`, `admin-settings.js` is `?v=20261123`, `home-main.js` / `home.css` / `admin-auth.js` / `admin-cart.js` are `20261103`/`20261207`, and `product-customisation.js` / `product-layout.css` / `product-bundle.css` / `admin-products.js` are still `20261029`. Bump a file's `?v=` whenever that file changes, or returning visitors keep the cached copy.
 - **Density claim is 25%+ everywhere (2026-10-28):** the first batch measured closer to 27%, so every storefront mention reads "25%+" (homepage feature box, footer, meta descriptions, about/contact/catalog, product accordions, product descriptions). The only remaining "20%" strings are `js/admin/admin-costing.js` (private costing default) and a CSS `calc(20% - 5px)` - never change those to a concentration claim.
 - **Site Texts copy revision (added 2026-10-28, now `20261123`):** `custom_text_settings.json` carries `"custom_text_version": 20261123`. `header.js` (`CUSTOM_TEXT_REVISION` + `customTextRevisionOk()`) only applies a stored `features` / `footer_description` when the stored doc has the same or newer `custom_text_version`, so Site Texts written before a copy rewrite can never override the reviewed copy on the page. `js/admin/admin-settings.js` holds the same constant, replaces stale Firestore/localStorage blocks with the current defaults on load (the existing auto-correct path stamps and re-publishes them), and stamps `payload.custom_text_version` on every publish - **bump the constant in all three places whenever the feature boxes or footer copy change again.** (It was bumped to 20261029 for the 95% → 97% title so the stored 20261028 block cannot win; `20261123` adds the Robertet Group to the IMPORTED FRENCH OILS box.)
 - **Product & Brand Disclaimer** (returns page + `custom_text_settings.json` + `js/pages/returns-shipping.js` + `admin-settings.js`): independent-label statement only - no "inspired", no scent-reference framing.
@@ -309,6 +316,7 @@
 - js/admin/admin-notifications.js
 - js/admin/admin-orders.js
 - js/admin/admin-products.js
+- js/admin/admin-promo-codes.js
 - js/admin/admin-reviews.js
 - js/admin/admin-settings.js
 - js/admin/admin-users.js
@@ -330,6 +338,7 @@
 - js/product/product-seo.js
 - llms-full.txt
 - llms.txt
+- memory-now.txt
 - menu.svg
 - minara 5 transparent 2.svg
 - minara 5 transparent.svg
@@ -350,41 +359,6 @@
 - success.html
 - template product.html
 - terms.html
-- tmp-bump-log.txt
-- tmp-bump-versions.cjs
-- tmp-card-ysl.cjs
-- tmp-card-ysl.txt
-- tmp-cart-grep.txt
-- tmp-chrome.txt
-- tmp-dom-err.txt
-- tmp-dom-home-err.txt
-- tmp-dom-home-report.txt
-- tmp-dom-home-status.txt
-- tmp-dom-home.html
-- tmp-dom-misc-err.txt
-- tmp-dom-misc-status.txt
-- tmp-dom-misc.html
-- tmp-dom-report.txt
-- tmp-dom-status.txt
-- tmp-dom.html
-- tmp-dom2-err.txt
-- tmp-dom2-len.txt
-- tmp-dom2-status.txt
-- tmp-dom2.html
-- tmp-env.txt
-- tmp-fetch-products.cjs
-- tmp-fs.json
-- tmp-harness-catalog.html
-- tmp-harness-home.html
-- tmp-harness-misc.html
-- tmp-memory-log.txt
-- tmp-node.txt
-- tmp-products-dump.txt
-- tmp-report-dom.cjs
-- tmp-report-home.cjs
-- tmp-scripts.txt
-- tmp-seo-grep.txt
-- tmp-syntax.txt
 - track-order.html
 - track.svg
 ```

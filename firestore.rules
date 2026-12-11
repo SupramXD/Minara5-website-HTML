@@ -107,6 +107,32 @@ service cloud.firestore {
       allow create: if false;
     }
 
+    // PROMO CODES (2026-12-11) - admin only, and NEVER readable by the storefront.
+    // Every code is validated, priced and redeemed by Cloud Functions (Admin SDK writes
+    // bypass these rules), so a public read would only ever hand a stranger a working
+    // discount code. Keep `read` closed to customers deliberately.
+    match /promo_codes/{codeId} {
+      allow read, list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // One document per checkout HOLD / redemption, written only by Cloud Functions.
+    match /promo_redemptions/{redemptionId} {
+      allow read, list: if isAdmin();
+      allow write: if false;
+    }
+
+    // One document per (code, email) when a code is limited to one use per customer.
+    match /promo_claims/{claimId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Brute-force throttle buckets (hashed IPs). Server-only - never even readable.
+    match /promo_attempts/{attemptId} {
+      allow read, write: if false;
+    }
+
     // Sessions collection rules (STRICT VISITOR LOG SECURITY)
     match /sessions/{sessionId} {
       // Anyone can write tracking logs

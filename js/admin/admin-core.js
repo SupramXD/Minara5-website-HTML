@@ -84,6 +84,25 @@
     if (tabId === 'cart-tab' && typeof window.loadCartSettings === 'function') {
       window.loadCartSettings();
     }
+    if (tabId === 'promo-codes-tab' && typeof window.loadPromoCodes === 'function') {
+      window.loadPromoCodes();
+    }
+  };
+
+  // Keeps the promo panel's "Value" hint in step with the chosen discount type.
+  window.minaraPromoTypeHint = function() {
+    const typeEl = document.getElementById('promoCodeType');
+    const hintEl = document.getElementById('promoCodeValueHint');
+    const valueEl = document.getElementById('promoCodeValue');
+    if (!hintEl) return;
+    const isPercent = !typeEl || typeEl.value === 'percent';
+    hintEl.textContent = isPercent
+      ? 'Percent of the goods value (never of shipping).'
+      : 'Rand amount off the goods value (never more than the goods).';
+    if (valueEl) {
+      valueEl.max = isPercent ? '100' : '100000';
+      valueEl.placeholder = isPercent ? '10' : '100';
+    }
   };
 
   // Safe fallback logout if auth module is loading asynchronously
