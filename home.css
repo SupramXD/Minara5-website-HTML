@@ -1067,6 +1067,58 @@
       transform: translate3d(0, 0, 0);
     }
 
+    /* Horizontal product carousel shell.
+       Desktop shows exactly 5 cards per view and pages through the rest with
+       the arrows (injected by home-products.js); mobile keeps its swipeable
+       scroller, so the arrows stay hidden there. */
+    .home-products-carousel {
+      position: relative;
+    }
+
+    .hp-carousel-arrow {
+      position: absolute;
+      top: 38%;
+      transform: translateY(-50%);
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background: rgba(255, 255, 255, 0.95);
+      color: #111111;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 6;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.10);
+      transition: opacity 0.25s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .hp-carousel-arrow svg {
+      display: block;
+    }
+
+    .hp-carousel-arrow:hover {
+      background: #000000;
+      border-color: #000000;
+      color: #ffffff;
+    }
+
+    .hp-carousel-arrow:focus-visible {
+      outline: 2px solid #111111;
+      outline-offset: 2px;
+    }
+
+    .hp-carousel-arrow-prev {
+      left: 0;
+    }
+
+    .hp-carousel-arrow-next {
+      right: 0;
+    }
+
     .home-products-header {
       display: flex;
       justify-content: center;
@@ -1495,16 +1547,45 @@
         display: none !important;
       }
 
-      .home-products-list {
-        max-width: 100%;
-        margin: 0;
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 30px 20px;
-        border: none;
+      /* Desktop: 5 cards per view in a horizontal carousel. Cards past the
+         5th are reached with the arrows instead of wrapping onto a second
+         row (mobile already swipes horizontally). */
+      .home-products-carousel {
         padding-left: 35px;
         padding-right: 35px;
         box-sizing: border-box;
+      }
+
+      .home-products-list {
+        max-width: 100%;
+        margin: 0;
+        display: flex;
+        flex-wrap: nowrap;
+        grid-template-columns: none;
+        gap: 20px;
+        border: none;
+        padding-left: 0;
+        padding-right: 0;
+        box-sizing: border-box;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+
+      .home-products-list::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* 5 per view: (100% - 4 gaps x 20px) / 5 */
+      .home-products-list > .home-product-card {
+        flex: 0 0 calc((100% - 80px) / 5);
+        width: calc((100% - 80px) / 5);
+        min-width: calc((100% - 80px) / 5);
+        max-width: calc((100% - 80px) / 5);
+        scroll-snap-align: start;
       }
 
       .home-products-header {
@@ -1533,7 +1614,8 @@
         box-shadow: none;
         display: flex;
         flex-direction: column;
-        height: 100%;
+        height: auto;
+        align-self: stretch;
         box-sizing: border-box;
       }
 
@@ -1601,6 +1683,16 @@
         font-weight: bold;
         letter-spacing: 1.5px;
         transition: background 0.25s, color 0.25s;
+      }
+
+      /* Arrows only appear when the grid really holds more than 5 cards. */
+      .home-products-carousel.has-overflow .hp-carousel-arrow {
+        display: flex;
+      }
+
+      .home-products-carousel.has-overflow .hp-carousel-arrow.is-hidden {
+        opacity: 0;
+        pointer-events: none;
       }
     }
 

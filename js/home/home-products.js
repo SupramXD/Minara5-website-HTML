@@ -157,11 +157,106 @@
     const topGrid = document.querySelector('.home-products-list:not(.second-products-list)');
     const secondGrid = document.querySelector('.home-products-list.second-products-list');
 
+    // -----------------------------------------------------------------
+    // Desktop product carousel (5 cards per view + prev/next arrows).
+    // The homepage grids render EVERY active product. On desktop those used
+    // to wrap onto a second row below the fold; now the extra cards live
+    // off-screen and the arrows page through them. Mobile already swipes
+    // horizontally, so the arrows stay hidden under 900px (see home.css).
+    // -----------------------------------------------------------------
+    const MAX_CARDS_PER_VIEW = 5;
+    const carouselStates = [];
+
+    const scrollCarousel = (grid, dir) => {
+      const card = grid.querySelector('.home-product-card');
+      if (!card) return;
+      const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
+      const perView = window.matchMedia('(max-width: 900px)').matches
+        ? 1
+        : MAX_CARDS_PER_VIEW;
+      const step = (card.getBoundingClientRect().width + gap) * perView;
+      grid.scrollBy({ left: step * dir, behavior: 'smooth' });
+    };
+
+    const ensureCarouselShell = (grid) => {
+      if (!grid) return null;
+      let state = carouselStates.find(s => s.grid === grid);
+      if (state) return state;
+
+      // Move the grid inside a positioned wrapper so the arrows can sit in
+      // the 35px gutters the desktop layout already leaves on each side.
+      const wrap = document.createElement('div');
+      wrap.className = 'home-products-carousel';
+      grid.parentNode.insertBefore(wrap, grid);
+      wrap.appendChild(grid);
+
+      const makeArrow = (dir) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `hp-carousel-arrow hp-carousel-arrow-${dir > 0 ? 'next' : 'prev'}`;
+        btn.setAttribute('aria-label', dir > 0 ? 'Show more products' : 'Show previous products');
+        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="${dir > 0 ? '9 5 16 12 9 19' : '15 5 8 12 15 19'}"></polyline></svg>`;
+        btn.addEventListener('click', () => scrollCarousel(grid, dir));
+        return btn;
+      };
+
+      const prev = makeArrow(-1);
+      const next = makeArrow(1);
+      wrap.appendChild(prev);
+      wrap.appendChild(next);
+
+      grid.addEventListener('scroll', () => updateCarouselArrows(grid), { passive: true });
+
+      state = { grid, wrap, prev, next };
+      carouselStates.push(state);
+      return state;
+    };
+
+    const updateCarouselArrows = (grid) => {
+      const state = ensureCarouselShell(grid);
+      if (!state) return;
+
+      const isMobile = window.matchMedia('(max-width: 900px)').matches;
+      const cardCount = grid.querySelectorAll('.home-product-card').length;
+      const maxScroll = grid.scrollWidth - grid.clientWidth;
+      const overflow = !isMobile && cardCount > MAX_CARDS_PER_VIEW && maxScroll > 2;
+
+      state.wrap.classList.toggle('has-overflow', overflow);
+
+      if (!overflow) {
+        [state.prev, state.next].forEach(btn => {
+          btn.classList.remove('is-hidden');
+          btn.tabIndex = 0;
+          btn.removeAttribute('aria-hidden');
+        });
+        return;
+      }
+
+      const atStart = grid.scrollLeft <= 2;
+      const atEnd = grid.scrollLeft >= maxScroll - 2;
+
+      const applyArrowState = (btn, hidden) => {
+        btn.classList.toggle('is-hidden', hidden);
+        btn.tabIndex = hidden ? -1 : 0;
+        if (hidden) btn.setAttribute('aria-hidden', 'true');
+        else btn.removeAttribute('aria-hidden');
+      };
+
+      applyArrowState(state.prev, atStart);
+      applyArrowState(state.next, atEnd);
+    };
+
+    const refreshCarousels = () => {
+      updateCarouselArrows(topGrid);
+      updateCarouselArrows(secondGrid);
+    };
+
     const mountTopGrid = () => {
       if (!topGrid || !topGridHtml) return;
       topGrid.innerHTML = topGridHtml;
       topGrid.style.minHeight = '';
       topGridLoaded = true;
+      updateCarouselArrows(topGrid);
       if (typeof window.updateLogoPosition === 'function') window.updateLogoPosition();
     };
 
@@ -172,6 +267,7 @@
       }
       topGrid.innerHTML = '';
       topGridLoaded = false;
+      updateCarouselArrows(topGrid);
       if (typeof window.updateLogoPosition === 'function') window.updateLogoPosition();
     };
 
@@ -180,6 +276,7 @@
       secondGrid.innerHTML = secondGridHtml;
       secondGrid.style.minHeight = '';
       secondGridLoaded = true;
+      updateCarouselArrows(secondGrid);
       if (typeof window.updateLogoPosition === 'function') window.updateLogoPosition();
     };
 
@@ -190,6 +287,7 @@
       }
       secondGrid.innerHTML = '';
       secondGridLoaded = false;
+      updateCarouselArrows(secondGrid);
       if (typeof window.updateLogoPosition === 'function') window.updateLogoPosition();
     };
 
@@ -395,6 +493,8 @@
       if (!productObserver) {
         if (topGrid) topGrid.innerHTML = topGridHtml;
         if (secondGrid) secondGrid.innerHTML = secondGridHtml;
+        updateCarouselArrows(topGrid);
+        updateCarouselArrows(secondGrid);
       } else {
         if (topSection) {
           const rect = topSection.getBoundingClientRect();
@@ -491,6 +591,7 @@
       };
       sk(topGrid);
       sk(secondGrid);
+      refreshCarousels();
     };
 
     // Load local cache and render instantly!
@@ -670,13 +771,25 @@
     });
 
     let lastWasMobile = window.matchMedia("(max-width: 900px)").matches;
+    let carouselResizeTimer = null;
     window.addEventListener("resize", () => {
       const isMobile = window.matchMedia("(max-width: 900px)").matches;
       if (isMobile !== lastWasMobile) {
         lastWasMobile = isMobile;
         renderGrid();
       }
+      // Card widths are percentage-based, so a width change moves the scroll
+      // limits: re-check which arrows should be visible.
+      clearTimeout(carouselResizeTimer);
+      carouselResizeTimer = setTimeout(refreshCarousels, 150);
     });
+
+    // Fonts / late layout can change the scroll width once everything settles.
+    if (document.readyState === "complete") {
+      setTimeout(refreshCarousels, 0);
+    } else {
+      window.addEventListener("load", () => setTimeout(refreshCarousels, 0));
+    }
   }
 
   if (document.readyState === "loading") {
