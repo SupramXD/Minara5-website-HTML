@@ -38,6 +38,44 @@
     }
   },
   {
+    "id": "azzaro-s-the-most-wanted",
+    "nameShort": "Cardamom Toffee",
+    "name": "Azzaro's The Most Wanted",
+    "price": 495,
+    "retailPrice": "2600",
+    "stock": 4,
+    "image": "images/products/azzaro-s-the-most-wanted.webp",
+    "galleryImages": [
+      "images/products/azzaro-s-the-most-wanted.webp"
+    ],
+    "image_thumb": "images/products/azzaro-s-the-most-wanted_thumb.webp",
+    "description": "Azzaro's most wanted",
+    "status": "Active",
+    "flair": "Masculine",
+    "flairText": "TOFFEE",
+    "flairColor": "#c0570a",
+    "invisibleFlair": "men",
+    "standardBottleImg": "",
+    "masculinePremiumBottleImg": "",
+    "femininePremiumBottleImg": "",
+    "customisations": [],
+    "sizes": [
+      "50ml"
+    ],
+    "isBundle": false,
+    "bundleSize": 0,
+    "sortOrder": 2,
+    "scentProfile": {
+      "keyNotes": [],
+      "topNotes": "",
+      "topNotesDesc": "The first notes you smell",
+      "middleNotes": "",
+      "middleNotesDesc": "The heart of the perfume",
+      "baseNotes": "",
+      "baseNotesDesc": "The notes that linger all day"
+    }
+  },
+  {
     "id": "profile-a-warm-day",
     "nameShort": "Caribbean",
     "name": "Inspired by JPG's Le Male",
@@ -75,7 +113,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 2,
+    "sortOrder": 3,
     "scentProfile": {
       "keyNotes": [
         {
@@ -134,7 +172,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 3,
+    "sortOrder": 4,
     "scentProfile": {
       "keyNotes": [
         {
@@ -193,7 +231,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 4,
+    "sortOrder": 5,
     "scentProfile": {
       "keyNotes": [
         {
@@ -252,45 +290,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 5,
-    "scentProfile": null
-  },
-  {
-    "id": "azzaro-s-the-most-wanted",
-    "nameShort": "Cardamom Toffee",
-    "name": "Azzaro's The Most Wanted",
-    "price": 495,
-    "retailPrice": "2600",
-    "stock": 4,
-    "image": "images/products/azzaro-s-the-most-wanted.webp",
-    "galleryImages": [
-      "images/products/azzaro-s-the-most-wanted.webp"
-    ],
-    "image_thumb": "images/products/azzaro-s-the-most-wanted_thumb.webp",
-    "description": "Azzaro's most wanted",
-    "status": "Active",
-    "flair": "Masculine",
-    "flairText": "TOFFEE",
-    "flairColor": "#c0570a",
-    "invisibleFlair": "men",
-    "standardBottleImg": "",
-    "masculinePremiumBottleImg": "",
-    "femininePremiumBottleImg": "",
-    "customisations": [],
-    "sizes": [
-      "50ml"
-    ],
-    "isBundle": false,
-    "bundleSize": 0,
     "sortOrder": 6,
-    "scentProfile": {
-      "keyNotes": [],
-      "topNotes": "",
-      "topNotesDesc": "The first notes you smell",
-      "middleNotes": "",
-      "middleNotesDesc": "The heart of the perfume",
-      "baseNotes": "",
-      "baseNotesDesc": "The notes that linger all day"
-    }
+    "scentProfile": null
   }
 ]
