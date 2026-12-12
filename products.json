@@ -283,6 +283,14 @@
     "isBundle": false,
     "bundleSize": 0,
     "sortOrder": 6,
-    "scentProfile": null
+    "scentProfile": {
+      "keyNotes": [],
+      "topNotes": "",
+      "topNotesDesc": "The first notes you smell",
+      "middleNotes": "",
+      "middleNotesDesc": "The heart of the perfume",
+      "baseNotes": "",
+      "baseNotesDesc": "The notes that linger all day"
+    }
   }
 ]
