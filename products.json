@@ -254,5 +254,35 @@
     "bundleSize": 0,
     "sortOrder": 5,
     "scentProfile": null
+  },
+  {
+    "id": "azzaro-s-the-most-wanted",
+    "nameShort": "Cardamom Toffee",
+    "name": "Azzaro's The Most Wanted",
+    "price": 495,
+    "retailPrice": "2600",
+    "stock": 4,
+    "image": "images/products/azzaro-s-the-most-wanted.webp",
+    "galleryImages": [
+      "images/products/azzaro-s-the-most-wanted.webp"
+    ],
+    "image_thumb": "images/products/azzaro-s-the-most-wanted_thumb.webp",
+    "description": "Azzaro's most wanted",
+    "status": "Active",
+    "flair": "Masculine",
+    "flairText": "TOFFEE",
+    "flairColor": "#c0570a",
+    "invisibleFlair": "men",
+    "standardBottleImg": "",
+    "masculinePremiumBottleImg": "",
+    "femininePremiumBottleImg": "",
+    "customisations": [],
+    "sizes": [
+      "50ml"
+    ],
+    "isBundle": false,
+    "bundleSize": 0,
+    "sortOrder": 6,
+    "scentProfile": null
   }
 ]
