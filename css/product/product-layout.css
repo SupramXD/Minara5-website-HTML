@@ -623,6 +623,17 @@
     opacity: 0.8;
 }
 
+/* Quiet storage line at the foot of the Scent Profile & Ingredients accordion.
+   The wording lives in product.html; this only sets the tone (small, grey, no
+   italics or banner) so it reads as a care note rather than marketing copy. */
+.scent-storage-note {
+    margin: 12px 0 0;
+    font-size: 9.5px;
+    line-height: 1.5;
+    letter-spacing: 0.2px;
+    opacity: 0.55;
+}
+
 /* =============== IMAGE GALLERY (DESKTOP: STACKED / MOBILE: SWIPE SLIDER) =============== */
 .slider {
     width: 100% !important;

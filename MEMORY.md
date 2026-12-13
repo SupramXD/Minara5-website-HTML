@@ -168,9 +168,11 @@
 - **"GitHub sync failed: internal" popup** = the sync Cloud Function did not answer at all. The Firebase JS SDK collapses infrastructure failures (function unreachable / no CORS headers / Cloud Run 5xx) into `FunctionsError("internal", "internal")`, so a bare "internal" is NEVER about the edit itself. Diagnose with `node tools/check-functions-health.js` (probes every HTTP function; healthy = JSON callable body **or** an HTTP 401/403/405/2xx from the endpoint — a callable that validates input answers 400 + `{"error":…}` and is healthy, and `yocoWebhook`/`payfastWebhook` *should* answer 403 to a credential-free probe; `DOWN` = 404/5xx or Google's HTML error page).
 - **2026-09-14 outage (verified)**: every function in project `minara5` (`syncToGithub`, `trackCourierGuyOrder`, payment callables…) returned Google Frontend's generic HTML `500 Server Error` with no CORS headers, so admins could still write to Firestore but nothing could sync to GitHub. Firebase Hosting (`studioextrait.co.za`, 200) and Firestore were fine. Cause: the project has **no active billing** — proof: `firebase deploy --only functions --project minara5` fails with `Error: Request to https://secretmanager.googleapis.com/.../secrets/GITHUB_TOKEN had HTTP Error: 403, This API method requires billing to be enabled…`, and Cloud Functions v2 runs on Cloud Run which requires the Blaze plan (hosting-only deploys still succeed). Fix: re-enable billing (Firebase console → Usage and billing → Blaze, or the URL in that error) and `firebase deploy --only functions --project minara5`, then re-run the health check.
 - **Which pipeline serves the live site (verified 2026-09-15)**: `studioextrait.co.za` is **Cloudflare → GitHub Pages**, NOT Firebase Hosting (proof: `/firebase.json` and `/functions/index.js` return 200 on the custom domain but 404 on `minara5.web.app`; Pages' default `cache-control: max-age=600`; `x-github-request-id` / Fastly headers; Cloudflare rewrites asset TTLs to `max-age=14400`). Therefore **every push to `main` publishes the live site** - including the commits made by the `syncToGithub` Cloud Function and by `.github/workflows/sync-firestore-products.yml` (both produce `pages build and deployment … success` runs). `firebase deploy --only hosting` only updates `minara5.web.app`. The `.github/workflows/deploy.yml` "Deploy hosting" step fails on every push (missing/invalid `FIREBASE_TOKEN`) but that is cosmetic for customers - fix it only if `minara5.web.app` should track the repo. Because Pages/Cloudflare ignore custom cache headers, cache-busting on the live domain can only be done with versioned URLs (`?v=`, Cloudflare misses on new query strings - verified).
-- **Firestore → products.json FALLBACK (works without Cloud Functions)**: `node tools/pull-firestore-to-repo.js` rebuilds `products.json` (and writes any base64 images out to `images/products/*`) straight from the world-readable Firestore `products` collection; `--check` only reports the diff. It mirrors the `saveProduct` mapping/ordering of `functions/index.js`, so both writers produce identical files (run twice → "Already in sync"). `.github/workflows/sync-firestore-products.yml` runs it every 30 min + on demand, commits the result, and additionally deploys hosting when the `FIREBASE_TOKEN` secret exists (a push made with the default `GITHUB_TOKEN` never triggers `deploy.yml`, hence the extra step). So product edits publish even while the sync function is down; Site Texts / hero / reviews still require the function (their Firestore docs are admin-read-only, so no public fallback is possible).
-- **Pending data mismatch (updated 2026-10-28)**: the Firestore `products` docs still hold the poetic descriptors (`A Warm Day`, `A Bright Green Day`, `A Rose Garden Evening`) while `products.json` now carries the designer references (`Inspired by Le Male`, `Inspired by Sauvage`, `Inspired by Delina`). The storefront reads `products.json`, so it is correct today - but the admin Catalog & Inventory list loads from Firestore, and any product save (or a manual run of `sync-firestore-products.yml`) would push the old descriptors back. Fix the three products in the admin ("Product Title / Name") or update the Firestore docs before running that workflow.
+- **Firestore → products.json FALLBACK (works without Cloud Functions)**: `node tools/pull-firestore-to-repo.js` rebuilds `products.json` (and writes any base64 images out to `images/products/*`) straight from the world-readable Firestore `products` collection; `--check` only reports the diff. It mirrors the `saveProduct` mapping/ordering of `functions/index.js`, so both writers produce identical files (run twice → "Already in sync"). `.github/workflows/sync-firestore-products.yml` runs it **on demand only in this variant (the 30-minute schedule is deliberately removed)**, commits the result, and additionally deploys hosting when the `FIREBASE_TOKEN` secret exists (a push made with the default `GITHUB_TOKEN` never triggers `deploy.yml`, hence the extra step). So product edits publish even while the sync function is down; Site Texts / hero / reviews still require the function (their Firestore docs are admin-read-only, so no public fallback is possible).
+- **Firestore / products.json data match (2026-12-13)**: the old "pending data mismatch" is resolved - Firestore and `products.json` both hold the same 3 products, and `node tools/pull-firestore-to-repo.js --check` prints "Already in sync". `profile-a-warm-day`, `profile-wild-bergamot` and `profile-the-bouquet` were deleted (their repo images, `fragrances.html` entries and sitemap URLs went with them); `reviews.json` still carries one orphan review for `profile-wild-bergamot` (harmless - ratings only match existing products).
 - Error reporting hardening (2026-09-14): `syncToGithub` now throws `failed-precondition` with the real reason (never the masked `internal` code), reads the `GITHUB_TOKEN` secret defensively, sets `firestore.settings({ignoreUndefinedProperties: true})` (the Admin SDK otherwise rejects the whole batch with `Cannot use "undefined" as a Firestore value` when a customisation block has no `price`), and uses `batch.set(..., {merge: true})` instead of `batch.update` for sort-order shuffling (an `update` on a product missing from Firestore aborted the save). Admin popups now go through `window.describeSyncError()` (`js/admin/admin-utils.js`), which turns `internal` into an actionable "sync service unreachable — your change IS saved in the database" message.
+- **Product deletions could silently stay live (root cause found + fixed 2026-12-13).** GitHub's Contents API rejects a write whose `sha` no longer matches (HTTP 409 `is at <sha> but expected <sha>`), so three quick Delete clicks all read the same `products.json` and only the first write landed - the other two products vanished from Firestore/admin but stayed on the live site (`firebase functions:log --only syncToGithub` shows the two 409s; `profile-wild-bergamot` + `profile-the-bouquet` were exactly the rows left behind). Fix: `updateProductsJson()` in `functions/index.js` re-reads and re-applies the change on every attempt and retries a 409 five times (now used by `saveProduct`, `deleteProduct`, `adjustStock` and `deductStockForOrder`); `deleteProductImageFiles()` lists `images/products` once and deletes EVERY `<id>.*` / `<id>_*` file (the old code only tried `<id>.webp` + `<id>_thumb.webp`, leaving premium/customisation orphans); `js/admin/admin-products.js` serialises deletes (`enqueueProductDelete`), verifies the id really left GitHub (Contents API, cache-busted) before reporting success, and queues a failed publish in localStorage `minara_pending_product_deletes` that retries when the catalog panel opens. The server half needs `firebase deploy --only functions:syncToGithub`. Deleting a product still does NOT regenerate the crawler files - run `node tools/build-fragrance-index.js` and remove its `<url>` block from `sitemap.xml` / `llms*.txt` when the range changes. After the fix Firestore, `products.json`, `fragrances.html` and the sitemap all list the same 3 products (`any-2-50ml-fragrances`, `azzaro-s-the-most-wanted`, `ysl-s-libre`); `node tools/pull-firestore-to-repo.js --check` reports "Already in sync".
+- **Product page storage note (2026-12-13):** the "Scent Profile & Ingredients" accordion in `product.html` ends with a quiet `.scent-storage-note` line - *"Store away from direct sunlight - UV light can fade the colour and degrade the scent profile."* (9.5px, 0.55 opacity, styled in `css/product/product-layout.css?v=20261213`). It is plain markup, not admin-editable.
 - **"Unsupported field value: undefined" on a product save (fixed 2026-09-15)**: `openEditModal` used to build customisation blocks with `price: undefined` whenever the Firestore block had no official price, and the Web SDK rejects `undefined` — killing the ENTIRE save (only products WITH customisation blocks were affected; empty-`customisations` products saved fine). The key is now omitted instead, and `window.stripUndefinedDeep()` (`admin-utils.js`) sanitises the product `setDoc` payloads in `handleSaveEdit`/`addProduct`. `tools/pull-firestore-to-repo.js` additionally keeps a customisation `price`/`priceExtra` that exists in `products.json` when Firestore has lost it (prints a WARNING), so an auto-sync can never silently drop a block price.
 - **Image caching (fixed 2026-09-15)**: `firebase.json` gave *every* image `max-age=604800`, so a photo swapped in the admin (same file name, e.g. `images/products/<id>.webp`) stayed stale for days for all visitors and the CDN. Now `images/products/**`, `images/hero/**` and `images/second-hero/**` are served `public, max-age=0, must-revalidate` (cheap 304 revalidation), while static art keeps the long cache. On top of that, admin-editable images get a `?v=<version>` tag from the row's own Firestore `timestamp`: `window.minaraVersionedImage()` + `minaraRegisterImageVersions()` + `minaraDecorateProductImages()` in `header.js` (registered inside `loadLiveProducts()`, applied in the `applyLiveStock` hooks of `home-products.js`/`catalog-grid.js` and in `product-core.js`), and `minaraDecorateHeroImages()` for `home-hero.js` (hero/second-hero settings `timestamp`). Versioning is idempotent and covers cards, gallery, customisation thumbs, bundle picker, cart and search because the decorators rewrite the product objects. NOTE: images reach the live site through GitHub Pages (see the pipeline note above) - a push is enough, `firebase deploy` is not required for customers. The hosting-side headers only apply to `minara5.web.app`; on the custom domain Cloudflare controls TTLs, so the `?v=` versioning is what makes new photos appear immediately (Cloudflare misses on a new query string - verified).
 - **JS cache-busting on the live domain (verified 2026-10-05)**: `studioextrait.co.za` serves `header.js` and `js/core/cart.js` with `Cache-Control: max-age=14400` (4 hours) - the `no-cache` rules in `firebase.json` only apply to `minara5.web.app`. So a change to `js/core/*.js` needs the repo's date token bumped in **two** places: the import inside `header.js` (`./js/core/cart.js?v=...`) *and* the `header.js?v=...` reference on every page that loads it (current token `20261028`, 27 references across 14 files: `./js/core/cart.js?v=` inside `header.js` plus `<link rel="modulepreload" href="header.js?v=…">` and `<script type="module" src="header.js?v=…">` on each page that loads it). Bump BOTH. HTML is cheap by comparison (`checkout.html` answers plain `max-age=600` with no Cloudflare caching), so a push shows up in about 10 minutes.
@@ -262,14 +264,11 @@
 
 <!-- FILE_INVENTORY_START -->
 ```
-- .chk2.txt
-- .chk3.txt
 - .firebase
 - .firebaserc
 - .git
 - .github
 - .gitignore
-- .mem.log
 - .nojekyll
 - 404.html
 - AGENTS.md
@@ -300,6 +299,7 @@
 - css/product/product-reviews.css
 - custom_text_settings.json
 - embed-playfair.mjs
+- firebase-debug.log
 - firebase.json
 - firestore.rules
 - fragrances.html
@@ -362,6 +362,39 @@
 - success.html
 - template product.html
 - terms.html
+- tmp_admin_tags.txt
+- tmp_check.txt
+- tmp_check2.txt
+- tmp_css.txt
+- tmp_deploy.txt
+- tmp_deploy2.txt
+- tmp_deploy3.txt
+- tmp_deploy4.txt
+- tmp_deploy_tail.txt
+- tmp_dup.txt
+- tmp_fb.txt
+- tmp_fb2.txt
+- tmp_fblist.txt
+- tmp_fblog.txt
+- tmp_feat.txt
+- tmp_filter.txt
+- tmp_filter2.txt
+- tmp_git.txt
+- tmp_ids2.txt
+- tmp_imgs.txt
+- tmp_imgs2.txt
+- tmp_index.txt
+- tmp_index2.txt
+- tmp_lint.txt
+- tmp_mem.txt
+- tmp_mirror.txt
+- tmp_mirror2.txt
+- tmp_pull.txt
+- tmp_refs.txt
+- tmp_sort.txt
+- tmp_status2.txt
+- tmp_tools.txt
+- tmp_verify.txt
 - track-order.html
 - track.svg
 ```

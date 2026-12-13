@@ -89,124 +89,6 @@
     }
   },
   {
-    "id": "profile-wild-bergamot",
-    "nameShort": "Wild Bergamot",
-    "name": "Inspired by Dior's Sauvage",
-    "price": 5,
-    "retailPrice": null,
-    "stock": 2,
-    "image": "images/products/profile-wild-bergamot.webp",
-    "galleryImages": [
-      "images/products/profile-wild-bergamot.webp"
-    ],
-    "image_thumb": "images/products/profile-wild-bergamot_thumb.webp",
-    "description": "Calabrian bergamot and lavender over pink pepper, cedar and patchouli. Dense 25%+ extrait.",
-    "status": "Active",
-    "flair": "Masculine",
-    "flairText": "Fresh",
-    "flairColor": "#238fa3",
-    "invisibleFlair": "men",
-    "standardBottleImg": "",
-    "masculinePremiumBottleImg": "",
-    "femininePremiumBottleImg": "",
-    "customisations": [],
-    "sizes": [
-      "50ml"
-    ],
-    "isBundle": false,
-    "bundleSize": 0,
-    "sortOrder": 4,
-    "scentProfile": {
-      "keyNotes": [
-        {
-          "icon": "Perfume Note Icons/Calabrian_Bergamot.webp",
-          "name": "Calabrian Bergamot"
-        },
-        {
-          "name": "Pink Pepper",
-          "icon": "Perfume Note Icons/Pink_Pepper.webp"
-        },
-        {
-          "name": "Patchouli",
-          "icon": "Perfume Note Icons/Patchouli.webp"
-        },
-        {
-          "icon": "Perfume Note Icons/Cedar.webp",
-          "name": "Cedar"
-        },
-        {
-          "icon": "Perfume Note Icons/Lavender.webp",
-          "name": "Lavender"
-        }
-      ],
-      "topNotes": "Calabrian Bergamot",
-      "topNotesDesc": "The first notes you smell",
-      "middleNotes": "Lavender, Pink Pepper",
-      "middleNotesDesc": "The heart of the perfume",
-      "baseNotes": "Cedar Wood",
-      "baseNotesDesc": "The notes that linger all day"
-    }
-  },
-  {
-    "id": "profile-the-bouquet",
-    "nameShort": "The Bouquet",
-    "name": "Inspired by PDM's Delina",
-    "price": 495,
-    "retailPrice": null,
-    "stock": 10,
-    "image": "images/products/profile-the-bouquet.webp",
-    "galleryImages": [
-      "images/products/profile-the-bouquet.webp"
-    ],
-    "image_thumb": "images/products/profile-the-bouquet_thumb.webp",
-    "description": "Lychee, Turkish rose and blackcurrant over a soft cedar base. Dense 25%+ extrait.",
-    "status": "Active",
-    "flair": "Feminine",
-    "flairText": "Flowery",
-    "flairColor": "#f27ddb",
-    "invisibleFlair": "women",
-    "standardBottleImg": "",
-    "masculinePremiumBottleImg": "",
-    "femininePremiumBottleImg": "",
-    "customisations": [],
-    "sizes": [
-      "50ml"
-    ],
-    "isBundle": false,
-    "bundleSize": 0,
-    "sortOrder": 5,
-    "scentProfile": {
-      "keyNotes": [
-        {
-          "icon": "Perfume Note Icons/Lychee.webp",
-          "name": "Lychee"
-        },
-        {
-          "icon": "Perfume Note Icons/Turkish_Rose.webp",
-          "name": "Turkish Rose"
-        },
-        {
-          "icon": "Perfume Note Icons/Bergamot.webp",
-          "name": "Bergamot"
-        },
-        {
-          "icon": "Perfume Note Icons/Blackcurrant.webp",
-          "name": "Blackcurrant"
-        },
-        {
-          "icon": "Perfume Note Icons/Cedar.webp",
-          "name": "Cedar"
-        }
-      ],
-      "topNotes": "Lychee, Bergamot",
-      "topNotesDesc": "The first notes you smell",
-      "middleNotes": "Turkish Rose",
-      "middleNotesDesc": "The heart of the perfume",
-      "baseNotes": "Cedar",
-      "baseNotesDesc": "The notes that linger all day"
-    }
-  },
-  {
     "id": "ysl-s-libre",
     "nameShort": "Floral Vanilla",
     "name": "YSL's Libre",
@@ -233,7 +115,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 6,
+    "sortOrder": 3,
     "scentProfile": null
   }
 ]

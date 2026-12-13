@@ -595,8 +595,12 @@ async function gitHubRequest(filePath, options = {}, token) {
 
   if (!response.ok && response.status !== 404) {
     const text = await response.text();
-    throw new Error("GitHub API error on " + url + ": Status " +
+    const apiError = new Error("GitHub API error on " + url + ": Status " +
       response.status + " - " + text);
+    // Callers need the status: a 409 ("is at <sha> but expected <sha>") is a
+    // retryable race, not a real failure - see updateProductsJson below.
+    apiError.status = response.status;
+    throw apiError;
   }
 
   return response;
@@ -654,6 +658,107 @@ async function writeFileToGitHub(filePath, contentBase64, commitMessage,
   return res.json();
 }
 
+const GITHUB_CONFLICT_RETRIES = 5;
+const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Read-modify-write products.json with GitHub sha-conflict recovery.
+ *
+ * WHY: every write sends the `sha` it read. If anything else writes
+ * products.json in between (the storefront stock-deduction hook, a second
+ * admin action, the Firestore fallback workflow, an image upload...) GitHub
+ * answers HTTP 409 "is at <new sha> but expected <old sha>" and the whole
+ * action was lost. That is exactly how two product deletions were reported as
+ * "deleted locally" while the products stayed live: the admin clicked Delete
+ * three times quickly, the first write won and the next two collided.
+ *
+ * `mutate(productsList)` receives the FRESHEST list on every attempt, so a
+ * retry re-applies the change to whatever the file now holds instead of
+ * re-sending a stale snapshot.
+ */
+async function updateProductsJson(mutate, commitMessage, token) {
+  let lastError = null;
+  for (let attempt = 0; attempt < GITHUB_CONFLICT_RETRIES; attempt++) {
+    const {sha, content} = await getFileShaAndContent("products.json", token);
+    let productsList = [];
+    if (content) {
+      try {
+        productsList = JSON.parse(content) || [];
+      } catch (e) {
+        logger.error("Failed to parse products.json from GitHub:", e);
+      }
+    }
+    if (!Array.isArray(productsList)) {
+      productsList = [];
+    }
+
+    const nextList = mutate(productsList);
+    const updatedJsonBase64 = Buffer.from(JSON.stringify(nextList, null, 2), "utf-8")
+        .toString("base64");
+
+    try {
+      return await writeFileToGitHub("products.json", updatedJsonBase64,
+          commitMessage, sha, token);
+    } catch (err) {
+      lastError = err;
+      if (!err || err.status !== 409 || attempt === GITHUB_CONFLICT_RETRIES - 1) {
+        throw err;
+      }
+      logger.warn(`products.json changed while writing (409) - retrying ` +
+        `${attempt + 2}/${GITHUB_CONFLICT_RETRIES}`);
+      await sleepMs(150 * (attempt + 1));
+    }
+  }
+  throw lastError;
+}
+
+/**
+ * Delete every repo file that belongs to a product id from images/products.
+ *
+ * The old code only tried `<id>.webp` and `<id>_thumb.webp`, so premium /
+ * customisation images (and any .avif/.png/.jpg upload) stayed behind as
+ * orphans. One directory listing is enough to find them all.
+ */
+async function deleteProductImageFiles(id, token) {
+  const deleted = [];
+  try {
+    const res = await gitHubRequest("images/products", {method: "GET"}, token);
+    if (res.status === 404) return deleted;
+    const files = await res.json();
+    if (!Array.isArray(files)) return deleted;
+
+    const matches = files.filter((file) => {
+      if (!file || file.type !== "file" || !file.sha || typeof file.path !== "string") {
+        return false;
+      }
+      const name = file.path.split("/").pop() || "";
+      // `<id>.webp` and `<id>_anything.webp` - never a different product that
+      // merely starts with the same characters (ids are full file basenames).
+      return name.startsWith(`${id}.`) || name.startsWith(`${id}_`);
+    });
+
+    for (const file of matches) {
+      try {
+        await gitHubRequest(file.path, {
+          method: "DELETE",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            message: `Delete image for product ${id}`,
+            sha: file.sha,
+          }),
+        }, token);
+        deleted.push(file.path);
+      } catch (err) {
+        logger.error(`Could not delete image file ${file.path} for ${id}`, err);
+      }
+    }
+  } catch (err) {
+    logger.error(`Could not list images/products for ${id}`, err);
+  }
+  return deleted;
+}
+
+
 /**
  * Cloud Function to synchronize product catalog and hero settings to GitHub static files
  */
@@ -688,7 +793,7 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
     if (action === "saveProduct") {
       const {id, nameShort, name, price, retailPrice, stock, image, image_thumb, galleryImages, description, status, flair, flairText, flairColor, invisibleFlair, standardBottleImg, masculinePremiumBottleImg, femininePremiumBottleImg, customisations, sizes, isBundle, bundleSize, sortOrder, scentProfile} = payload;
 
-      const {sha: jsonSha, content: jsonContent} = await getFileShaAndContent("products.json", token);
+      const {content: jsonContent} = await getFileShaAndContent("products.json", token);
       let productsList = [];
       if (jsonContent) {
         try {
@@ -931,93 +1036,68 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
             {merge: true});
       }
 
-      const updatedJsonStr = JSON.stringify(productsList, null, 2);
-      const updatedJsonBase64 = Buffer.from(updatedJsonStr, "utf-8")
-          .toString("base64");
+      // Re-apply this product onto the freshest products.json on a 409, so a
+      // save that races a delete / stock deduction is never lost either.
+      const sortOrderById = {};
+      productsList.forEach((p) => {
+        if (p && p.id) sortOrderById[p.id] = p.sortOrder;
+      });
 
-      await writeFileToGitHub("products.json", updatedJsonBase64,
-          `Update product ${name} (${id})`, jsonSha, token);
+      await updateProductsJson((freshList) => {
+        const existingIdx = freshList.findIndex((p) => p && p.id === id);
+        if (existingIdx > -1) {
+          freshList[existingIdx] = updatedProduct;
+        } else {
+          freshList.push(updatedProduct);
+        }
+        freshList.forEach((p) => {
+          if (p && p.id && Object.prototype.hasOwnProperty.call(sortOrderById, p.id)) {
+            p.sortOrder = sortOrderById[p.id];
+          }
+        });
+        return freshList;
+      }, `Update product ${name} (${id})`, token);
 
       return {success: true, message: `Product ${name} synced to GitHub.`};
     } else if (action === "deleteProduct") {
       const {id} = payload;
-
-      const {sha: jsonSha, content: jsonContent} = await getFileShaAndContent("products.json", token);
-      let productsList = [];
-      if (jsonContent) {
-        try {
-          productsList = JSON.parse(jsonContent);
-        } catch (e) {
-          logger.warn("Failed to parse products.json", e);
-        }
+      if (!id || typeof id !== "string") {
+        throw new HttpsError("invalid-argument", "payload.id is required.");
       }
 
-      const newProductsList = productsList.filter((p) => p.id !== id);
+      // Retry on a 409 instead of failing: two quick Delete clicks both read
+      // the same products.json sha, so without this only the first one lands.
+      await updateProductsJson(
+          (productsList) => productsList.filter((p) => p && p.id !== id),
+          `Delete product ${id}`,
+          token,
+      );
 
-      const updatedJsonStr = JSON.stringify(newProductsList, null, 2);
-      const updatedJsonBase64 = Buffer.from(updatedJsonStr, "utf-8").toString("base64");
+      // Clean up every image that belongs to the product (main, thumb, std,
+      // premium, fem premium and customisation blocks, any extension).
+      const deletedImages = await deleteProductImageFiles(id, token);
 
-      await writeFileToGitHub("products.json", updatedJsonBase64, `Delete product ${id}`, jsonSha, token);
-
-      // Clean up images from repo on deletion
-      try {
-        const mainImagePath = `images/products/${id}.webp`;
-        const {sha: mainSha} = await getFileShaAndContent(mainImagePath, token);
-        if (mainSha) {
-          await gitHubRequest(mainImagePath, {
-            method: "DELETE",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({
-              message: `Delete main image for product ${id}`,
-              sha: mainSha,
-            }),
-          }, token);
-        }
-      } catch (err) {
-        logger.error(`Could not delete main image file for ${id}`, err);
-      }
-
-      try {
-        const thumbImagePath = `images/products/${id}_thumb.webp`;
-        const {sha: thumbSha} = await getFileShaAndContent(thumbImagePath, token);
-        if (thumbSha) {
-          await gitHubRequest(thumbImagePath, {
-            method: "DELETE",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({
-              message: `Delete thumb image for product ${id}`,
-              sha: thumbSha,
-            }),
-          }, token);
-        }
-      } catch (err) {
-        logger.error(`Could not delete thumbnail image file for ${id}`, err);
-      }
-
-      return {success: true, message: `Product ${id} deleted and synced.`};
+      return {
+        success: true,
+        message: `Product ${id} deleted and synced.`,
+        deletedImages,
+      };
     } else if (action === "adjustStock") {
       const {id, newStock} = payload;
 
-      const {sha: jsonSha, content: jsonContent} = await getFileShaAndContent("products.json", token);
-      let productsList = [];
-      if (jsonContent) {
-        try {
-          productsList = JSON.parse(jsonContent);
-        } catch (e) {
-          logger.warn("Failed to parse products.json", e);
+      // Same sha-race protection as deleteProduct: a stock tap fired while
+      // another write is in flight must not be dropped. A missing product is
+      // refused BEFORE anything is written (mutate throws => no commit).
+      await updateProductsJson((productsList) => {
+        const product = productsList.find((p) => p && p.id === id);
+        if (!product) {
+          throw new HttpsError("not-found", `Product ${id} not found in products.json`);
         }
-      }
-
-      const product = productsList.find((p) => p.id === id);
-      if (product) {
         product.stock = Number(newStock);
-        const updatedJsonStr = JSON.stringify(productsList, null, 2);
-        const updatedJsonBase64 = Buffer.from(updatedJsonStr, "utf-8").toString("base64");
-        await writeFileToGitHub("products.json", updatedJsonBase64, `Adjust stock for product ${id} to ${newStock}`, jsonSha, token);
-        return {success: true, message: `Product ${id} stock synced.`};
-      } else {
-        throw new HttpsError("not-found", `Product ${id} not found in products.json`);
-      }
+        return productsList;
+      }, `Adjust stock for product ${id} to ${newStock}`, token);
+
+      return {success: true, message: `Product ${id} stock synced.`};
     } else if (action === "saveHero") {
       const settingsData = payload;
       const {leftImage, rightImage, mobileImage, leftImageName, rightImageName, mobileImageName} = settingsData;
@@ -2782,25 +2862,25 @@ async function deductStockForOrder(orderData, firestore, token) {
 
     if (token && Object.keys(modifiedProds).length > 0) {
       try {
-        const {sha, content} = await getFileShaAndContent("products.json", token);
-        if (content) {
-          const prodsList = JSON.parse(content);
-          let changed = false;
-          prodsList.forEach((p) => {
-            if (modifiedProds[p.id]) {
-              p.stock = modifiedProds[p.id].stock;
-              if (modifiedProds[p.id].customisations && Array.isArray(p.customisations)) {
-                p.customisations = modifiedProds[p.id].customisations;
-              }
-              changed = true;
-            }
-          });
-          if (changed) {
-            const updatedBase64 = Buffer.from(JSON.stringify(prodsList, null, 2), "utf8").toString("base64");
-            await writeFileToGitHub("products.json", updatedBase64, `Deduct inventory stock after completed order ${orderData.orderId || orderData.id || ""}`, sha, token);
-            logger.info("Successfully updated products.json stock on GitHub for order.");
-          }
-        }
+        // updateProductsJson retries a 409, so a customer's paid order can no
+        // longer lose its stock update to an admin write happening at the same
+        // moment (and vice versa - the admin write retries too).
+        await updateProductsJson(
+            (prodsList) => {
+              prodsList.forEach((p) => {
+                if (p && modifiedProds[p.id]) {
+                  p.stock = modifiedProds[p.id].stock;
+                  if (modifiedProds[p.id].customisations && Array.isArray(p.customisations)) {
+                    p.customisations = modifiedProds[p.id].customisations;
+                  }
+                }
+              });
+              return prodsList;
+            },
+            `Deduct inventory stock after completed order ${orderData.orderId || orderData.id || ""}`,
+            token,
+        );
+        logger.info("Successfully updated products.json stock on GitHub for order.");
       } catch (ghErr) {
         logger.warn("GitHub products.json stock update warning:", ghErr);
       }

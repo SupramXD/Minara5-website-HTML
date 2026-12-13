@@ -334,7 +334,14 @@ async function loadCatalog() {
       };
 
       renderTable();
-      
+
+      // Finish any deletion GitHub rejected last time (sha conflict / outage).
+      setTimeout(function () {
+          if (typeof window.flushPendingProductDeletes === 'function') {
+              window.flushPendingProductDeletes();
+          }
+      }, 1200);
+
       setTimeout(async () => {
           if (window.db && window.dbCollection && window.dbGetDocs) {
               try {
@@ -522,24 +529,153 @@ window.adjustStock = async function(productId, amount) {
       }
     };
 
+// --- Product deletion: publish to GitHub FIRST, verify, then forget it locally ---
+// The live storefront reads the static products.json on GitHub; the admin can only
+// write it through the `syncToGithub` Cloud Function. A delete that never reaches
+// GitHub leaves the row live even though the admin table looks empty, so:
+//   1. deletes are serialised here (rapid clicks used to fire concurrent
+//      read-modify-write calls that collided on the GitHub sha - HTTP 409),
+//   2. the Cloud Function itself retries a 409 (functions/index.js),
+//   3. the result is verified against GitHub and a failure is queued (and retried
+//      next time the panel opens) instead of being reported as success.
+var PRODUCTS_JSON_API = "https://api.github.com/repos/SupramXD/Minara5-website-HTML/contents/products.json?ref=main";
+var PENDING_DELETES_KEY = "minara_pending_product_deletes";
+var productDeleteQueue = Promise.resolve();
+var pendingDeletesFlushed = false;
+
+function sleep(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+function readPendingDeletes() {
+    try {
+        var list = JSON.parse(localStorage.getItem(PENDING_DELETES_KEY) || "[]");
+        return Array.isArray(list) ? list.filter(function (item) { return item && item.id; }) : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function writePendingDeletes(list) {
+    try { localStorage.setItem(PENDING_DELETES_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+function queuePendingDelete(id, name) {
+    var list = readPendingDeletes().filter(function (item) { return item.id !== id; });
+    list.push({ id: id, name: name || id, queuedAt: new Date().toISOString() });
+    writePendingDeletes(list);
+}
+
+function clearPendingDelete(id) {
+    writePendingDeletes(readPendingDeletes().filter(function (item) { return item.id !== id; }));
+}
+
+function enqueueProductDelete(task) {
+    var run = productDeleteQueue.then(task, task);
+    productDeleteQueue = run.then(function () {}, function () {});
+    return run;
+}
+
+// Ask GitHub itself (not the CDN-cached live domain) whether the row is gone.
+// true = still there, false = gone, null = could not ask.
+async function productStillOnGitHub(id) {
+    try {
+        var res = await fetch(PRODUCTS_JSON_API + "&ts=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return null;
+        var data = await res.json();
+        if (!data || !data.content) return null;
+        var json = atob(String(data.content).replace(/\s/g, ""));
+        return json.indexOf('"id": "' + id + '"') !== -1;
+    } catch (e) {
+        return null;
+    }
+}
+
+async function publishProductDelete(id) {
+    if (!window.syncToGithubCallable) {
+        throw new Error("The GitHub sync module (firebase-functions.js) did not load - reload the admin page and try again.");
+    }
+    var lastError = null;
+    for (var attempt = 1; attempt <= 3; attempt++) {
+        try {
+            var res = await window.syncToGithubCallable({ action: "deleteProduct", payload: { id: id } });
+            if (!res || !res.data || res.data.success !== true) {
+                throw new Error((res && res.data && res.data.message) || "GitHub did not confirm the delete.");
+            }
+            return res.data;
+        } catch (err) {
+            lastError = err;
+            if (attempt < 3) await sleep(1200 * attempt);
+        }
+    }
+    throw lastError;
+}
+
+async function publishDeleteUntilGone(id) {
+    await publishProductDelete(id);
+    // A concurrent write can still slip in between our read and write, so the
+    // commit alone is not proof - confirm the id really left GitHub.
+    for (var i = 0; i < 3; i++) {
+        var still = await productStillOnGitHub(id);
+        if (still === false || still === null) return true;
+        await publishProductDelete(id);
+        await sleep(800);
+    }
+    return (await productStillOnGitHub(id)) !== true;
+}
+
+window.flushPendingProductDeletes = async function () {
+    if (pendingDeletesFlushed) return;
+    var pending = readPendingDeletes();
+    pendingDeletesFlushed = true;
+    if (!pending.length) return;
+
+    for (var i = 0; i < pending.length; i++) {
+        var item = pending[i];
+        try {
+            await enqueueProductDelete(function () { return publishDeleteUntilGone(item.id); });
+            clearPendingDelete(item.id);
+            window.logAdminSave("✓ Queued deletion of \"" + item.name + "\" published to GitHub.", false);
+        } catch (err) {
+            window.logAdminSave("✕ Still could not publish the deletion of \"" + item.name + "\" - " +
+                (window.describeSyncError ? window.describeSyncError(err) : (err && err.message ? err.message : err)), true);
+        }
+    }
+
+    if (readPendingDeletes().length) {
+        alert("Some product deletions are still not published to GitHub, so those products stay visible on the live site.\n\n" +
+            "They will be retried automatically the next time this panel opens. If it keeps failing, run the " +
+            "\"Sync Firestore products -> products.json\" workflow from the GitHub Actions tab.");
+    }
+};
+
     window.deleteProduct = async function(productId) {
 
-      if (!confirm("Are you sure you want to permanently delete this product?")) {
+      if (!confirm("Are you sure you want to permanently delete this product? It will be removed from the live catalogue too.")) {
           return;
       }
 
-      try {
-          const localProds = JSON.parse(localStorage.getItem("minara_products") || "[]");
-          const filteredProds = localProds.filter(p => p.id !== productId);
-          localStorage.setItem("minara_products", JSON.stringify(filteredProds));
-      } catch (err) {}
+      const product = (window.minaraProducts || []).find(function (p) { return p.id === productId; });
+      const label = product ? (product.nameShort || product.name || productId) : productId;
 
+      // 1. Publish first, one at a time. If this fails the product is NOT
+      //    reported as fully deleted - it is queued and retried later.
+      const publishResult = await enqueueProductDelete(async function () {
+          try {
+              await publishDeleteUntilGone(productId);
+              return { ok: true };
+          } catch (err) {
+              return { ok: false, error: err };
+          }
+      });
+
+      // 2. Remove the admin/database copy.
       let firestoreDelSuccess = false;
       let firestoreDelErrorMsg = "";
 
       if (window.db && window.dbDoc && window.dbDeleteDoc) {
           try {
-              const timeoutPromise = new Promise((_, reject) => 
+              const timeoutPromise = new Promise((_, reject) =>
                   setTimeout(() => reject(new Error("Timeout")), 10000)
               );
               await Promise.race([
@@ -552,24 +688,33 @@ window.adjustStock = async function(productId, amount) {
           }
       }
 
-      if (firestoreDelSuccess) {
-          if (window.syncToGithubCallable) {
-              try {
-                  await window.syncToGithubCallable({
-                      action: "deleteProduct",
-                      payload: { id: productId }
-                  });
-                  console.log(`GitHub delete sync successful for ${productId}`);
-              } catch (gitHubErr) {
-                  console.error("GitHub delete sync failed:", gitHubErr);
-                  alert("Warning: the product was deleted from the database, but it could NOT be removed from GitHub, so it can still appear on the live site.\n\n" + (window.describeSyncError ? window.describeSyncError(gitHubErr) : (gitHubErr.message || gitHubErr)));
-              }
-          }
-          alert("Success! The product has been permanently removed.");
+      try {
+          const localProds = JSON.parse(localStorage.getItem("minara_products") || "[]");
+          localStorage.setItem("minara_products", JSON.stringify(localProds.filter(p => p.id !== productId)));
+      } catch (err) {}
+
+      // 3. Truthful outcome: only a verified GitHub removal counts as deleted.
+      if (publishResult.ok) {
+          clearPendingDelete(productId);
       } else {
-          alert("Warning: The product was removed locally, but failed to sync deletion.\nError: " + firestoreDelErrorMsg);
+          queuePendingDelete(productId, label);
       }
-      
+
+      if (publishResult.ok && firestoreDelSuccess) {
+          window.logAdminSave("✓ Deleted \"" + label + "\" and removed it from the live catalogue.", false);
+          alert("Deleted. \"" + label + "\" has been removed from the live catalogue (GitHub Pages takes about a minute to republish).");
+      } else if (publishResult.ok) {
+          alert("Removed from the live catalogue, but the database row could not be deleted (" + firestoreDelErrorMsg + ").\n\nIt may reappear in this list after a refresh - delete it again to retry.");
+      } else if (firestoreDelSuccess) {
+          const reason = window.describeSyncError ? window.describeSyncError(publishResult.error)
+              : (publishResult.error && publishResult.error.message ? publishResult.error.message : String(publishResult.error));
+          alert("Removed from the admin/database, but it could NOT be published to GitHub, so it can still appear on the live site.\n\n" +
+              "The deletion is queued and will retry automatically the next time this panel opens.\n\n" + reason);
+      } else {
+          alert("The product could not be deleted.\n\nDatabase: " + firestoreDelErrorMsg +
+              "\nGitHub: " + (publishResult.error && publishResult.error.message ? publishResult.error.message : publishResult.error));
+      }
+
       if (typeof window.loadCatalog === 'function') {
           window.loadCatalog();
       }
