@@ -66,12 +66,25 @@
     "bundleSize": 0,
     "sortOrder": 2,
     "scentProfile": {
-      "keyNotes": [],
-      "topNotes": "",
+      "keyNotes": [
+        {
+          "name": "Cardamom",
+          "icon": "Perfume Note Icons/Cardamom.webp"
+        },
+        {
+          "name": "Vanilla",
+          "icon": "Perfume Note Icons/Vanilla.webp"
+        },
+        {
+          "name": "Amberwood",
+          "icon": "Perfume Note Icons/Amberwood.webp"
+        }
+      ],
+      "topNotes": "Cardamom",
       "topNotesDesc": "The first notes you smell",
-      "middleNotes": "",
+      "middleNotes": "Toffee, Vanilla",
       "middleNotesDesc": "The heart of the perfume",
-      "baseNotes": "",
+      "baseNotes": "Amberwood",
       "baseNotesDesc": "The notes that linger all day"
     }
   },
