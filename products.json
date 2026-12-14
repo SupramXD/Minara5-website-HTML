@@ -117,5 +117,35 @@
     "bundleSize": 0,
     "sortOrder": 3,
     "scentProfile": null
+  },
+  {
+    "id": "creed-s-aventus",
+    "nameShort": "Apple Oakmoss",
+    "name": "Creed's Aventus",
+    "price": 495,
+    "retailPrice": "5890",
+    "stock": 4,
+    "image": "images/products/creed-s-aventus.webp",
+    "galleryImages": [
+      "images/products/creed-s-aventus.webp"
+    ],
+    "image_thumb": "images/products/creed-s-aventus_thumb.webp",
+    "description": "Creed's Aventus",
+    "status": "Active",
+    "flair": "Masculine",
+    "flairText": "experienced",
+    "flairColor": "#3c7528",
+    "invisibleFlair": "men",
+    "standardBottleImg": "",
+    "masculinePremiumBottleImg": "",
+    "femininePremiumBottleImg": "",
+    "customisations": [],
+    "sizes": [
+      "50ml"
+    ],
+    "isBundle": false,
+    "bundleSize": 0,
+    "sortOrder": 4,
+    "scentProfile": null
   }
 ]
