@@ -660,10 +660,10 @@
     border-radius: 2px;
 }
 
-/* Hover close-up (desktop pointers only - js/product/product-gallery.js adds the
-   classes). Each slide is a square clipping frame: the catalogue photo sits underneath
-   and a higher-resolution copy (`image_zoom`) is layered on top, scaled around the
-   cursor. The mobile swipe slider below never shows the zoom layer. */
+/* Hover close-up, Amazon-style (desktop pointers only - js/product/product-gallery.js
+   drives it). Each slide is a square clipping frame; hovering shows a lens rectangle on
+   the photo and a floating close-up panel beside it (the high-res `image_zoom` when the
+   product has one). The photo itself is never scaled in place. */
 .slider-track .gallery-slide {
     position: relative;
     width: 100%;
@@ -689,30 +689,49 @@
     background: #fbfbfb;
 }
 
-.slider-track .gallery-zoom-img {
+.slider-track .gallery-zoom-lens {
     position: absolute;
-    inset: 0;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    aspect-ratio: auto !important;
-    object-fit: cover;
+    display: none;
+    background: rgba(255, 255, 255, 0.28);
+    border: 1px solid rgba(0, 0, 0, 0.35);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+    pointer-events: none;
+}
+
+.slider-track .gallery-slide.is-zoomed .gallery-zoom-lens {
     display: block;
+}
+
+/* The floating close-up panel is appended to <body> by the gallery script; its size,
+   position and the magnified photo's offsets are written inline on every pointer move. */
+.gallery-zoom-popup {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 420px;
+    height: 420px;
+    overflow: hidden;
+    background: #fbfbfb;
+    border: 1px solid #e6e6e6;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.18s ease;
-    will-change: transform;
+    transition: opacity 0.15s ease;
+    z-index: 4000;
 }
 
-.slider-track .gallery-slide.is-zoomed > img {
-    opacity: 0;
-}
-
-.slider-track .gallery-slide.is-zoomed .gallery-zoom-img {
+.gallery-zoom-popup.is-visible {
     opacity: 1;
     visibility: visible;
-    transform: scale(var(--zoom-scale, 2.4));
+}
+
+.gallery-zoom-popup-img {
+    position: absolute;
+    display: block;
+    max-width: none;
+    max-height: none;
+    object-fit: fill;
 }
 
 .arrow {
@@ -853,7 +872,8 @@
         border-radius: 4px;
     }
 
-    .slider-track .gallery-zoom-img {
+    .slider-track .gallery-zoom-lens,
+    .gallery-zoom-popup {
         display: none !important;
     }
 

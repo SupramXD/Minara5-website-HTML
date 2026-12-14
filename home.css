@@ -523,6 +523,15 @@
       text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
     }
 
+    /* Two hero CTAs (Shop Men / Shop Women) side by side. */
+    .hero-1-cta-buttons {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
     .hero-1-cta-btn {
       display: inline-block;
       padding: 13px 30px;

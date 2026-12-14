@@ -3,10 +3,16 @@
 (function() {
   let currentSlideIndex = 0;
 
-  // ---------- HOVER CLOSE-UP (DESKTOP POINTERS ONLY) ----------
-  // Keep the scale in step with `.slider-track .gallery-slide.is-zoomed .gallery-zoom-img`
-  // in css/product/product-layout.css.
+  // ---------- HOVER CLOSE-UP: AMAZON-STYLE POPUP (DESKTOP POINTERS ONLY) ----------
+  // Hovering a gallery photo shows a square "lens" over the image and opens a floating
+  // close-up panel beside it (never scales the photo in place). Styles live in
+  // css/product/product-layout.css - keep ZOOM_SCALE in step with that file's docs.
   const ZOOM_SCALE = 2.4;
+  const ZOOM_POPUP_ID = "galleryZoomPopup";
+
+  let zoomPopupEl = null;
+  let zoomPopupImg = null;
+  let zoomActive = null; // { slide, baseImg, lens, lastEvent }
 
   function supportsHoverZoom() {
     return !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) &&
@@ -28,6 +34,101 @@
     return mainPhoto && stripQuery(raw) === mainPhoto ? String(prod.image_zoom) : raw;
   }
 
+  // The single floating panel is created on first hover and re-used by every slide.
+  function ensureZoomPopup() {
+    if (zoomPopupEl && zoomPopupEl.parentNode) return zoomPopupEl;
+    const popup = document.createElement("div");
+    popup.id = ZOOM_POPUP_ID;
+    popup.className = "gallery-zoom-popup";
+    popup.setAttribute("aria-hidden", "true");
+    const img = document.createElement("img");
+    img.className = "gallery-zoom-popup-img";
+    img.alt = "";
+    img.decoding = "async";
+    popup.appendChild(img);
+    (document.body || document.documentElement).appendChild(popup);
+    zoomPopupEl = popup;
+    zoomPopupImg = img;
+    return popup;
+  }
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  // Where the hovered point sits in the *photo* (0..1), undoing the square frame's
+  // `object-fit: cover; object-position: 50% 50%` crop.
+  function photoPoint(rect, clientX, clientY, baseImg) {
+    const frame = rect.width || rect.height;
+    const Wb = baseImg ? baseImg.naturalWidth : 0;
+    const Hb = baseImg ? baseImg.naturalHeight : 0;
+    if (!frame || !Wb || !Hb) return { u: 0.5, v: 0.5, frame: frame || 0 };
+    const kb = Math.max(frame / Wb, frame / Hb);
+    const dispW = Wb * kb;
+    const dispH = Hb * kb;
+    const ox = (frame - dispW) / 2;
+    const oy = (frame - dispH) / 2;
+    const u = clamp((clientX - rect.left - ox) / dispW, 0, 1);
+    const v = clamp((clientY - rect.top - oy) / dispH, 0, 1);
+    return { u, v, frame, dispW, dispH, ox, oy };
+  }
+
+  function hideZoom() {
+    if (zoomActive && zoomActive.slide) zoomActive.slide.classList.remove("is-zoomed");
+    if (zoomPopupEl) zoomPopupEl.classList.remove("is-visible");
+    zoomActive = null;
+  }
+
+  function renderZoom(slide, baseImg, lens, clientX, clientY) {
+    if (!zoomActive || zoomActive.slide !== slide) return;
+    const popup = ensureZoomPopup();
+    const img = zoomPopupImg;
+    if (!img.naturalWidth || !img.naturalHeight) return;
+
+    const rect = slide.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const pt = photoPoint(rect, clientX, clientY, baseImg);
+    const frame = pt.frame;
+
+    // Panel size follows the image (Amazon-style: as big as the photo, capped).
+    const size = Math.round(clamp(frame, 260, 460));
+    const gap = 20;
+    let left = rect.right + gap;
+    if (left + size > window.innerWidth - 16) left = rect.left - gap - size;
+    if (left < 16) left = 16;
+    let top = rect.top;
+    if (top + size > window.innerHeight - 16) top = Math.max(16, window.innerHeight - size - 16);
+    popup.style.width = size + "px";
+    popup.style.height = size + "px";
+    popup.style.left = Math.round(left) + "px";
+    popup.style.top = Math.round(top) + "px";
+
+    // Magnified photo inside the panel: photo scale = base-frame cover scale * ZOOM_SCALE.
+    const Wz = img.naturalWidth;
+    const Hz = img.naturalHeight;
+    const kz = Math.max(frame / Wz, frame / Hz) * ZOOM_SCALE;
+    const dispW = Math.round(Wz * kz);
+    const dispH = Math.round(Hz * kz);
+    img.style.width = dispW + "px";
+    img.style.height = dispH + "px";
+    const imgLeft = clamp(size / 2 - pt.u * dispW, Math.min(0, size - dispW), 0);
+    const imgTop = clamp(size / 2 - pt.v * dispH, Math.min(0, size - dispH), 0);
+    img.style.left = Math.round(imgLeft) + "px";
+    img.style.top = Math.round(imgTop) + "px";
+
+    // Lens rectangle on the base image: the region the panel is showing.
+    if (lens && pt.dispW) {
+      const lensW = frame / ZOOM_SCALE;
+      const lensH = frame / ZOOM_SCALE;
+      const cx = pt.ox + pt.u * pt.dispW;
+      const cy = pt.oy + pt.v * pt.dispH;
+      lens.style.width = Math.round(lensW) + "px";
+      lens.style.height = Math.round(lensH) + "px";
+      lens.style.left = Math.round(clamp(cx - lensW / 2, 0, frame - lensW)) + "px";
+      lens.style.top = Math.round(clamp(cy - lensH / 2, 0, frame - lensH)) + "px";
+    }
+  }
+
   function renderProductGallery(images, prod) {
     const track = document.getElementById('sliderTrack') || document.querySelector('.slider-track');
     const sliderWrap = document.getElementById('slider');
@@ -43,6 +144,7 @@
       sliderWrap.classList.remove('bundle-slider');
     }
 
+    hideZoom();
     track.innerHTML = "";
     let imgList = images;
     if (!imgList || !Array.isArray(imgList) || imgList.length === 0) {
@@ -71,15 +173,12 @@
 
       const slide = document.createElement('div');
       slide.className = 'gallery-slide';
-      slide.style.setProperty('--zoom-scale', String(ZOOM_SCALE));
       slide.appendChild(imgEl);
 
-      const zoomEl = document.createElement('img');
-      zoomEl.className = 'gallery-zoom-img';
-      zoomEl.alt = '';
-      zoomEl.decoding = 'async';
-      zoomEl.setAttribute('aria-hidden', 'true');
-      slide.appendChild(zoomEl);
+      // The lens marks the part of the photo the floating close-up panel is showing.
+      const lens = document.createElement('div');
+      lens.className = 'gallery-zoom-lens';
+      slide.appendChild(lens);
 
       const zoomSrc = resolveZoomSrc(cleanSrc, prod);
       let zoomRequested = false;
@@ -87,39 +186,49 @@
       const ensureZoomImage = () => {
         if (zoomRequested) return;
         zoomRequested = true;
-        zoomEl.onload = () => {
-          if (slide.classList.contains('is-hovered')) slide.classList.add('is-zoomed');
-        };
-        zoomEl.onerror = () => {
-          // A missing high-res file must never leave a blank frame - fall back to
-          // the catalogue photo (same picture, just softer), then give up.
-          if (zoomEl.getAttribute('src') !== cleanSrc) {
-            zoomEl.src = cleanSrc;
-          } else {
-            slide.classList.remove('is-zoomed');
+        ensureZoomPopup();
+        zoomPopupImg.onload = () => {
+          if (zoomActive && zoomActive.slide === slide) {
+            zoomPopupEl.classList.add('is-visible');
+            slide.classList.add('is-zoomed');
+            if (zoomActive.lastEvent) {
+              renderZoom(slide, imgEl, lens, zoomActive.lastEvent.clientX, zoomActive.lastEvent.clientY);
+            }
           }
         };
-        zoomEl.src = zoomSrc;
+        zoomPopupImg.onerror = () => {
+          // A missing high-res file must never leave a blank frame - fall back to the
+          // catalogue photo (same picture, just softer), then give up.
+          if (zoomPopupImg.getAttribute('src') !== cleanSrc) {
+            zoomPopupImg.src = cleanSrc;
+          } else {
+            hideZoom();
+          }
+        };
+        zoomPopupImg.src = zoomSrc;
       };
 
       slide.addEventListener('pointerenter', (e) => {
         if ((e.pointerType && e.pointerType !== 'mouse') || !supportsHoverZoom()) return;
-        slide.classList.add('is-hovered');
+        hideZoom();
+        ensureZoomPopup();
+        zoomActive = { slide, baseImg: imgEl, lens, lastEvent: { clientX: e.clientX, clientY: e.clientY } };
         ensureZoomImage();
-        if (zoomEl.complete && zoomEl.naturalWidth > 0) slide.classList.add('is-zoomed');
+        if (zoomPopupImg.complete && zoomPopupImg.naturalWidth > 0) {
+          zoomPopupEl.classList.add('is-visible');
+          slide.classList.add('is-zoomed');
+          renderZoom(slide, imgEl, lens, e.clientX, e.clientY);
+        }
       });
 
       slide.addEventListener('pointermove', (e) => {
-        if ((e.pointerType && e.pointerType !== 'mouse') || !slide.classList.contains('is-zoomed')) return;
-        const rect = slide.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const x = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
-        const y = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
-        zoomEl.style.transformOrigin = `${x}% ${y}%`;
+        if ((e.pointerType && e.pointerType !== 'mouse') || !zoomActive || zoomActive.slide !== slide) return;
+        zoomActive.lastEvent = { clientX: e.clientX, clientY: e.clientY };
+        renderZoom(slide, imgEl, lens, e.clientX, e.clientY);
       });
 
       const endZoom = () => {
-        slide.classList.remove('is-hovered');
+        if (zoomActive && zoomActive.slide === slide) hideZoom();
         slide.classList.remove('is-zoomed');
       };
       slide.addEventListener('pointerleave', endZoom);
@@ -226,4 +335,13 @@
   }
 
   window.renderProductGallery = renderProductGallery;
+
+  // Keep the floating close-up glued to the hovered photo while the page scrolls, and
+  // drop it on resize (the layout/panel position is re-derived on the next hover).
+  window.addEventListener("scroll", () => {
+    if (!zoomActive || !zoomActive.lastEvent) return;
+    renderZoom(zoomActive.slide, zoomActive.baseImg, zoomActive.lens,
+      zoomActive.lastEvent.clientX, zoomActive.lastEvent.clientY);
+  }, { passive: true });
+  window.addEventListener("resize", hideZoom);
 })();
