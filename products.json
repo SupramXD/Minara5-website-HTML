@@ -49,6 +49,7 @@
       "images/products/azzaro-s-the-most-wanted.webp"
     ],
     "image_thumb": "images/products/azzaro-s-the-most-wanted_thumb.webp",
+    "image_zoom": "images/products/azzaro-s-the-most-wanted_zoom.webp",
     "description": "Azzaro's most wanted",
     "status": "Active",
     "flair": "Masculine",
@@ -68,16 +69,16 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Cardamom",
-          "icon": "Perfume Note Icons/Cardamom.webp"
+          "icon": "Perfume Note Icons/Cardamom.webp",
+          "name": "Cardamom"
         },
         {
-          "name": "Vanilla",
-          "icon": "Perfume Note Icons/Vanilla.webp"
+          "icon": "Perfume Note Icons/Vanilla.webp",
+          "name": "Vanilla"
         },
         {
-          "name": "Amberwood",
-          "icon": "Perfume Note Icons/Amberwood.webp"
+          "icon": "Perfume Note Icons/Amberwood.webp",
+          "name": "Amberwood"
         }
       ],
       "topNotes": "Cardamom",
