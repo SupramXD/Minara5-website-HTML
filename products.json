@@ -100,6 +100,7 @@
       "images/products/ysl-s-libre.webp"
     ],
     "image_thumb": "images/products/ysl-s-libre_thumb.webp",
+    "image_zoom": "images/products/ysl-s-libre_zoom.webp",
     "description": "Ysl's libre",
     "status": "Active",
     "flair": "Feminine",
