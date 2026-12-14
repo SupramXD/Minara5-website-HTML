@@ -3,6 +3,31 @@
 (function() {
   let currentSlideIndex = 0;
 
+  // ---------- HOVER CLOSE-UP (DESKTOP POINTERS ONLY) ----------
+  // Keep the scale in step with `.slider-track .gallery-slide.is-zoomed .gallery-zoom-img`
+  // in css/product/product-layout.css.
+  const ZOOM_SCALE = 2.4;
+
+  function supportsHoverZoom() {
+    return !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) &&
+      window.innerWidth > 900;
+  }
+
+  function stripQuery(src) {
+    return String(src || "").split("?")[0].split("#")[0].trim();
+  }
+
+  // Only the product's main photo has a higher-resolution copy (`image_zoom`, up to
+  // 2400px, produced by the admin upload). Every other slide (a customisation photo or
+  // an extra gallery shot) zooms itself, so a close-up can never show the wrong bottle.
+  function resolveZoomSrc(src, prod) {
+    const raw = (src || "").trim();
+    if (!raw || raw.startsWith("data:") || raw.startsWith("blob:")) return raw;
+    if (!prod || !prod.image_zoom) return raw;
+    const mainPhoto = stripQuery(String(prod.image || "").split(",")[0]);
+    return mainPhoto && stripQuery(raw) === mainPhoto ? String(prod.image_zoom) : raw;
+  }
+
   function renderProductGallery(images, prod) {
     const track = document.getElementById('sliderTrack') || document.querySelector('.slider-track');
     const sliderWrap = document.getElementById('slider');
@@ -36,7 +61,71 @@
           imgEl.src = prod.image.split(',')[0].trim();
         }
       };
-      track.appendChild(imgEl);
+
+      // Bundle art keeps its own plain <img> markup: css/product/product-bundle.css
+      // shows it uncropped at natural height, so it never gets the square zoom frame.
+      if (prod && prod.isBundle) {
+        track.appendChild(imgEl);
+        return;
+      }
+
+      const slide = document.createElement('div');
+      slide.className = 'gallery-slide';
+      slide.style.setProperty('--zoom-scale', String(ZOOM_SCALE));
+      slide.appendChild(imgEl);
+
+      const zoomEl = document.createElement('img');
+      zoomEl.className = 'gallery-zoom-img';
+      zoomEl.alt = '';
+      zoomEl.decoding = 'async';
+      zoomEl.setAttribute('aria-hidden', 'true');
+      slide.appendChild(zoomEl);
+
+      const zoomSrc = resolveZoomSrc(cleanSrc, prod);
+      let zoomRequested = false;
+
+      const ensureZoomImage = () => {
+        if (zoomRequested) return;
+        zoomRequested = true;
+        zoomEl.onload = () => {
+          if (slide.classList.contains('is-hovered')) slide.classList.add('is-zoomed');
+        };
+        zoomEl.onerror = () => {
+          // A missing high-res file must never leave a blank frame - fall back to
+          // the catalogue photo (same picture, just softer), then give up.
+          if (zoomEl.getAttribute('src') !== cleanSrc) {
+            zoomEl.src = cleanSrc;
+          } else {
+            slide.classList.remove('is-zoomed');
+          }
+        };
+        zoomEl.src = zoomSrc;
+      };
+
+      slide.addEventListener('pointerenter', (e) => {
+        if ((e.pointerType && e.pointerType !== 'mouse') || !supportsHoverZoom()) return;
+        slide.classList.add('is-hovered');
+        ensureZoomImage();
+        if (zoomEl.complete && zoomEl.naturalWidth > 0) slide.classList.add('is-zoomed');
+      });
+
+      slide.addEventListener('pointermove', (e) => {
+        if ((e.pointerType && e.pointerType !== 'mouse') || !slide.classList.contains('is-zoomed')) return;
+        const rect = slide.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const x = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
+        const y = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
+        zoomEl.style.transformOrigin = `${x}% ${y}%`;
+      });
+
+      const endZoom = () => {
+        slide.classList.remove('is-hovered');
+        slide.classList.remove('is-zoomed');
+      };
+      slide.addEventListener('pointerleave', endZoom);
+      slide.addEventListener('pointercancel', endZoom);
+
+      track.appendChild(slide);
     });
 
     const totalSlides = track.children.length;

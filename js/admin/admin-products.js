@@ -372,6 +372,7 @@ async function loadCatalog() {
                           status: data.status,
                           image: data.image,
                           image_thumb: data.image_thumb || "",
+                          image_zoom: data.image_zoom || "",
                           description: data.description,
                           flair: data.flair || "",
                           flairText: data.flairText || "",
@@ -411,7 +412,7 @@ async function loadCatalog() {
                       const existingIdx = products.findIndex(item => item.id === p.id);
                       if (existingIdx > -1) {
                           const current = products[existingIdx];
-                          if (current.nameShort !== p.nameShort || current.name !== p.name || current.price !== p.price || current.retailPrice !== p.retailPrice || current.stock !== p.stock || current.status !== p.status || current.image !== p.image || current.image_thumb !== p.image_thumb || current.description !== p.description || current.flair !== p.flair || current.invisibleFlair !== p.invisibleFlair || current.standardBottleImg !== p.standardBottleImg || current.masculinePremiumBottleImg !== p.masculinePremiumBottleImg || current.femininePremiumBottleImg !== p.femininePremiumBottleImg || JSON.stringify(current.customisations) !== JSON.stringify(p.customisations) || JSON.stringify(current.sizes) !== JSON.stringify(p.sizes) || current.isBundle !== p.isBundle || current.bundleSize !== p.bundleSize || current.sortOrder !== p.sortOrder || JSON.stringify(current.scentProfile) !== JSON.stringify(p.scentProfile) || JSON.stringify(current.costing) !== JSON.stringify(p.costing)) {
+                          if (current.nameShort !== p.nameShort || current.name !== p.name || current.price !== p.price || current.retailPrice !== p.retailPrice || current.stock !== p.stock || current.status !== p.status || current.image !== p.image || current.image_thumb !== p.image_thumb || current.image_zoom !== p.image_zoom || current.description !== p.description || current.flair !== p.flair || current.invisibleFlair !== p.invisibleFlair || current.standardBottleImg !== p.standardBottleImg || current.masculinePremiumBottleImg !== p.masculinePremiumBottleImg || current.femininePremiumBottleImg !== p.femininePremiumBottleImg || JSON.stringify(current.customisations) !== JSON.stringify(p.customisations) || JSON.stringify(current.sizes) !== JSON.stringify(p.sizes) || current.isBundle !== p.isBundle || current.bundleSize !== p.bundleSize || current.sortOrder !== p.sortOrder || JSON.stringify(current.scentProfile) !== JSON.stringify(p.scentProfile) || JSON.stringify(current.costing) !== JSON.stringify(p.costing)) {
                               products[existingIdx] = p;
                               updated = true;
                           }
@@ -429,7 +430,7 @@ async function loadCatalog() {
                           const idx = localProds.findIndex(lp => lp.id === fp.id);
                           if (idx > -1) {
                               const cur = localProds[idx];
-                              if (cur.nameShort !== fp.nameShort || cur.name !== fp.name || cur.price !== fp.price || cur.retailPrice !== fp.retailPrice || cur.stock !== fp.stock || cur.status !== fp.status || cur.image !== fp.image || cur.image_thumb !== fp.image_thumb || cur.description !== fp.description || cur.flair !== fp.flair || cur.invisibleFlair !== fp.invisibleFlair || cur.standardBottleImg !== fp.standardBottleImg || cur.masculinePremiumBottleImg !== fp.masculinePremiumBottleImg || cur.femininePremiumBottleImg !== fp.femininePremiumBottleImg || JSON.stringify(cur.customisations) !== JSON.stringify(fp.customisations) || JSON.stringify(cur.sizes) !== JSON.stringify(fp.sizes) || cur.isBundle !== fp.isBundle || cur.bundleSize !== fp.bundleSize || cur.sortOrder !== fp.sortOrder || JSON.stringify(cur.scentProfile) !== JSON.stringify(fp.scentProfile) || JSON.stringify(cur.costing) !== JSON.stringify(fp.costing)) {
+                              if (cur.nameShort !== fp.nameShort || cur.name !== fp.name || cur.price !== fp.price || cur.retailPrice !== fp.retailPrice || cur.stock !== fp.stock || cur.status !== fp.status || cur.image !== fp.image || cur.image_thumb !== fp.image_thumb || cur.image_zoom !== fp.image_zoom || cur.description !== fp.description || cur.flair !== fp.flair || cur.invisibleFlair !== fp.invisibleFlair || cur.standardBottleImg !== fp.standardBottleImg || cur.masculinePremiumBottleImg !== fp.masculinePremiumBottleImg || cur.femininePremiumBottleImg !== fp.femininePremiumBottleImg || JSON.stringify(cur.customisations) !== JSON.stringify(fp.customisations) || JSON.stringify(cur.sizes) !== JSON.stringify(fp.sizes) || cur.isBundle !== fp.isBundle || cur.bundleSize !== fp.bundleSize || cur.sortOrder !== fp.sortOrder || JSON.stringify(cur.scentProfile) !== JSON.stringify(fp.scentProfile) || JSON.stringify(cur.costing) !== JSON.stringify(fp.costing)) {
                                   localProds[idx] = { ...fp, syncStatus: "synced" };
                                   localUpdated = true;
                               }
@@ -1435,13 +1436,16 @@ window.PERFUME_NOTE_LIBRARY = [
 
       let mainImageBase64 = imageInput;
       let thumbImageBase64 = "";
+      let zoomImageBase64 = "";
 
       if (window.minaraProducts) {
           const existingProd = window.minaraProducts.find(p => p.id === id);
           if (existingProd) {
               thumbImageBase64 = existingProd.image_thumb || "";
+              zoomImageBase64 = existingProd.image_zoom || "";
               if (imageInput !== existingProd.image) {
                   thumbImageBase64 = "";
+                  zoomImageBase64 = "";
               }
           }
       }
@@ -1451,6 +1455,9 @@ window.PERFUME_NOTE_LIBRARY = [
         try {
           mainImageBase64 = await compressImage(fileInput, 1200, 0.90);
           thumbImageBase64 = await compressImage(fileInput, 800, 0.85);
+          // Higher-resolution copy for the product-page hover close-up. compressImage
+          // never upscales, so a small upload simply keeps its own size here.
+          zoomImageBase64 = await compressImage(fileInput, 2400, 0.88);
           window.logAdminSave("File compressed successfully.");
         } catch (compressErr) {
           window.logAdminSave("Image compression error: " + compressErr.message, true);
@@ -1500,6 +1507,7 @@ window.PERFUME_NOTE_LIBRARY = [
           image: combinedImageStr,
           galleryImages: fullImageArray,
           image_thumb: thumbImageBase64,
+          image_zoom: zoomImageBase64,
           description: description,
           status: status,
           flair: flair,
@@ -1562,6 +1570,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       stock: stock,
                       image: mainImageBase64,
                       image_thumb: thumbImageBase64,
+                      image_zoom: zoomImageBase64,
                       description: description,
                       status: status,
                       flair: flair,
@@ -1618,6 +1627,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       stock: stock,
                       image: mainImageBase64,
                       image_thumb: thumbImageBase64,
+                      image_zoom: zoomImageBase64,
                       description: description,
                       status: status,
                       flair: flair,
@@ -1746,12 +1756,16 @@ window.PERFUME_NOTE_LIBRARY = [
 
       let mainImageBase64 = imageInput;
       let thumbImageBase64 = "";
+      let zoomImageBase64 = "";
 
       if (fileInput) {
         try {
           if (typeof window.compressImage === 'function') {
             mainImageBase64 = await window.compressImage(fileInput, 1200, 0.90);
             thumbImageBase64 = await window.compressImage(fileInput, 800, 0.85);
+            // Higher-resolution copy for the product-page hover close-up (up to 2400px;
+            // compressImage never upscales, so a small upload keeps its own size).
+            zoomImageBase64 = await window.compressImage(fileInput, 2400, 0.88);
           }
         } catch (compressErr) {
           console.error(compressErr);
@@ -1777,6 +1791,7 @@ window.PERFUME_NOTE_LIBRARY = [
           stock: stock,
           image: mainImageBase64,
           image_thumb: thumbImageBase64,
+          image_zoom: zoomImageBase64,
           description: description,
           status: status,
           flair: flair,
@@ -1826,6 +1841,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       stock: stock,
                       image: mainImageBase64,
                       image_thumb: thumbImageBase64,
+                      image_zoom: zoomImageBase64,
                       description: description,
                       status: status,
                       flair: flair,
@@ -1877,6 +1893,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       stock: stock,
                       image: mainImageBase64,
                       image_thumb: thumbImageBase64,
+                      image_zoom: zoomImageBase64,
                       description: description,
                       status: status,
                       flair: flair,

@@ -70,6 +70,8 @@ window.minaraDecorateProductImages = function(products) {
         if (!p) return;
         if (p.image) p.image = minaraVersionImageList(p.image);
         if (p.image_thumb) p.image_thumb = minaraVersionImageList(p.image_thumb);
+        // High-resolution hover close-up on the product page (same version as its row).
+        if (p.image_zoom) p.image_zoom = minaraVersionImageList(p.image_zoom);
         if (Array.isArray(p.galleryImages)) p.galleryImages = p.galleryImages.map(window.minaraVersionedImage);
         ["standardBottleImg", "masculinePremiumBottleImg", "femininePremiumBottleImg"].forEach(function(k) {
             if (p[k]) p[k] = window.minaraVersionedImage(p[k]);
@@ -558,6 +560,7 @@ window.loadLiveProducts = async () => {
       if (version) {
         collectPaths(strVal(f.image));
         collectPaths(strVal(f.image_thumb));
+        collectPaths(strVal(f.image_zoom));
         collectPaths(strVal(f.standardBottleImg));
         collectPaths(strVal(f.masculinePremiumBottleImg));
         collectPaths(strVal(f.femininePremiumBottleImg));

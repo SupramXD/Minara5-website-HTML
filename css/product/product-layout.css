@@ -660,6 +660,61 @@
     border-radius: 2px;
 }
 
+/* Hover close-up (desktop pointers only - js/product/product-gallery.js adds the
+   classes). Each slide is a square clipping frame: the catalogue photo sits underneath
+   and a higher-resolution copy (`image_zoom`) is layered on top, scaled around the
+   cursor. The mobile swipe slider below never shows the zoom layer. */
+.slider-track .gallery-slide {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #fbfbfb;
+    border-radius: 2px;
+}
+
+/* Only pointer devices that can actually trigger the close-up get the hint cursor. */
+@media (hover: hover) and (pointer: fine) and (min-width: 901px) {
+    .slider-track .gallery-slide {
+        cursor: zoom-in;
+    }
+}
+
+.slider-track .gallery-slide > img {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+    display: block;
+    background: #fbfbfb;
+}
+
+.slider-track .gallery-zoom-img {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    aspect-ratio: auto !important;
+    object-fit: cover;
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    will-change: transform;
+}
+
+.slider-track .gallery-slide.is-zoomed > img {
+    opacity: 0;
+}
+
+.slider-track .gallery-slide.is-zoomed .gallery-zoom-img {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(var(--zoom-scale, 2.4));
+}
+
 .arrow {
     display: none !important;
 }
@@ -783,6 +838,23 @@
         aspect-ratio: 1 / 1 !important;
         object-fit: cover !important;
         border-radius: 4px;
+    }
+
+    /* Hover close-up is a desktop gesture: the swipe slider shows the plain photo. */
+    .slider-track .gallery-slide {
+        flex: 0 0 100% !important;
+        min-width: 100% !important;
+        aspect-ratio: 1 / 1 !important;
+        border-radius: 4px;
+        cursor: default;
+    }
+
+    .slider-track .gallery-slide > img {
+        border-radius: 4px;
+    }
+
+    .slider-track .gallery-zoom-img {
+        display: none !important;
     }
 
     .slider-dots {

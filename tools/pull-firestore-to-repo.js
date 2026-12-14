@@ -192,6 +192,7 @@ function toProduct({id, data}, previousProduct) {
     image,
     galleryImages: galleryImages.length ? galleryImages : (image ? [image] : []),
     image_thumb: materializeImage(data.image_thumb || '', 'images/products/' + id + '_thumb'),
+    image_zoom: materializeImage(data.image_zoom || '', 'images/products/' + id + '_zoom'),
     description: data.description || '',
     status: data.status || 'Active',
     flair: data.flair || '',
