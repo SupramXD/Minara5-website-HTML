@@ -194,7 +194,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 6,
+    "sortOrder": 7,
     "scentProfile": {
       "keyNotes": [],
       "topNotes": "",
@@ -264,7 +264,38 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 7,
+    "sortOrder": 8,
+    "scentProfile": null
+  },
+  {
+    "id": "rabanne-s-lady-million",
+    "nameShort": "Honey Raspberry",
+    "name": "Rabanne's Lady Million",
+    "price": 495,
+    "retailPrice": "1800",
+    "stock": 4,
+    "image": "images/products/rabanne-s-lady-million.webp",
+    "galleryImages": [
+      "images/products/rabanne-s-lady-million.webp"
+    ],
+    "image_thumb": "images/products/rabanne-s-lady-million_thumb.webp",
+    "image_zoom": "images/products/rabanne-s-lady-million_zoom.webp",
+    "description": "Rabannes Lady Million",
+    "status": "Active",
+    "flair": "Masculine",
+    "flairText": "RASPBERRY",
+    "flairColor": "#c677d9",
+    "invisibleFlair": "men",
+    "standardBottleImg": "",
+    "masculinePremiumBottleImg": "",
+    "femininePremiumBottleImg": "",
+    "customisations": [],
+    "sizes": [
+      "50ml"
+    ],
+    "isBundle": false,
+    "bundleSize": 0,
+    "sortOrder": 6,
     "scentProfile": null
   }
 ]
