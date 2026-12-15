@@ -234,7 +234,36 @@
     "isBundle": false,
     "bundleSize": 0,
     "sortOrder": 2,
-    "scentProfile": null
+    "scentProfile": {
+      "keyNotes": [
+        {
+          "name": "Grapefruit",
+          "icon": "Perfume Note Icons/Grapefruit.webp"
+        },
+        {
+          "name": "Sicilian Orange",
+          "icon": "Perfume Note Icons/Sicilian_Orange.webp"
+        },
+        {
+          "name": "Ceylon Cinnamon",
+          "icon": "Perfume Note Icons/Ceylon_Cinnamon.webp"
+        },
+        {
+          "name": "Amber",
+          "icon": "Perfume Note Icons/Amber.webp"
+        },
+        {
+          "name": "Patchouli",
+          "icon": "Perfume Note Icons/Patchouli.webp"
+        }
+      ],
+      "topNotes": "Grapefruit, Blood Mandarin",
+      "topNotesDesc": "The first notes you smell",
+      "middleNotes": "Cinnamon, Spicy Notes",
+      "middleNotesDesc": "The heart of the perfume",
+      "baseNotes": "Amber, Patchouli",
+      "baseNotesDesc": "The notes that linger all day"
+    }
   },
   {
     "id": "louis-vuitton-s-imagination",
