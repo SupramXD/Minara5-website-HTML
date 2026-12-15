@@ -235,5 +235,36 @@
     "bundleSize": 0,
     "sortOrder": 2,
     "scentProfile": null
+  },
+  {
+    "id": "louis-vuitton-s-imagination",
+    "nameShort": "Citrus Tea",
+    "name": "Louis Vuitton's Imagination",
+    "price": 495,
+    "retailPrice": "5600",
+    "stock": 3,
+    "image": "images/products/louis-vuitton-s-imagination.webp",
+    "galleryImages": [
+      "images/products/louis-vuitton-s-imagination.webp"
+    ],
+    "image_thumb": "images/products/louis-vuitton-s-imagination_thumb.webp",
+    "image_zoom": "images/products/louis-vuitton-s-imagination_zoom.webp",
+    "description": "Louis Vuitton Imagination",
+    "status": "Active",
+    "flair": "Masculine",
+    "flairText": "TROPICAL",
+    "flairColor": "#99c7df",
+    "invisibleFlair": "men",
+    "standardBottleImg": "",
+    "masculinePremiumBottleImg": "",
+    "femininePremiumBottleImg": "",
+    "customisations": [],
+    "sizes": [
+      "50ml"
+    ],
+    "isBundle": false,
+    "bundleSize": 0,
+    "sortOrder": 7,
+    "scentProfile": null
   }
 ]
