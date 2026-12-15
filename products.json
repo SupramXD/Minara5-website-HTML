@@ -65,7 +65,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 2,
+    "sortOrder": 3,
     "scentProfile": {
       "keyNotes": [
         {
@@ -117,7 +117,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 3,
+    "sortOrder": 4,
     "scentProfile": {
       "keyNotes": [],
       "topNotes": "",
@@ -155,7 +155,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 4,
+    "sortOrder": 5,
     "scentProfile": {
       "keyNotes": [],
       "topNotes": "",
@@ -194,7 +194,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 5,
+    "sortOrder": 6,
     "scentProfile": {
       "keyNotes": [],
       "topNotes": "",
@@ -204,5 +204,36 @@
       "baseNotes": "",
       "baseNotesDesc": "The notes that linger all day"
     }
+  },
+  {
+    "id": "rabanne-s-one-million",
+    "nameShort": "Sweet Cinnamon",
+    "name": "Rabanne's One Million",
+    "price": 495,
+    "retailPrice": "2040",
+    "stock": 4,
+    "image": "images/products/rabanne-s-one-million.webp",
+    "galleryImages": [
+      "images/products/rabanne-s-one-million.webp"
+    ],
+    "image_thumb": "images/products/rabanne-s-one-million_thumb.webp",
+    "image_zoom": "images/products/rabanne-s-one-million_zoom.webp",
+    "description": "One million",
+    "status": "Active",
+    "flair": "",
+    "flairText": "GOURMAND",
+    "flairColor": "#b35109",
+    "invisibleFlair": "men",
+    "standardBottleImg": "",
+    "masculinePremiumBottleImg": "",
+    "femininePremiumBottleImg": "",
+    "customisations": [],
+    "sizes": [
+      "50ml"
+    ],
+    "isBundle": false,
+    "bundleSize": 0,
+    "sortOrder": 2,
+    "scentProfile": null
   }
 ]
