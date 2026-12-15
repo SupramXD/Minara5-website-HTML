@@ -363,7 +363,6 @@
 - returns-shipping.html
 - reviews.json
 - robots.txt
-- sc.txt
 - second_hero_settings.json
 - sitemap.xml
 - skills-lock.json
@@ -374,7 +373,6 @@
 - terms.html
 - track-order.html
 - track.svg
-- um.txt
 ```
 <!-- FILE_INVENTORY_END -->
 
