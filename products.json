@@ -297,5 +297,36 @@
     "bundleSize": 0,
     "sortOrder": 6,
     "scentProfile": null
+  },
+  {
+    "id": "carolina-herera-s-good-girl",
+    "nameShort": "Jasmine Cacao",
+    "name": "Carolina Herera's Good Girl",
+    "price": 495,
+    "retailPrice": "2430",
+    "stock": 3,
+    "image": "images/products/carolina-herera-s-good-girl.webp",
+    "galleryImages": [
+      "images/products/carolina-herera-s-good-girl.webp"
+    ],
+    "image_thumb": "images/products/carolina-herera-s-good-girl_thumb.webp",
+    "image_zoom": "images/products/carolina-herera-s-good-girl_zoom.webp",
+    "description": "Carolina Herera's Good GIrl",
+    "status": "Active",
+    "flair": "Feminine",
+    "flairText": "FLOWERY",
+    "flairColor": "#fabafc",
+    "invisibleFlair": "women",
+    "standardBottleImg": "",
+    "masculinePremiumBottleImg": "",
+    "femininePremiumBottleImg": "",
+    "customisations": [],
+    "sizes": [
+      "50ml"
+    ],
+    "isBundle": false,
+    "bundleSize": 0,
+    "sortOrder": 9,
+    "scentProfile": null
   }
 ]
