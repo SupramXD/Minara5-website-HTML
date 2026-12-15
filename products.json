@@ -325,6 +325,7 @@
     "nameShort": "Citrus Tea",
     "name": "Louis Vuitton's Imagination",
     "price": 495,
+    "salePrice": null,
     "retailPrice": "5600",
     "stock": 3,
     "image": "images/products/louis-vuitton-s-imagination.webp",
@@ -349,7 +350,36 @@
     "isBundle": false,
     "bundleSize": 0,
     "sortOrder": 8,
-    "scentProfile": null
+    "scentProfile": {
+      "keyNotes": [
+        {
+          "name": "Calabrian Bergamot",
+          "icon": "Perfume Note Icons/Calabrian_Bergamot.webp"
+        },
+        {
+          "name": "Citron",
+          "icon": "Perfume Note Icons/Citron.webp"
+        },
+        {
+          "name": "Sicilian Orange",
+          "icon": "Perfume Note Icons/Sicilian_Orange.webp"
+        },
+        {
+          "name": "Tunisian",
+          "icon": "Perfume Note Icons/Tunisian.webp"
+        },
+        {
+          "name": "Black Tea",
+          "icon": "Perfume Note Icons/Black_Tea.webp"
+        }
+      ],
+      "topNotes": "Calabrian Bergamot, Citron",
+      "topNotesDesc": "The first notes you smell",
+      "middleNotes": "Tunisian Neroli, Sicilian Orange",
+      "middleNotesDesc": "The heart of the perfume",
+      "baseNotes": "Chinese Black Tea",
+      "baseNotesDesc": "The notes that linger all day"
+    }
   },
   {
     "id": "rabanne-s-lady-million",
