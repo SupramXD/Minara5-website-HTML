@@ -1176,6 +1176,12 @@
                     </div>
 
                     <div class="form-group">
+                      <label for="prodSalePrice">Sale Price (R, optional)</label>
+                      <input type="number" id="prodSalePrice" class="form-input" placeholder="e.g. 799 - leave empty for no sale" min="0.01" step="0.01">
+                      <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">Shows the regular price crossed out and this price in blue. Must be lower than Price.</div>
+                    </div>
+
+                    <div class="form-group">
                       <label for="prodRetailPrice">Retail Price (R)</label>
                       <input type="text" id="prodRetailPrice" class="form-input" placeholder="e.g. 1200 or R2200+">
                     </div>
@@ -1796,11 +1802,10 @@
                 </div>
 
                 <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6;">
-                  Codes are entered at checkout by tapping the <strong>Secure payment</strong> card five times, which
-                  reveals the promo field. A code is <strong>never</strong> checked by the browser: the discount amount
-                  and the charged total are calculated on the server, every use is counted there, and a code is only
-                  spent once the payment is actually confirmed. Codes are stored in <code>promo_codes</code>, which the
-                  storefront cannot read.
+                  Codes are entered at checkout in the promo code box at the bottom of the order summary. A code is
+                  <strong>never</strong> checked by the browser: the discount amount and the charged total are calculated
+                  on the server, every use is counted there, and a code is only spent once the payment is actually
+                  confirmed. Codes are stored in <code>promo_codes</code>, which the storefront cannot read.
                 </p>
 
                 <form id="promoCodeForm" onsubmit="createPromoCode(event)" style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 26px;">
@@ -2530,6 +2535,12 @@
                   </div>
 
                   <div class="form-group">
+                    <label for="editProdSalePrice">Sale Price (R, optional)</label>
+                    <input type="number" id="editProdSalePrice" class="form-input" placeholder="e.g. 799 - leave empty for no sale" min="0.01" step="0.01">
+                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">Shows the regular price crossed out and this price in blue. Must be lower than Price.</div>
+                  </div>
+
+                  <div class="form-group">
                     <label for="editProdRetailPrice">Retail Price (R)</label>
                     <input type="text" id="editProdRetailPrice" class="form-input" placeholder="e.g. 1200 or R2200+">
                   </div>
@@ -2953,7 +2964,7 @@
   <script src="js/admin/admin-notifications.js?v=20260826_1630"></script>
   <script src="js/admin/admin-orders.js?v=20261211"></script>
   <script src="js/admin/admin-costing.js?v=20261027"></script>
-  <script src="js/admin/admin-products.js?v=20261213"></script>
+  <script src="js/admin/admin-products.js?v=20261215"></script>
   <script src="js/admin/admin-analytics.js?v=20260826_1630"></script>
   <script src="js/admin/admin-settings.js?v=20261123"></script>
   <script src="js/admin/admin-reviews.js?v=20260914"></script>
@@ -2962,6 +2973,6 @@
 
   <!-- Admin Auth & Security Gateway Bootstrapper -->
   <script type="module" src="js/admin/admin-auth.js?v=20261103"></script>
-  <script type="module" src="header.js?v=20261214"></script>
+  <script type="module" src="header.js?v=20261215"></script>
 </body>
 </html>

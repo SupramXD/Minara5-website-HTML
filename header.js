@@ -1,5 +1,5 @@
 let lastRemovedItem = null;
-import "./js/core/cart.js?v=20261211";
+import "./js/core/cart.js?v=20261215";
 import "./js/core/search.js?v=20261211";
 import "./js/core/auth.js?v=20260826_1615";
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -523,6 +523,13 @@ window.loadLiveProducts = async () => {
     if (f.stringValue !== undefined) return Number(f.stringValue);
     return undefined;
   };
+  const numVal = (f) => {
+    if (!f) return undefined;
+    if (f.doubleValue !== undefined) return Number(f.doubleValue);
+    if (f.integerValue !== undefined) return Number(f.integerValue);
+    if (f.stringValue !== undefined && f.stringValue !== '' && !isNaN(Number(f.stringValue))) return Number(f.stringValue);
+    return undefined;
+  };
   try {
     const apiKey = "AIzaSyC8srbzH_DcCYQJXe9MNOyy2OHZSaLidIo";
     const url = "https://firestore.googleapis.com/v1/projects/minara5/databases/(default)/documents/products?key=" + apiKey + "&pageSize=500";
@@ -569,7 +576,26 @@ window.loadLiveProducts = async () => {
         }
         if (window.minaraRegisterImageVersions) window.minaraRegisterImageVersions(imagePaths, version);
       }
-      return { id, stock: intVal(f.stock), customisations };
+      // Prices travel too so the storefront can price the 2+ bottle saving from the
+      // live duo-bundle price (js/core/cart.js) without waiting for a redeploy.
+      const priceVal = numVal(f.price);
+      const saleVal = numVal(f.salePrice);
+      const bundleSizeVal = numVal(f.bundleSize);
+      const statusVal = strVal(f.status);
+      const sizesVal = (f.sizes && f.sizes.arrayValue && f.sizes.arrayValue.values)
+        ? f.sizes.arrayValue.values.map(v => (v && v.stringValue) || '').filter(Boolean)
+        : undefined;
+      return {
+        id,
+        stock: intVal(f.stock),
+        customisations,
+        price: priceVal !== undefined ? priceVal : null,
+        salePrice: (saleVal !== undefined && saleVal > 0) ? saleVal : null,
+        isBundle: !!(f.isBundle && f.isBundle.booleanValue === true),
+        bundleSize: bundleSizeVal || 0,
+        status: statusVal || 'Active',
+        sizes: sizesVal
+      };
     });
   } catch (err) {
     console.error("loadLiveProducts REST failed:", err);

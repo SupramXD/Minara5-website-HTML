@@ -65,6 +65,140 @@
     } catch (e) { /* fetch unavailable */ }
   })();
 
+  // ---------------------------------------------------------------------------
+  // Sale prices + the 2+ bottle saving (derived from the duo bundle price)
+  // ---------------------------------------------------------------------------
+  // A product may carry `salePrice` (Admin -> Catalog & Inventory). When it is a
+  // real discount (0 < salePrice < price) that is what the shopper pays and the
+  // regular price is shown crossed out.
+  //
+  // The "2+ bottle" saving is NOT a fixed number any more: the second bottle is
+  // priced exactly like the second bottle inside the duo bundle.
+  //   second bottle = duo bundle price - single bottle price
+  //   saving per extra bottle = single price - second bottle price
+  //                            = 2 * single - duo
+  // With R495 singles and the R849 Discovery Duet that is R354 for the second
+  // bottle (R141 off) - and it follows the duo's price (including its sale price)
+  // automatically. The rule is recomputed from the catalog whenever a page loads:
+  // products.json first, then the live Firestore prices from header.js.
+  const TWO_BOTTLE_RULE_KEY = 'minara_two_bottle_rule';
+  const TWO_BOTTLE_DEFAULT = { singlePrice: 495, duoPrice: 849, discount: 141 };
+
+  function validSalePrice(product) {
+    const price = Number(product && product.price);
+    const sale = Number(product && product.salePrice);
+    if (!isFinite(price) || price <= 0) return null;
+    if (!isFinite(sale) || sale <= 0 || sale >= price) return null;
+    return sale;
+  }
+
+  window.minaraValidSalePrice = validSalePrice;
+  window.minaraEffectivePrice = function(product) {
+    const sale = validSalePrice(product);
+    return sale !== null ? sale : (Number(product && product.price) || 0);
+  };
+
+  function isBundleProduct(p) {
+    return !!(p && (p.isBundle === true || p.isBundle === 'true' || p.isBundle === 1));
+  }
+
+  function computeTwoBottleRule(list) {
+    const products = (Array.isArray(list) ? list : []).filter(Boolean);
+    const active = products.filter((p) => !p.status || String(p.status).toLowerCase() === 'active');
+    const duo = active.find((p) => isBundleProduct(p) && Number(p.bundleSize) === 2) ||
+                active.find((p) => isBundleProduct(p));
+    if (!duo) return Object.assign({}, TWO_BOTTLE_DEFAULT);
+    const duoPrice = window.minaraEffectivePrice(duo);
+    if (!(duoPrice > 0)) return Object.assign({}, TWO_BOTTLE_DEFAULT);
+
+    // Reference single-bottle price: the most common price among active single
+    // bottles (ties go to the lower price). All standard 50ml singles share one
+    // price today; the mode keeps a stray test product from moving the rule.
+    const singles = active.filter((p) => !isBundleProduct(p) && (Number(p.price) || 0) > 0);
+    let singlePrice = TWO_BOTTLE_DEFAULT.singlePrice;
+    if (singles.length) {
+      const counts = {};
+      singles.forEach((p) => {
+        const value = Math.round(window.minaraEffectivePrice(p) * 100) / 100;
+        counts[value] = (counts[value] || 0) + 1;
+      });
+      let bestCount = -1;
+      let bestValue = singlePrice;
+      Object.keys(counts).forEach((key) => {
+        const value = Number(key);
+        if (counts[key] > bestCount || (counts[key] === bestCount && value < bestValue)) {
+          bestCount = counts[key];
+          bestValue = value;
+        }
+      });
+      singlePrice = bestValue;
+    }
+
+    const discount = Math.max(0, Math.round((2 * singlePrice - duoPrice) * 100) / 100);
+    return { singlePrice, duoPrice, discount };
+  }
+  window.minaraComputeTwoBottleRule = computeTwoBottleRule;
+
+  let twoBottleRule = (function() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(TWO_BOTTLE_RULE_KEY) || 'null');
+      if (cached && isFinite(Number(cached.discount)) && Number(cached.discount) >= 0) {
+        return {
+          singlePrice: Number(cached.singlePrice) || TWO_BOTTLE_DEFAULT.singlePrice,
+          duoPrice: Number(cached.duoPrice) || TWO_BOTTLE_DEFAULT.duoPrice,
+          discount: Number(cached.discount)
+        };
+      }
+    } catch (e) { /* damaged cache - fall back to defaults */ }
+    return Object.assign({}, TWO_BOTTLE_DEFAULT);
+  })();
+
+  window.getTwoBottleDiscount = function() { return Number(twoBottleRule.discount) || 0; };
+  window.getTwoBottleRule = function() { return Object.assign({}, twoBottleRule); };
+
+  function applyTwoBottleRule(list, source) {
+    const next = computeTwoBottleRule(list);
+    if (next.discount === twoBottleRule.discount &&
+        next.singlePrice === twoBottleRule.singlePrice &&
+        next.duoPrice === twoBottleRule.duoPrice) return;
+    twoBottleRule = next;
+    try { localStorage.setItem(TWO_BOTTLE_RULE_KEY, JSON.stringify(next)); } catch (e) { }
+    try {
+      window.dispatchEvent(new CustomEvent('minara:pricing-rule', {
+        detail: { rule: Object.assign({}, next), source: source || '' }
+      }));
+    } catch (e) { }
+    if (typeof window.renderCartUI === 'function') window.renderCartUI();
+  }
+
+  (function loadTwoBottleRule() {
+    if (typeof window === 'undefined') return;
+    // 1. The published catalog (what the storefront is serving right now).
+    try {
+      fetch('products.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(res => (res && res.ok ? res.json() : null))
+        .then(data => { if (Array.isArray(data) && data.length) applyTwoBottleRule(data, 'products.json'); })
+        .catch(() => { });
+    } catch (e) { /* fetch unavailable */ }
+    // 2. Live Firestore prices (header.js loadLiveProducts). That module defines the
+    //    helper right after importing this file, so wait for it briefly.
+    let liveTries = 0;
+    const tryLive = () => {
+      if (typeof window.loadLiveProducts === 'function') {
+        Promise.resolve(window.loadLiveProducts())
+          .then(list => {
+            if (Array.isArray(list) && list.some(item => item && item.price !== undefined)) {
+              applyTwoBottleRule(list, 'firestore');
+            }
+          })
+          .catch(() => { });
+      } else if (liveTries++ < 20) {
+        setTimeout(tryLive, 250);
+      }
+    };
+    setTimeout(tryLive, 0);
+  })();
+
   // Helper to format price
   function getFormattedPrice(val) {
     if (typeof window.formatPrice === 'function') return window.formatPrice(val);
@@ -87,6 +221,7 @@
           name: found.name,
           nameShort: found.nameShort || found.name || "",
           price: found.price,
+          salePrice: found.salePrice,
           image: found.image ? found.image.split(',')[0].trim() : "",
           image_thumb: found.image_thumb || ""
         };
@@ -123,6 +258,10 @@
     if (!hasFlatCustomisation && sizeToUse.toLowerCase().includes("100ml") && baseProdPrice <= 550 && priceExtraToUse === 0) {
       priceExtraToUse = 254;
     }
+    // A product-level sale price is what the shopper pays; the regular price is kept
+    // on the line only so the cart can show it crossed out.
+    const productSalePrice = validSalePrice(product);
+    const effectiveBasePrice = productSalePrice !== null ? productSalePrice : baseProdPrice;
     const isCustomisedOpt = !!bottleCustomisation && String(bottleCustomisation).trim() !== "";
     const splitStandard = !selectedScents && !isCustomisedOpt && !(Number(priceExtraToUse) > 0) && !((bottleCustomisation || '').toUpperCase().includes('PREMIUM'));
 
@@ -151,7 +290,8 @@
         id: product.id,
         name: product.name,
         nameShort: product.nameShort || product.name || "",
-        price: hasFlatCustomisation ? Number(customisationPrice) : product.price,
+        price: hasFlatCustomisation ? Number(customisationPrice) : effectiveBasePrice,
+        originalPrice: (!hasFlatCustomisation && productSalePrice !== null) ? baseProdPrice : null,
         priceExtra: priceExtraToUse,
         image: customImage || product.image,
         image_thumb: customImageThumb || product.image_thumb || "",
@@ -272,8 +412,9 @@
 
   // Comprehensive Cart Pricing, Free Shipping & Volume Savings Resolver
   window.calculateCartPricing = function(items) {
+    const twoBottleDiscount = Number(window.getTwoBottleDiscount ? window.getTwoBottleDiscount() : TWO_BOTTLE_DEFAULT.discount) || 0;
     if (!items || !Array.isArray(items)) {
-      return { totalBottles: 0, rawSubtotal: 0, bundleDiscount: 0, subtotalAfterBundle: 0, newsletterDiscountAmount: 0, shippingFee: 0, finalTotal: 0 };
+      return { totalBottles: 0, rawSubtotal: 0, bundleDiscount: 0, twoBottleDiscount: twoBottleDiscount, subtotalAfterBundle: 0, newsletterDiscountAmount: 0, shippingFee: 0, finalTotal: 0 };
     }
     const activeItems = items.filter(item => !item.removed);
     const totalBottles = window.getCartTotalBottles ? window.getCartTotalBottles(activeItems) : activeItems.reduce((s, i) => s + (i.quantity || 1), 0);
@@ -284,18 +425,14 @@
     let bundleDiscount = 0;
     
     // 2+ Bottle Savings applies ONLY if there are NO bundles in the cart and user has 2+ single standard bottles!
+    // The saving per extra bottle comes from the duo bundle: 2 * single - duo (see computeTwoBottleRule).
     if (!hasBundleInCart) {
       const singleBottleItems = activeItems.filter(item => !isCartBundleItem(item));
       const singleBottleCount = singleBottleItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
       const singleBottleSubtotal = singleBottleItems.reduce((sum, item) => sum + ((Number(item.price) + (Number(item.priceExtra) || 0)) * item.quantity), 0);
 
       if (singleBottleCount >= 2) {
-        bundleDiscount = (singleBottleCount - 1) * 241;
-      // old tiered logic (now uniform per-extra-bottle discount)
-      // bundleDiscount = 486;
-      // } else if (singleBottleCount > 3 && singleBottleSubtotal >= 1400) {
-      // const duos = Math.floor(singleBottleCount / 2);
-      // bundleDiscount = duos * 241;
+        bundleDiscount = (singleBottleCount - 1) * twoBottleDiscount;
       }
     }
 
@@ -319,6 +456,7 @@
       totalBottles,
       rawSubtotal,
       bundleDiscount,
+      twoBottleDiscount,
       subtotalAfterBundle,
       newsletterDiscountAmount,
       shippingFee,
@@ -449,7 +587,13 @@
         } else {
           const hasDiscount = localStorage.getItem("minara_discount_5") === "active";
           const itemPrice = (Number(item.price) || 0) + (Number(item.priceExtra) || 0);
+          const itemOriginalBase = Number(item.originalPrice);
+          const hasItemSale = isFinite(itemOriginalBase) && itemOriginalBase > 0 && itemOriginalBase > (Number(item.price) || 0);
+          const regularItemPrice = hasItemSale ? itemOriginalBase + (Number(item.priceExtra) || 0) : itemPrice;
+          const perExtra = Number(pricing.twoBottleDiscount) || 0;
           const isBundleItem = isCartBundleItem(item);
+          const strike = (value) => `<span style="text-decoration: line-through; opacity: 0.5; margin-right: 6px;">R${getFormattedPrice(value)}</span>`;
+          const blue = (value) => `<span style="color: #1106e8; font-weight: bold;">R${getFormattedPrice(value)}</span>`;
           let displayPrice = `R${getFormattedPrice(itemPrice)}`;
           if (bundleQualify && !isBundleItem) {
             const units = item.quantity || 1;
@@ -457,17 +601,22 @@
             const discountedUnits = Math.min(Math.max(0, units - fullUnitsInThisItem), discountedUnitsRemaining);
             discountedUnitsRemaining -= discountedUnits;
             unitsSeen += units;
-            const salePrice = Math.max(0, itemPrice - 241);
+            const salePrice = Math.max(0, itemPrice - perExtra);
             const priceBlocks = [];
             if (fullUnitsInThisItem > 0) {
-              priceBlocks.push(`<div style="white-space:nowrap;">${fullUnitsInThisItem > 1 ? fullUnitsInThisItem + ' × ' : ''}R${getFormattedPrice(itemPrice)}</div>`);
+              const fullHtml = hasItemSale
+                ? strike(regularItemPrice) + blue(itemPrice)
+                : `R${getFormattedPrice(itemPrice)}`;
+              priceBlocks.push(`<div style="white-space:nowrap;">${fullUnitsInThisItem > 1 ? fullUnitsInThisItem + ' × ' : ''}${fullHtml}</div>`);
             }
             if (discountedUnits > 0) {
-              priceBlocks.push(`<div style="white-space:nowrap;">${discountedUnits > 1 ? discountedUnits + ' × ' : ''}<span style="text-decoration: line-through; opacity: 0.5; margin-right: 6px;">R${getFormattedPrice(itemPrice)}</span><span style="color: #1106e8; font-weight: bold;">R${getFormattedPrice(salePrice)}</span></div>`);
+              priceBlocks.push(`<div style="white-space:nowrap;">${discountedUnits > 1 ? discountedUnits + ' × ' : ''}${strike(hasItemSale ? regularItemPrice : itemPrice)}${blue(salePrice)}</div>`);
             }
             if (priceBlocks.length > 0) displayPrice = priceBlocks.join('');
-          } else if (hasDiscount) {
-            displayPrice = `<span style="text-decoration: line-through; opacity: 0.5; margin-right: 8px;">R${getFormattedPrice(itemPrice)}</span><span style="color: #1106e8; font-weight: bold;">R${getFormattedPrice(Math.round(itemPrice * 0.95))}</span>`;
+          } else if (hasDiscount || hasItemSale) {
+            const shownPrice = hasDiscount ? Math.round(itemPrice * 0.95) : itemPrice;
+            const struckPrice = hasItemSale ? regularItemPrice : itemPrice;
+            displayPrice = strike(struckPrice) + blue(shownPrice);
           }
           
           
@@ -571,11 +720,10 @@
         const repPrice = singles.length ? ((Number(singles[0].price) || 0) + (Number(singles[0].priceExtra) || 0)) : 495;
         const projCount = pricing.totalBottles + 1;
         const projSub = subtotal + repPrice;
+        const perExtra = Number(pricing.twoBottleDiscount) || 0;
         let saving = 0;
-        if (projCount >= 2) saving = (projCount - 1) * 241;
+        if (projCount >= 2) saving = (projCount - 1) * perExtra;
         const bottlePrice = Math.max(0, repPrice - saving);
-        // else if (projCount === 3 && projSub >= 1300) saving = 486;
-        // else if (projCount > 3 && projSub >= 1400) saving = Math.floor(projCount / 2) * 241;
         if (saving > 0 && projSub >= 650 && window.minaraUpsellEnabled === true) {
           nudge = `
           <a href="catalog.html?topup=1" style="margin-top:12px; display:flex; align-items:center; justify-content:center; gap:7px; padding-top:14px; padding-bottom:4px; border-top:1px solid #ececec; font-family:'Gotham Narrow Bold', sans-serif; font-size:10px; letter-spacing:0.9px; text-transform:uppercase; color:#000; text-decoration:none;">

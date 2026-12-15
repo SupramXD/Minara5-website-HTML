@@ -743,16 +743,33 @@
       const comparisonNote = document.getElementById('comparisonNote');
 
       if (priceEl && p.price !== undefined) {
+        const regularPrice = Number(p.price) || 0;
+        const salePriceVal = (p.salePrice !== undefined && p.salePrice !== null && Number(p.salePrice) > 0 && Number(p.salePrice) < regularPrice) ? Number(p.salePrice) : null;
+        const effectivePrice = salePriceVal !== null ? salePriceVal : regularPrice;
         const hasDiscount = localStorage.getItem("minara_discount_5") === "active";
-        if (hasDiscount) {
-          priceEl.textContent = `R${formatPrice(Math.round(p.price * 0.95))}`;
-          if (discountBadge) {
-            discountBadge.textContent = "SAVE 5%";
-            discountBadge.style.display = 'inline-flex';
-          }
+        const shownPrice = hasDiscount ? Math.round(effectivePrice * 0.95) : effectivePrice;
+
+        // A sale price keeps the regular price on the line, struck through, and
+        // shows the price the customer pays in the site's saving blue.
+        if (salePriceVal !== null) {
+          priceEl.innerHTML = `<span class="price-was" style="text-decoration:line-through; color:#9ca3af; font-weight:400; font-size:0.55em; margin-right:10px; letter-spacing:0;">R${formatPrice(regularPrice)}</span><span class="price-now" style="color:#1106e8;">R${formatPrice(shownPrice)}</span>`;
         } else {
-          priceEl.textContent = `R${formatPrice(p.price)}`;
-          if (discountBadge) discountBadge.style.display = 'none';
+          priceEl.textContent = `R${formatPrice(shownPrice)}`;
+        }
+
+        if (discountBadge) {
+          if (hasDiscount) {
+            discountBadge.textContent = "SAVE 5%";
+            discountBadge.style.background = "#ff3b30";
+            discountBadge.style.display = 'inline-flex';
+          } else if (salePriceVal !== null) {
+            discountBadge.textContent = "SALE";
+            discountBadge.style.background = "#1106e8";
+            discountBadge.style.color = "#ffffff";
+            discountBadge.style.display = 'inline-flex';
+          } else {
+            discountBadge.style.display = 'none';
+          }
         }
 
         if (retailPriceRow && p.retailPrice) {
@@ -764,7 +781,7 @@
 
           if (comparisonNote) {
             const rNum = window.getRetailNumber ? window.getRetailNumber(p.retailPrice) : (Number(p.retailPrice) || 0);
-            const savingsPercent = rNum > 0 ? Math.round((1 - p.price / rNum) * 100) : 0;
+            const savingsPercent = rNum > 0 ? Math.round((1 - effectivePrice / rNum) * 100) : 0;
             if (savingsPercent > 0) {
               comparisonNote.textContent = `Save ${savingsPercent}% off retail`;
               comparisonNote.style.display = 'inline';
@@ -1185,6 +1202,7 @@
                   name: d.name,
                   nameShort: d.nameShort || "",
                   price: Number(d.price),
+                  salePrice: (d.salePrice !== undefined && d.salePrice !== null && Number(d.salePrice) > 0) ? Number(d.salePrice) : null,
                   retailPrice: (d.retailPrice !== undefined && d.retailPrice !== null && String(d.retailPrice).trim() !== "") ? d.retailPrice : null,
                   stock: Number(d.stock),
                   image: d.image,
@@ -1223,6 +1241,7 @@
             nameShort: dataInJson.nameShort || "",
             name: dataInJson.name,
             price: Number(dataInJson.price),
+            salePrice: (dataInJson.salePrice !== undefined && dataInJson.salePrice !== null && String(dataInJson.salePrice).trim() !== "" && Number(dataInJson.salePrice) > 0) ? Number(dataInJson.salePrice) : null,
             retailPrice: (dataInJson.retailPrice !== undefined && dataInJson.retailPrice !== null && String(dataInJson.retailPrice).trim() !== "") ? dataInJson.retailPrice : null,
             stock: Number(dataInJson.stock),
             image: dataInJson.image,
@@ -1265,7 +1284,7 @@
           const liveProduct = data;
           const custsChanged = JSON.stringify(product ? product.customisations : null) !== JSON.stringify(liveProduct.customisations);
           const scentChanged = JSON.stringify(product ? product.scentProfile : null) !== JSON.stringify(liveProduct.scentProfile);
-          if (!product || liveProduct.isBundle || product.nameShort !== liveProduct.nameShort || product.name !== liveProduct.name || product.price !== liveProduct.price || product.retailPrice !== liveProduct.retailPrice || product.stock !== liveProduct.stock || product.image !== liveProduct.image || product.image_thumb !== liveProduct.image_thumb || product.description !== liveProduct.description || product.status !== liveProduct.status || product.flair !== liveProduct.flair || product.invisibleFlair !== liveProduct.invisibleFlair || product.standardBottleImg !== liveProduct.standardBottleImg || product.masculinePremiumBottleImg !== liveProduct.masculinePremiumBottleImg || product.femininePremiumBottleImg !== liveProduct.femininePremiumBottleImg || JSON.stringify(product.sizes) !== JSON.stringify(liveProduct.sizes) || product.isBundle !== liveProduct.isBundle || product.bundleSize !== liveProduct.bundleSize || custsChanged || scentChanged) {
+          if (!product || liveProduct.isBundle || product.nameShort !== liveProduct.nameShort || product.name !== liveProduct.name || product.price !== liveProduct.price || product.salePrice !== liveProduct.salePrice || product.retailPrice !== liveProduct.retailPrice || product.stock !== liveProduct.stock || product.image !== liveProduct.image || product.image_thumb !== liveProduct.image_thumb || product.description !== liveProduct.description || product.status !== liveProduct.status || product.flair !== liveProduct.flair || product.invisibleFlair !== liveProduct.invisibleFlair || product.standardBottleImg !== liveProduct.standardBottleImg || product.masculinePremiumBottleImg !== liveProduct.masculinePremiumBottleImg || product.femininePremiumBottleImg !== liveProduct.femininePremiumBottleImg || JSON.stringify(product.sizes) !== JSON.stringify(liveProduct.sizes) || product.isBundle !== liveProduct.isBundle || product.bundleSize !== liveProduct.bundleSize || custsChanged || scentChanged) {
             product = liveProduct;
             swapContent(product);
           }

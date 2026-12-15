@@ -85,6 +85,7 @@
               nameShort: p.nameShort || "",
               name: p.name,
               price: p.price,
+              salePrice: (p.salePrice !== undefined && p.salePrice !== null && Number(p.salePrice) > 0) ? Number(p.salePrice) : null,
               retailPrice: p.retailPrice || null,
               stock: p.stock,
               image: p.image,
@@ -109,6 +110,7 @@
                 nameShort: p.nameShort || "",
                 name: p.name,
                 price: p.price,
+                salePrice: (p.salePrice !== undefined && p.salePrice !== null && Number(p.salePrice) > 0) ? Number(p.salePrice) : null,
                 retailPrice: p.retailPrice || null,
                 stock: p.stock,
                 image: p.image,
@@ -413,11 +415,24 @@
         const retailHtml = (retailVal && !isInspired) ? `<div class="hp-retail-price" style="display:block; margin-left:0; margin-top:1px;">${p.isBundle ? 'Value ' : ''}${retailLabelText}</div>` : '';
         const flairHtml = (p.flairText && p.flairColor) ? `<span class="hp-flair" style="background:color-mix(in srgb, ${p.flairColor} 18%, transparent); color:${p.flairColor}; font-family:'Gotham Narrow Bold', sans-serif; font-size:8px; font-weight:bold; text-transform:uppercase; letter-spacing:0.8px; padding:3px 9px; border-radius:999px; display:inline-flex; align-items:center; line-height:1; flex-shrink:0;">${window.escapeHTML(p.flairText)}</span>` : '';
         let priceHtml = '';
+        const regularPrice = Number(p.price) || 0;
+        const effectivePrice = typeof window.minaraEffectivePrice === 'function'
+          ? window.minaraEffectivePrice(p)
+          : ((Number(p.salePrice) > 0 && Number(p.salePrice) < regularPrice) ? Number(p.salePrice) : regularPrice);
+        const hasSale = effectivePrice > 0 && effectivePrice < regularPrice;
+        const perExtraBottle = typeof window.getTwoBottleDiscount === 'function' ? window.getTwoBottleDiscount() : 141;
+        const topupPrice = Math.max(0, effectivePrice - perExtraBottle);
+        const saleNowHtml = `<span class="sale-price sale-now">R${formatPrice(effectivePrice)}</span>`;
+        const regularHtml = `<span class="sale-price">R${formatPrice(regularPrice)}</span>`;
         if (!p.isBundle) {
-          const salePrice = Math.max(0, p.price - 241);
-          priceHtml = `<span class="sale-price js-price-empty">R${formatPrice(p.price)}</span><span class="sale-price js-bundle-price">R${formatPrice(salePrice)}</span><span class="original-price js-bundle-was">R${formatPrice(p.price)}</span>`;
+          const normalHtml = hasSale
+            ? `<span class="original-price">R${formatPrice(regularPrice)}</span>${saleNowHtml}`
+            : regularHtml;
+          priceHtml = `<span class="js-price-empty" style="display:inline-flex;align-items:center;gap:8px;">${normalHtml}</span><span class="sale-price js-bundle-price">R${formatPrice(topupPrice)}</span><span class="original-price js-bundle-was">R${formatPrice(regularPrice)}</span>`;
         } else {
-          priceHtml = `<span class="sale-price">R${formatPrice(p.price)}</span>`;
+          priceHtml = hasSale
+            ? `<span class="original-price">R${formatPrice(regularPrice)}</span>${saleNowHtml}`
+            : regularHtml;
         }
 
         let btnHtml = '';
@@ -629,6 +644,7 @@
             nameShort: data.nameShort || "",
             name: window.escapeHTML(data.name),
             price: Number(data.price),
+            salePrice: (data.salePrice !== undefined && data.salePrice !== null && String(data.salePrice).trim() !== "" && Number(data.salePrice) > 0) ? Number(data.salePrice) : null,
             retailPrice: (data.retailPrice !== undefined && data.retailPrice !== null && String(data.retailPrice).trim() !== "") ? data.retailPrice : null,
             stock: Number(data.stock),
             image: data.image,
@@ -653,6 +669,7 @@
               current.nameShort !== p.nameShort ||
               current.name !== p.name ||
               current.price !== p.price ||
+              current.salePrice !== p.salePrice ||
               current.retailPrice !== p.retailPrice ||
               current.stock !== p.stock ||
               current.image !== p.image ||

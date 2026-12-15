@@ -155,9 +155,12 @@
     };
 
     const updateProductPriceDisplay = (opt) => {
-      const basePrice = Number(p.price) || 0;
+      const regularBase = Number(p.price) || 0;
+      const salePriceVal = (p.salePrice !== undefined && p.salePrice !== null && Number(p.salePrice) > 0 && Number(p.salePrice) < regularBase) ? Number(p.salePrice) : null;
+      const basePrice = salePriceVal !== null ? salePriceVal : regularBase;
       const hasFlat = opt && opt.price !== undefined && opt.price !== null && opt.price !== "";
       let totalPrice;
+      let originalPrice = null;
       if (hasFlat) {
         // Official absolute price set by admin for this customisation block.
         window.selectedBottleCustomisationPrice = Number(opt.price);
@@ -169,6 +172,7 @@
         const extra = (opt && opt.priceExtra !== undefined && opt.priceExtra !== null) ? Number(opt.priceExtra) : 0;
         window.selectedBottlePriceExtra = extra;
         totalPrice = basePrice + extra;
+        if (salePriceVal !== null) originalPrice = regularBase + extra;
       }
 
       let finalPrice = totalPrice;
@@ -191,8 +195,11 @@
       if (priceEl) {
         // The upsell/"2nd bottle" price is NEVER shown here — it belongs to the upsell
         // catalog only (?topup=1 with a bottle already in the bag).
-        if (window.activeDiscount) {
-          priceEl.innerHTML = `<span style="text-decoration:line-through; opacity:0.5; font-size:0.85em; margin-right:6px;">R ${totalPrice.toLocaleString()}</span> R ${Math.round(finalPrice).toLocaleString()}`;
+        // A product sale price keeps the regular price struck through and puts the
+        // price paid in the site's saving blue.
+        const strikePrice = originalPrice !== null ? originalPrice : (window.activeDiscount ? totalPrice : null);
+        if (strikePrice !== null && strikePrice > finalPrice) {
+          priceEl.innerHTML = `<span style="text-decoration:line-through; color:#9ca3af; font-weight:400; font-size:0.58em; margin-right:10px; letter-spacing:0;">R ${strikePrice.toLocaleString()}</span><span style="color:#1106e8;">R ${Math.round(finalPrice).toLocaleString()}</span>`;
         } else {
           priceEl.textContent = `R ${finalPrice.toLocaleString()}`;
         }

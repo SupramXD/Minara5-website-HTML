@@ -535,17 +535,28 @@
         // Price block
         const priceBlockEl = item.querySelector('.product-price-block');
         const hasDiscount = localStorage.getItem("minara_discount_5") === "active";
+        const regularPrice = Number(p.price) || 0;
+        const effectivePrice = typeof window.minaraEffectivePrice === 'function'
+          ? window.minaraEffectivePrice(p)
+          : ((Number(p.salePrice) > 0 && Number(p.salePrice) < regularPrice) ? Number(p.salePrice) : regularPrice);
+        const hasSale = effectivePrice > 0 && effectivePrice < regularPrice;
+        const perExtraBottle = typeof window.getTwoBottleDiscount === 'function' ? window.getTwoBottleDiscount() : 141;
+        const topupPrice = Math.max(0, effectivePrice - perExtraBottle);
+        const saleNowHtml = `<span class="sale-price sale-now">R${formatPrice(effectivePrice)}</span>`;
+        const regularHtml = `<span class="sale-price">R${formatPrice(regularPrice)}</span>`;
         if (!p.isBundle) {
-          const salePrice = Math.max(0, p.price - 241);
+          const normalHtml = hasSale
+            ? `<span class="original-price">R${formatPrice(regularPrice)}</span>${saleNowHtml}`
+            : regularHtml;
           priceBlockEl.innerHTML = `
-            <span class="sale-price js-price-empty">R${formatPrice(p.price)}</span>
-            <span class="sale-price js-bundle-price">R${formatPrice(salePrice)}</span>
-            <span class="original-price js-bundle-was">R${formatPrice(p.price)}</span>
+            <span class="js-price-empty" style="display:inline-flex;align-items:center;gap:8px;">${normalHtml}</span>
+            <span class="sale-price js-bundle-price">R${formatPrice(topupPrice)}</span>
+            <span class="original-price js-bundle-was">R${formatPrice(regularPrice)}</span>
           `;
         } else {
-          priceBlockEl.innerHTML = `
-            <span class="sale-price">R${formatPrice(p.price)}</span>
-          `;
+          priceBlockEl.innerHTML = hasSale
+            ? `<span class="original-price">R${formatPrice(regularPrice)}</span>${saleNowHtml}`
+            : regularHtml;
         }
 
         // Add to bag button
@@ -698,6 +709,7 @@
             nameShort: data.nameShort || "",
             name: window.escapeHTML(data.name),
             price: Number(data.price),
+            salePrice: (data.salePrice !== undefined && data.salePrice !== null && String(data.salePrice).trim() !== "" && Number(data.salePrice) > 0) ? Number(data.salePrice) : null,
             retailPrice: (data.retailPrice !== undefined && data.retailPrice !== null && String(data.retailPrice).trim() !== "") ? data.retailPrice : null,
             stock: Number(data.stock),
             image: data.image,
@@ -722,6 +734,7 @@
               current.nameShort !== p.nameShort ||
               current.name !== p.name ||
               current.price !== p.price ||
+              current.salePrice !== p.salePrice ||
               current.retailPrice !== p.retailPrice ||
               current.stock !== p.stock ||
               current.image !== p.image ||

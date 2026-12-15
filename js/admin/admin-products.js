@@ -143,7 +143,12 @@ async function loadCatalog() {
               tr.appendChild(nameTd);
               
               const priceTd = document.createElement('td');
-              priceTd.textContent = `R${formatPrice(p.price)}`;
+              const pSale = Number(p.salePrice);
+              if (isFinite(pSale) && pSale > 0 && pSale < Number(p.price)) {
+                priceTd.innerHTML = `<span style="text-decoration: line-through; color: var(--text-muted); font-weight: normal; margin-right: 6px;">R${formatPrice(p.price)}</span><span style="color: #1106e8; font-weight: bold;">R${formatPrice(pSale)}</span>`;
+              } else {
+                priceTd.textContent = `R${formatPrice(p.price)}`;
+              }
               tr.appendChild(priceTd);
               
               const retailTd = document.createElement('td');
@@ -367,6 +372,7 @@ async function loadCatalog() {
                           nameShort: data.nameShort || "",
                           name: data.name,
                           price: Number(data.price),
+                          salePrice: (data.salePrice !== undefined && data.salePrice !== null && Number(data.salePrice) > 0) ? Number(data.salePrice) : null,
                           retailPrice: (data.retailPrice !== undefined && data.retailPrice !== null && String(data.retailPrice).trim() !== "") ? data.retailPrice : null,
                           stock: Number(data.stock),
                           status: data.status,
@@ -412,7 +418,7 @@ async function loadCatalog() {
                       const existingIdx = products.findIndex(item => item.id === p.id);
                       if (existingIdx > -1) {
                           const current = products[existingIdx];
-                          if (current.nameShort !== p.nameShort || current.name !== p.name || current.price !== p.price || current.retailPrice !== p.retailPrice || current.stock !== p.stock || current.status !== p.status || current.image !== p.image || current.image_thumb !== p.image_thumb || current.image_zoom !== p.image_zoom || current.description !== p.description || current.flair !== p.flair || current.invisibleFlair !== p.invisibleFlair || current.standardBottleImg !== p.standardBottleImg || current.masculinePremiumBottleImg !== p.masculinePremiumBottleImg || current.femininePremiumBottleImg !== p.femininePremiumBottleImg || JSON.stringify(current.customisations) !== JSON.stringify(p.customisations) || JSON.stringify(current.sizes) !== JSON.stringify(p.sizes) || current.isBundle !== p.isBundle || current.bundleSize !== p.bundleSize || current.sortOrder !== p.sortOrder || JSON.stringify(current.scentProfile) !== JSON.stringify(p.scentProfile) || JSON.stringify(current.costing) !== JSON.stringify(p.costing)) {
+                          if (current.nameShort !== p.nameShort || current.name !== p.name || current.price !== p.price || current.salePrice !== p.salePrice || current.retailPrice !== p.retailPrice || current.stock !== p.stock || current.status !== p.status || current.image !== p.image || current.image_thumb !== p.image_thumb || current.image_zoom !== p.image_zoom || current.description !== p.description || current.flair !== p.flair || current.invisibleFlair !== p.invisibleFlair || current.standardBottleImg !== p.standardBottleImg || current.masculinePremiumBottleImg !== p.masculinePremiumBottleImg || current.femininePremiumBottleImg !== p.femininePremiumBottleImg || JSON.stringify(current.customisations) !== JSON.stringify(p.customisations) || JSON.stringify(current.sizes) !== JSON.stringify(p.sizes) || current.isBundle !== p.isBundle || current.bundleSize !== p.bundleSize || current.sortOrder !== p.sortOrder || JSON.stringify(current.scentProfile) !== JSON.stringify(p.scentProfile) || JSON.stringify(current.costing) !== JSON.stringify(p.costing)) {
                               products[existingIdx] = p;
                               updated = true;
                           }
@@ -430,7 +436,7 @@ async function loadCatalog() {
                           const idx = localProds.findIndex(lp => lp.id === fp.id);
                           if (idx > -1) {
                               const cur = localProds[idx];
-                              if (cur.nameShort !== fp.nameShort || cur.name !== fp.name || cur.price !== fp.price || cur.retailPrice !== fp.retailPrice || cur.stock !== fp.stock || cur.status !== fp.status || cur.image !== fp.image || cur.image_thumb !== fp.image_thumb || cur.image_zoom !== fp.image_zoom || cur.description !== fp.description || cur.flair !== fp.flair || cur.invisibleFlair !== fp.invisibleFlair || cur.standardBottleImg !== fp.standardBottleImg || cur.masculinePremiumBottleImg !== fp.masculinePremiumBottleImg || cur.femininePremiumBottleImg !== fp.femininePremiumBottleImg || JSON.stringify(cur.customisations) !== JSON.stringify(fp.customisations) || JSON.stringify(cur.sizes) !== JSON.stringify(fp.sizes) || cur.isBundle !== fp.isBundle || cur.bundleSize !== fp.bundleSize || cur.sortOrder !== fp.sortOrder || JSON.stringify(cur.scentProfile) !== JSON.stringify(fp.scentProfile) || JSON.stringify(cur.costing) !== JSON.stringify(fp.costing)) {
+                              if (cur.nameShort !== fp.nameShort || cur.name !== fp.name || cur.price !== fp.price || cur.salePrice !== fp.salePrice || cur.retailPrice !== fp.retailPrice || cur.stock !== fp.stock || cur.status !== fp.status || cur.image !== fp.image || cur.image_thumb !== fp.image_thumb || cur.image_zoom !== fp.image_zoom || cur.description !== fp.description || cur.flair !== fp.flair || cur.invisibleFlair !== fp.invisibleFlair || cur.standardBottleImg !== fp.standardBottleImg || cur.masculinePremiumBottleImg !== fp.masculinePremiumBottleImg || cur.femininePremiumBottleImg !== fp.femininePremiumBottleImg || JSON.stringify(cur.customisations) !== JSON.stringify(fp.customisations) || JSON.stringify(cur.sizes) !== JSON.stringify(fp.sizes) || cur.isBundle !== fp.isBundle || cur.bundleSize !== fp.bundleSize || cur.sortOrder !== fp.sortOrder || JSON.stringify(cur.scentProfile) !== JSON.stringify(fp.scentProfile) || JSON.stringify(cur.costing) !== JSON.stringify(fp.costing)) {
                                   localProds[idx] = { ...fp, syncStatus: "synced" };
                                   localUpdated = true;
                               }
@@ -1227,6 +1233,8 @@ window.PERFUME_NOTE_LIBRARY = [
       document.getElementById("editProdNameShort").value = product.nameShort || "";
       document.getElementById("editProdName").value = product.name;
       document.getElementById("editProdPrice").value = product.price;
+      document.getElementById("editProdSalePrice").value =
+        (product.salePrice !== undefined && product.salePrice !== null && Number(product.salePrice) > 0) ? product.salePrice : "";
       document.getElementById("editProdRetailPrice").value = product.retailPrice || "";
       document.getElementById("editProdStock").value = product.stock;
       const editSortOrderInput = document.getElementById("editProdSortOrder");
@@ -1374,6 +1382,12 @@ window.PERFUME_NOTE_LIBRARY = [
       const nameShort = document.getElementById("editProdNameShort").value.trim();
       const name = document.getElementById("editProdName").value.trim();
       const price = parseFloat(document.getElementById("editProdPrice").value);
+      const salePriceRaw = document.getElementById("editProdSalePrice") ? document.getElementById("editProdSalePrice").value.trim() : "";
+      const salePrice = salePriceRaw !== "" ? parseFloat(salePriceRaw) : null;
+      if (salePrice !== null && (isNaN(salePrice) || salePrice <= 0 || salePrice >= price)) {
+        alert("Sale Price must be a number lower than Price (or leave it empty for no sale).");
+        return;
+      }
       const retailPriceVal = document.getElementById("editProdRetailPrice").value.trim();
       const retailPrice = retailPriceVal !== "" ? retailPriceVal : null;
       const stock = parseInt(document.getElementById("editProdStock").value);
@@ -1502,6 +1516,7 @@ window.PERFUME_NOTE_LIBRARY = [
           nameShort: nameShort,
           name: name,
           price: price,
+          salePrice: salePrice,
           retailPrice: retailPrice,
           stock: stock,
           image: combinedImageStr,
@@ -1566,6 +1581,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       nameShort: nameShort,
                       name: name,
                       price: price,
+                      salePrice: salePrice,
                       retailPrice: retailPrice,
                       stock: stock,
                       image: mainImageBase64,
@@ -1623,6 +1639,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       nameShort: nameShort,
                       name: name,
                       price: price,
+                      salePrice: salePrice,
                       retailPrice: retailPrice,
                       stock: stock,
                       image: mainImageBase64,
@@ -1701,6 +1718,12 @@ window.PERFUME_NOTE_LIBRARY = [
       const nameShort = document.getElementById("prodNameShort") ? document.getElementById("prodNameShort").value.trim() : "";
       const name = document.getElementById("prodName") ? document.getElementById("prodName").value.trim() : "";
       const price = parseFloat(document.getElementById("prodPrice") ? document.getElementById("prodPrice").value : "0");
+      const salePriceRaw = document.getElementById("prodSalePrice") ? document.getElementById("prodSalePrice").value.trim() : "";
+      const salePrice = salePriceRaw !== "" ? parseFloat(salePriceRaw) : null;
+      if (salePrice !== null && (isNaN(salePrice) || salePrice <= 0 || salePrice >= price)) {
+        alert("Sale Price must be a number lower than Price (or leave it empty for no sale).");
+        return;
+      }
       const retailPriceVal = document.getElementById("prodRetailPrice") ? document.getElementById("prodRetailPrice").value.trim() : "";
       const retailPrice = retailPriceVal !== "" ? retailPriceVal : null;
       const stock = parseInt(document.getElementById("prodStock") ? document.getElementById("prodStock").value : "0");
@@ -1787,6 +1810,7 @@ window.PERFUME_NOTE_LIBRARY = [
           nameShort: nameShort,
           name: name,
           price: price,
+          salePrice: salePrice,
           retailPrice: retailPrice,
           stock: stock,
           image: mainImageBase64,
@@ -1837,6 +1861,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       nameShort: nameShort,
                       name: name,
                       price: price,
+                      salePrice: salePrice,
                       retailPrice: retailPrice,
                       stock: stock,
                       image: mainImageBase64,
@@ -1889,6 +1914,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       nameShort: nameShort,
                       name: name,
                       price: price,
+                      salePrice: salePrice,
                       retailPrice: retailPrice,
                       stock: stock,
                       image: mainImageBase64,

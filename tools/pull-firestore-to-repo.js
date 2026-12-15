@@ -187,6 +187,10 @@ function toProduct({id, data}, previousProduct) {
     nameShort: data.nameShort || '',
     name: data.name,
     price: Number(data.price),
+    salePrice: (data.salePrice !== null && data.salePrice !== undefined &&
+      String(data.salePrice).trim() !== '' && isFinite(Number(data.salePrice)) &&
+      Number(data.salePrice) > 0 && Number(data.salePrice) < Number(data.price)) ?
+      Number(data.salePrice) : null,
     retailPrice: (data.retailPrice !== null && data.retailPrice !== undefined) ? data.retailPrice : null,
     stock: Number(data.stock),
     image,

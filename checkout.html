@@ -27,7 +27,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js">
-  <link rel="modulepreload" href="header.js?v=20261214">
+  <link rel="modulepreload" href="header.js?v=20261215">
   <!-- Redirect speed. The hosted payment session is created by a Cloud Function and
        the customer then lands on the gateway's own host (Ozow pay.ozow.com, Yoco
        c.yoco.com), so both connections are opened while they are still filling the
@@ -1000,6 +1000,99 @@
     .empty-btn:hover {
       background: transparent;
       color: #000;
+    }
+
+    /* Promo code: always visible at the bottom of the summary, quietly framed so it
+       reads as part of the receipt rather than a banner. */
+    .promo-box {
+      margin-top: 16px;
+      padding: 16px;
+      border: 1px solid #111111;
+      background: #ffffff;
+    }
+
+    .promo-box-label {
+      font-family: 'Gotham Narrow Bold', sans-serif;
+      font-size: 9.5px;
+      font-weight: bold;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #111111;
+      margin-bottom: 9px;
+    }
+
+    .promo-box-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .promo-box-input {
+      flex: 1;
+      min-width: 0;
+      margin: 0 !important;
+      padding: 11px 12px !important;
+      font-size: 11px !important;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border: 1px solid #d7dbe0 !important;
+      border-radius: 0;
+      background: #fbfbfc;
+      color: #111111;
+    }
+
+    .promo-box-input:focus {
+      outline: none;
+      border-color: #000000 !important;
+      background: #ffffff;
+    }
+
+    .promo-box-apply {
+      border: 1px solid #000000;
+      background: #000000;
+      color: #ffffff;
+      padding: 11px 16px;
+      font-family: 'Gotham Narrow Bold', sans-serif;
+      font-size: 9px;
+      font-weight: bold;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .promo-box-apply:hover {
+      background: #ccff00;
+      color: #000000;
+    }
+
+    .promo-box-apply:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .promo-box-message {
+      font-size: 10.5px;
+      line-height: 1.5;
+      margin-top: 7px;
+      color: #6b7280;
+    }
+
+    .promo-box-message:empty {
+      display: none;
+    }
+
+    .promo-box-remove {
+      margin-top: 7px;
+      border: 0;
+      background: none;
+      padding: 0;
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 9.5px;
+      letter-spacing: 0.5px;
+      color: #1106e8;
+      text-decoration: underline;
+      cursor: pointer;
     }
 
     /* Trust block. One card per promise, one sentence each - the copy used to
@@ -2483,12 +2576,17 @@
 
       const totalBottles = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
       const rawSubtotal = items.reduce((sum, item) => sum + priceOf(item), 0);
+      // Same rule as js/core/cart.js: the 2+ bottle saving comes from the duo bundle
+      // price (2 * single - duo). Used only if the central cart module has not loaded.
+      const twoBottleDiscount = typeof window.getTwoBottleDiscount === "function"
+        ? window.getTwoBottleDiscount()
+        : 141;
 
       // 2+ Bottle Savings applies only when there is no bundle in the cart.
       const hasBundleInCart = items.some(item => isBundleItem(item));
       const singleBottleCount = (hasBundleInCart ? [] : items.filter(item => !isBundleItem(item)))
         .reduce((sum, item) => sum + (item.quantity || 1), 0);
-      const bundleDiscount = singleBottleCount >= 2 ? (singleBottleCount - 1) * 241 : 0;
+      const bundleDiscount = singleBottleCount >= 2 ? (singleBottleCount - 1) * twoBottleDiscount : 0;
 
       const subtotalAfterBundle = Math.max(0, rawSubtotal - bundleDiscount);
       const newsletterDiscountAmount = localStorage.getItem("minara_discount_5") === "active"
@@ -2643,6 +2741,12 @@
         }
 
         const unitPrice = (Number(item.price) || 0) + (Number(item.priceExtra) || 0);
+        const originalBase = Number(item.originalPrice);
+        const hasItemSale = isFinite(originalBase) && originalBase > 0 && originalBase > (Number(item.price) || 0);
+        const regularUnitPrice = hasItemSale ? originalBase + (Number(item.priceExtra) || 0) : unitPrice;
+        const itemPriceHtml = hasItemSale
+          ? `<span style="text-decoration: line-through; color: #9ca3af; font-weight: 400; margin-right: 6px;">R${regularUnitPrice * item.quantity}</span><span style="color: #1106e8;">R${unitPrice * item.quantity}</span>`
+          : `R${unitPrice * item.quantity}`;
 
         itemsHtml += `
         <div class="summary-item-row">
@@ -2654,7 +2758,7 @@
               ${selectionsHtml}
               <div class="summary-item-meta">Qty: ${item.quantity}</div>
             </div>
-            <div class="summary-item-price">R${unitPrice * item.quantity}</div>
+            <div class="summary-item-price">${itemPriceHtml}</div>
           </div>
         </div>
       `;
@@ -2923,21 +3027,6 @@
             ${buildPricingRowsHtml(pricing)}
           </div>
 
-          <!-- PROMO CODE. Hidden until the customer taps the "Secure payment" card five
-               times (see wirePromoReveal) - there is no link, no query-string code and no
-               default visibility, so the field never invites guessing. Every code is
-               validated by a Cloud Function; this page only displays what the server
-               calculated, and the amount charged is recalculated server-side again. -->
-          <div id="promoCodeBox" style="display: none; margin-top: 14px; padding: 14px; border: 1px dashed #d7dbe0; background: #fbfbfc;">
-            <div style="font-family:'Gotham Narrow Bold', sans-serif; font-size: 9px; font-weight: bold; letter-spacing: 1.2px; text-transform: uppercase; color: #6b7280; margin-bottom: 8px;">Promo code</div>
-            <div style="display: flex; gap: 8px;">
-              <input id="promoCodeInput" type="text" class="form-input" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Enter code" style="flex: 1; min-width: 0; padding: 10px 12px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase;">
-              <button type="button" id="promoApplyBtn" onclick="window.applyPromoCode()" style="border: 1px solid #000; background: #000; color: #fff; padding: 10px 14px; font-family:'Gotham Narrow Bold', sans-serif; font-size: 9px; font-weight: bold; letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer;">Apply</button>
-            </div>
-            <div id="promoMessage" role="status" style="font-size: 10.5px; line-height: 1.5; margin-top: 7px; color: #6b7280;"></div>
-            <button type="button" id="promoRemoveBtn" onclick="window.removePromoCode()" style="display: none; margin-top: 7px; border: 0; background: none; padding: 0; font-family: Helvetica, Arial, sans-serif; font-size: 9.5px; letter-spacing: 0.5px; color: #1106e8; text-decoration: underline; cursor: pointer;">Remove code</button>
-          </div>
-
           <!-- Trust blocks: one card per promise, ONE short sentence each and NO marks at
                all - the accepted-marks strip moved out on 2026-10-15, because the marks
                already ride on the payment rows and repeating all eight of them here was
@@ -2970,6 +3059,19 @@
             </div>
             ` : ''}
           </div>
+
+          <!-- PROMO CODE. Always visible at the bottom of the order summary. Every code is
+               validated by a Cloud Function; this page only displays what the server
+               calculated, and the amount charged is recalculated server-side again. -->
+          <div id="promoCodeBox" class="promo-box">
+            <div class="promo-box-label">Have a promo code?</div>
+            <div class="promo-box-row">
+              <input id="promoCodeInput" type="text" class="form-input promo-box-input" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Enter promo code" onkeydown="if(event.key==='Enter'){event.preventDefault();window.applyPromoCode();}">
+              <button type="button" id="promoApplyBtn" class="promo-box-apply" onclick="window.applyPromoCode()">Apply</button>
+            </div>
+            <div id="promoMessage" role="status" class="promo-box-message"></div>
+            <button type="button" id="promoRemoveBtn" class="promo-box-remove" onclick="window.removePromoCode()" style="display: none;">Remove code</button>
+          </div>
         </div>
 
       </div>
@@ -2989,9 +3091,8 @@
         window.attachCheckoutDraftAutosave();
         window.attachCheckoutEmailCapture();
         window.updatePaymentMethodUI(window.getSelectedPaymentMethod());
-        // Five taps on the "Secure payment" card reveal the promo field (see
-        // wirePromoReveal); the box itself stays closed unless a restored draft had it open.
-        window.wirePromoReveal();
+        // The promo code box is always visible at the bottom of the summary; just
+        // repaint its applied/empty state.
         renderPromoBoxState();
 
         // Hook the warm-up triggers onto the form the moment it exists, and start the
@@ -3766,10 +3867,10 @@ ZW|Zimbabwe|263
       return { activeItems, payload, finalTotal, firstName, lastName, email, phone, compiledAddress };
     }
 
-    // --- Promo code: reveal, apply, remove -------------------------------------
-    // Tapping the "Secure payment" card five times reveals the field. Deliberately a
-    // gesture, not a link: nothing on the page advertises it and a code is never read
-    // from the URL, so a link cannot hand somebody a working code.
+    // --- Promo code: apply, remove ---------------------------------------------
+    // The field is always visible at the bottom of the order summary. A code is never
+    // read from the URL, and nothing here decides the discount: the server validates it
+    // and re-prices the whole order again at payment time.
     function setPromoMessage(text, isError) {
       const el = document.getElementById('promoMessage');
       if (!el) return;
@@ -3869,6 +3970,15 @@ ZW|Zimbabwe|263
       box.innerHTML = pricingRowsHtml(window.getCheckoutPricing(activeItems));
       renderPromoBoxState();
     };
+
+    // The 2+ bottle rule can arrive a moment after the first render (it is read from
+    // the catalog / live Firestore prices). Repaint the summary and drop any warmed
+    // session built on the old amount so the total shown is always the total charged.
+    window.addEventListener('minara:pricing-rule', () => {
+      if (typeof window.refreshSummaryPricing === 'function') window.refreshSummaryPricing();
+      if (typeof window.forgetWarmSessions === 'function') window.forgetWarmSessions();
+      if (typeof window.schedulePaymentWarm === 'function') window.schedulePaymentWarm(0);
+    });
 
     // A bare gRPC status ("internal", "not-found", ...) is never shown as the reason a
     // code failed - the customer gets a sentence they can act on instead.
@@ -4660,7 +4770,7 @@ ZW|Zimbabwe|263
     });
   </script>
 
-  <script type="module" src="header.js?v=20261214"></script>
+  <script type="module" src="header.js?v=20261215"></script>
 
 </body>
 
