@@ -189,11 +189,12 @@
     return ext;
   };
 
-  window.predictPath = function(file, inputVal, defaultPath) {
+  window.predictPath = function(file, inputVal, defaultPath, role) {
     if (file) {
       const ext = window.getFileExtension(file.name);
       const folder = defaultPath.includes("second-hero") ? "images/second-hero" : "images/hero";
-      const name = defaultPath.includes("left") ? "left" : (defaultPath.includes("right") ? "right" : "mobile");
+      const inferred = defaultPath.includes("left") ? "left" : (defaultPath.includes("right") ? "right" : "mobile");
+      const name = role || inferred;
       return `${folder}/${name}.${ext}`;
     }
     if (inputVal && inputVal.trim() !== "") {

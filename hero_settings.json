@@ -1,5 +1,5 @@
 {
-  "leftImage": "images/hero/mobile.jpg",
+  "leftImage": "images/hero/left.jpg",
   "rightImage": "images/hero/right.jpg",
   "mobileImage": "images/hero/mobile.jpg",
   "leftFlex": 1.3,
@@ -28,5 +28,5 @@
   "logoHomeMobileWidth": 100,
   "showGiftsButton": false,
   "hideRightImageDesktop": true,
-  "timestamp": "2026-12-15T15:33:06.041Z"
+  "timestamp": "2026-12-15T16:35:00.000Z"
 }

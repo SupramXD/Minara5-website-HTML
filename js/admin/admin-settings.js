@@ -27,11 +27,17 @@
     return ext;
   };
 
-  const predictPath = function(file, inputVal, defaultPath) {
+  // `role` ("left" | "right" | "mobile") is passed explicitly by each upload field.
+  // Inferring it from the default path was wrong for the first hero's desktop image:
+  // its default (studio-extrait-extrait-fragrances.avif) has no "left" in it, so an
+  // uploaded desktop image was predicted as images/hero/mobile.<ext> and both hero
+  // fields ended up pointing at the mobile file.
+  const predictPath = function(file, inputVal, defaultPath, role) {
     if (file) {
       const ext = getFileExtension(file.name);
       const folder = defaultPath.includes("second-hero") ? "images/second-hero" : "images/hero";
-      const name = defaultPath.includes("left") ? "left" : (defaultPath.includes("right") ? "right" : "mobile");
+      const inferred = defaultPath.includes("left") ? "left" : (defaultPath.includes("right") ? "right" : "mobile");
+      const name = role || inferred;
       return `${folder}/${name}.${ext}`;
     }
     if (inputVal && inputVal.trim() !== "") {
@@ -762,6 +768,28 @@
               showGiftsButton: data.showGiftsButton !== false,
               hideRightImageDesktop: !!data.hideRightImageDesktop
             };
+            // One-time repair for the old predictPath bug: a desktop upload could be
+            // recorded as images/hero/mobile.* (both fields pointing at the mobile file)
+            // even though the real desktop file was written to images/hero/left.*. When
+            // the two fields are identical and point at mobile, prefer the saved left
+            // file if one exists on disk.
+            if (liveSettings.leftImage && liveSettings.leftImage === liveSettings.mobileImage &&
+                /\/mobile\.[a-z0-9]+$/i.test(liveSettings.leftImage)) {
+              for (const candidate of [
+                "images/hero/left.jpg",
+                "images/hero/left.webp",
+                "images/hero/left.avif",
+                "images/hero/left.png"
+              ]) {
+                try {
+                  const probe = await fetch(candidate, { method: "HEAD", cache: "no-store" });
+                  if (probe && probe.ok) {
+                    liveSettings.leftImage = candidate;
+                    break;
+                  }
+                } catch (probeErr) { /* try the next extension */ }
+              }
+            }
             localStorage.setItem("minara_hero_settings", JSON.stringify(liveSettings));
             populateFields(liveSettings);
           }
@@ -826,9 +854,9 @@
     const mobileFile = mobileFileEl && mobileFileEl.files ? mobileFileEl.files[0] : null;
 
     // Predict target paths for Firestore and local settings reference
-    const predictedLeft = predictPath(leftFile, leftImageText, "images/hero/studio-extrait-extrait-fragrances.avif");
-    const predictedRight = predictPath(rightFile, rightImageText, "images/hero/right.png");
-    const predictedMobile = predictPath(mobileFile, mobileImageText, "images/hero/studio-extrait-extrait-fragrances-2.avif");
+    const predictedLeft = predictPath(leftFile, leftImageText, "images/hero/studio-extrait-extrait-fragrances.avif", "left");
+    const predictedRight = predictPath(rightFile, rightImageText, "images/hero/right.png", "right");
+    const predictedMobile = predictPath(mobileFile, mobileImageText, "images/hero/studio-extrait-extrait-fragrances-2.avif", "mobile");
 
     let leftBase64 = null;
     let rightBase64 = null;
@@ -972,9 +1000,9 @@
     const mobileFile = mobileFileEl && mobileFileEl.files ? mobileFileEl.files[0] : null;
 
     // Predict target paths for Firestore and local settings reference
-    const predictedLeft = predictPath(leftFile, leftImageText, "images/second-hero/left.webp");
-    const predictedRight = predictPath(rightFile, rightImageText, "images/second-hero/right.webp");
-    const predictedMobile = predictPath(mobileFile, mobileImageText, "images/second-hero/mobile.webp");
+    const predictedLeft = predictPath(leftFile, leftImageText, "images/second-hero/left.webp", "left");
+    const predictedRight = predictPath(rightFile, rightImageText, "images/second-hero/right.webp", "right");
+    const predictedMobile = predictPath(mobileFile, mobileImageText, "images/second-hero/mobile.webp", "mobile");
 
     let leftBase64 = null;
     let rightBase64 = null;
