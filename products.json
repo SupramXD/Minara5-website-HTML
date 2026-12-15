@@ -94,6 +94,7 @@
     "nameShort": "Floral Vanilla",
     "name": "YSL's Libre",
     "price": 495,
+    "salePrice": null,
     "retailPrice": "3600",
     "stock": 4,
     "image": "images/products/ysl-s-libre.webp",
@@ -119,12 +120,33 @@
     "bundleSize": 0,
     "sortOrder": 4,
     "scentProfile": {
-      "keyNotes": [],
-      "topNotes": "",
+      "keyNotes": [
+        {
+          "name": "Lavender",
+          "icon": "Perfume Note Icons/Lavender.webp"
+        },
+        {
+          "name": "Sicilian Orange",
+          "icon": "Perfume Note Icons/Sicilian_Orange.webp"
+        },
+        {
+          "name": "Orange Blossom",
+          "icon": "Perfume Note Icons/Orange_Blossom.webp"
+        },
+        {
+          "name": "Vanilla",
+          "icon": "Perfume Note Icons/Vanilla.webp"
+        },
+        {
+          "name": "Jasmine",
+          "icon": "Perfume Note Icons/Jasmine.webp"
+        }
+      ],
+      "topNotes": "Lavender, Mandarin Orange",
       "topNotesDesc": "The first notes you smell",
-      "middleNotes": "",
+      "middleNotes": "Vanilla, Orange Blossom, Jasmine",
       "middleNotesDesc": "The heart of the perfume",
-      "baseNotes": "",
+      "baseNotes": "Madagascar Vanilla, Cedar",
       "baseNotesDesc": "The notes that linger all day"
     }
   },
