@@ -354,12 +354,12 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Calabrian Bergamot",
-          "icon": "Perfume Note Icons/Calabrian_Bergamot.webp"
+          "icon": "Perfume Note Icons/Calabrian_Bergamot.webp",
+          "name": "Calabrian Bergamot"
         },
         {
-          "name": "Citron",
-          "icon": "Perfume Note Icons/Citron.webp"
+          "icon": "Perfume Note Icons/Citron.webp",
+          "name": "Citron"
         },
         {
           "name": "Sicilian Orange",
@@ -370,8 +370,8 @@
           "icon": "Perfume Note Icons/Tunisian.webp"
         },
         {
-          "name": "Black Tea",
-          "icon": "Perfume Note Icons/Black_Tea.webp"
+          "icon": "Perfume Note Icons/Black_Tea.webp",
+          "name": "Black Tea"
         }
       ],
       "topNotes": "Calabrian Bergamot, Citron",
