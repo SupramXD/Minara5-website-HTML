@@ -427,6 +427,7 @@
     "nameShort": "Jasmine Cacao",
     "name": "Carolina Herera's Good Girl",
     "price": 495,
+    "salePrice": null,
     "retailPrice": "2430",
     "stock": 3,
     "image": "images/products/carolina-herera-s-good-girl.webp",
@@ -451,7 +452,15 @@
     "isBundle": false,
     "bundleSize": 0,
     "sortOrder": 10,
-    "scentProfile": null
+    "scentProfile": {
+      "keyNotes": [],
+      "topNotes": "",
+      "topNotesDesc": "The first notes you smell",
+      "middleNotes": "",
+      "middleNotesDesc": "The heart of the perfume",
+      "baseNotes": "",
+      "baseNotesDesc": "The notes that linger all day"
+    }
   },
   {
     "id": "dior-s-sauavage",
