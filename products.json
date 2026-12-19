@@ -244,12 +244,12 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Vanilla",
-          "icon": "Perfume Note Icons/Vanilla.webp"
+          "icon": "Perfume Note Icons/Vanilla.webp",
+          "name": "Vanilla"
         },
         {
-          "name": "Lavender",
-          "icon": "Perfume Note Icons/Lavender.webp"
+          "icon": "Perfume Note Icons/Lavender.webp",
+          "name": "Lavender"
         }
       ],
       "topNotes": "Vanilla, Lavender, Cacao",
