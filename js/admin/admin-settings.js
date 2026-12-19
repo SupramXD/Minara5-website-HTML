@@ -1114,15 +1114,15 @@
     const defaultFeatures = [
       {
         title: "EXTRAIT DE PARFUM CONCENTRATION",
-        description: "Most designer originals dilute to a standard 15% Eau de Parfum. We formulate at a dense 25%+ Extrait concentration, anchoring the scent to your skin for powerful projection and longevity that genuinely outlasts the original."
+        description: "Most designer originals dilute to a standard 15% Eau de Parfum. We formulate at a dense 25% Extrait concentration, anchoring the scent to your skin for powerful projection and longevity that genuinely outlasts the original."
       },
       {
         title: "97% DESIGNER ACCURACY",
         description: "We go beyond 'inspired' scents by reverse-engineering the exact molecular blueprints of exclusive designer fragrances. Pay for the ingredients, not the logo."
       },
       {
-        title: "FREE DELIVERY OVER R650",
-        description: "Fast 1-3 business days delivery straight to your door. Free on orders over R650 (flat R85 fee applies to smaller orders)."
+        title: "FREE DELIVERY OVER R700",
+        description: "Fast 1-3 business days delivery straight to your door. Free on orders over R700 (flat R85 fee applies to smaller orders)."
       },
       {
         title: "SIDE EFFECT:COMPLIMENTS",
@@ -1138,7 +1138,7 @@
       }
     ];
 
-    const defaultFooterDescription = "STUDIO EXTRAIT — South Africa's home of premium extrait de parfum. We craft niche-inspired fragrances at a dense 25%+ concentration that mirror the world's most iconic designer scents — for a fraction of the price. Every bottle is macerated to perfection for powerful projection and all-day longevity, delivering genuine affordable luxury straight to your door. Free nationwide delivery on orders over R650. Find your signature scent.\n\nStandard designers dilute to 10–15%. We formulate at a dense 25%+ Extrait concentration for maximum projection and longevity that easily outlasts the original.";
+    const defaultFooterDescription = "STUDIO EXTRAIT — South Africa's home of premium extrait de parfum. We craft niche-inspired fragrances at a dense 25% concentration that mirror the world's most iconic designer scents — for a fraction of the price. Every bottle is macerated to perfection for powerful projection and all-day longevity, delivering genuine affordable luxury straight to your door. Free nationwide delivery on orders over R700. Find your signature scent.\n\nStandard designers dilute to 10–15%. We formulate at a dense 25% Extrait concentration for maximum projection and longevity that easily outlasts the original.";
 
     let textData = {
       features: JSON.parse(JSON.stringify(defaultFeatures)),

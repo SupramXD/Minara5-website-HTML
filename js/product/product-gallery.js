@@ -2,6 +2,7 @@
 
 (function() {
   let currentSlideIndex = 0;
+  let lastTouchSwipeAt = 0;
 
   // ---------- HOVER CLOSE-UP: AMAZON-STYLE POPUP (DESKTOP POINTERS ONLY) ----------
   // Hovering a gallery photo shows a square "lens" over the image and opens a floating
@@ -55,6 +56,236 @@
   function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
   }
+
+  // ---------- MOBILE / TAP ZOOM: FULLSCREEN PINCH + PAN VIEWER ----------
+  // Phones have no hover, so tapping a gallery photo opens a dark fullscreen viewer
+  // showing the high-res `image_zoom` copy (the same photo the desktop close-up uses).
+  // Pinch to zoom, drag to pan, tap the photo to toggle 1x <-> 2.4x, X (or a tap
+  // outside the photo) closes it. The viewer is built only on first use.
+  const MOBILE_ZOOM_MIN = 1;
+  const MOBILE_ZOOM_MAX = 4;
+  const MOBILE_ZOOM_STEP = 2.4;
+  let mobileZoomEl = null;
+  let mobileZoomImg = null;
+  let mobileZoomOpen = false;
+  let mobileZoomGesture = null;
+  let mobileZoomLastTouchAt = 0;
+  let mobileZoomState = { scale: 1, tx: 0, ty: 0 };
+
+  function mobileZoomBaseSize() {
+    const ow = mobileZoomEl ? mobileZoomEl.clientWidth : 0;
+    const oh = mobileZoomEl ? mobileZoomEl.clientHeight : 0;
+    const nw = mobileZoomImg ? mobileZoomImg.naturalWidth : 0;
+    const nh = mobileZoomImg ? mobileZoomImg.naturalHeight : 0;
+    if (!ow || !oh || !nw || !nh) return { w: ow, h: oh };
+    const k = Math.min(ow / nw, oh / nh);
+    return { w: nw * k, h: nh * k };
+  }
+
+  function applyMobileZoom() {
+    if (!mobileZoomImg) return;
+    const base = mobileZoomBaseSize();
+    const maxX = Math.max(0, (base.w * mobileZoomState.scale - base.w) / 2);
+    const maxY = Math.max(0, (base.h * mobileZoomState.scale - base.h) / 2);
+    mobileZoomState.tx = clamp(mobileZoomState.tx, -maxX, maxX);
+    mobileZoomState.ty = clamp(mobileZoomState.ty, -maxY, maxY);
+    mobileZoomImg.style.transform = `translate3d(${mobileZoomState.tx}px, ${mobileZoomState.ty}px, 0) scale(${mobileZoomState.scale})`;
+    if (mobileZoomEl) mobileZoomEl.classList.toggle("is-zoomed", mobileZoomState.scale > 1.01);
+  }
+
+  function resetMobileZoom() {
+    mobileZoomState = { scale: 1, tx: 0, ty: 0 };
+    applyMobileZoom();
+  }
+
+  // Zoom while keeping the tapped / pinched point anchored in place.
+  function zoomMobileTo(nextScale, clientX, clientY) {
+    const s0 = mobileZoomState.scale || 1;
+    const next = clamp(nextScale, MOBILE_ZOOM_MIN, MOBILE_ZOOM_MAX);
+    if (mobileZoomEl) {
+      const rect = mobileZoomEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const px = (clientX !== undefined ? clientX : cx) - cx;
+      const py = (clientY !== undefined ? clientY : cy) - cy;
+      mobileZoomState.tx = px - (next / s0) * (px - mobileZoomState.tx);
+      mobileZoomState.ty = py - (next / s0) * (py - mobileZoomState.ty);
+    }
+    mobileZoomState.scale = next;
+    applyMobileZoom();
+  }
+
+  function ensureMobileZoomEl() {
+    if (mobileZoomEl && mobileZoomEl.parentNode) return mobileZoomEl;
+    const el = document.createElement("div");
+    el.id = "galleryMobileZoom";
+    el.className = "gallery-mobile-zoom";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-label", "Product photo zoom");
+    el.setAttribute("aria-hidden", "true");
+
+    const img = document.createElement("img");
+    img.className = "gallery-mobile-zoom-img";
+    img.alt = "";
+    img.draggable = false;
+    img.decoding = "async";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "gallery-mobile-zoom-close";
+    closeBtn.setAttribute("aria-label", "Close zoom");
+    closeBtn.textContent = "✕";
+
+    const hint = document.createElement("div");
+    hint.className = "gallery-mobile-zoom-hint";
+    hint.textContent = "Pinch or tap to zoom";
+
+    el.appendChild(img);
+    el.appendChild(closeBtn);
+    el.appendChild(hint);
+    (document.body || document.documentElement).appendChild(el);
+
+    closeBtn.addEventListener("click", (e) => { e.stopPropagation(); closeMobileZoom(); });
+
+    // Mouse/trackpad (narrow desktop windows): clicking the photo toggles zoom too.
+    img.addEventListener("click", (e) => {
+      if (!mobileZoomOpen) return;
+      if (Date.now() - mobileZoomLastTouchAt < 700) return;
+      if (mobileZoomState.scale > 1.01) resetMobileZoom();
+      else zoomMobileTo(MOBILE_ZOOM_STEP, e.clientX, e.clientY);
+    });
+
+    el.addEventListener("touchstart", (e) => {
+      if (!mobileZoomOpen) return;
+      mobileZoomLastTouchAt = Date.now();
+      if (e.touches.length === 2) {
+        const a = e.touches[0], b = e.touches[1];
+        mobileZoomGesture = {
+          type: "pinch",
+          startDist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1,
+          startScale: mobileZoomState.scale,
+          startTx: mobileZoomState.tx,
+          startTy: mobileZoomState.ty,
+          startMidX: (a.clientX + b.clientX) / 2,
+          startMidY: (a.clientY + b.clientY) / 2
+        };
+      } else if (e.touches.length === 1) {
+        mobileZoomGesture = {
+          type: "pan",
+          startX: e.touches[0].clientX,
+          startY: e.touches[0].clientY,
+          startTx: mobileZoomState.tx,
+          startTy: mobileZoomState.ty,
+          startScale: mobileZoomState.scale,
+          moved: false
+        };
+      }
+    }, { passive: true });
+
+    el.addEventListener("touchmove", (e) => {
+      if (!mobileZoomGesture || !mobileZoomOpen) return;
+      const g = mobileZoomGesture;
+      if (g.type === "pinch" && e.touches.length >= 2) {
+        e.preventDefault();
+        const a = e.touches[0], b = e.touches[1];
+        const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1;
+        const midX = (a.clientX + b.clientX) / 2;
+        const midY = (a.clientY + b.clientY) / 2;
+        const nextScale = clamp(g.startScale * (dist / g.startDist), MOBILE_ZOOM_MIN, MOBILE_ZOOM_MAX);
+        const rect = el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        mobileZoomState.scale = nextScale;
+        mobileZoomState.tx = (midX - cx) - (nextScale / g.startScale) * ((g.startMidX - cx) - g.startTx);
+        mobileZoomState.ty = (midY - cy) - (nextScale / g.startScale) * ((g.startMidY - cy) - g.startTy);
+        applyMobileZoom();
+      } else if (g.type === "pan" && e.touches.length === 1) {
+        const dx = e.touches[0].clientX - g.startX;
+        const dy = e.touches[0].clientY - g.startY;
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) g.moved = true;
+        if (mobileZoomState.scale > 1.01) {
+          e.preventDefault();
+          mobileZoomState.tx = g.startTx + dx;
+          mobileZoomState.ty = g.startTy + dy;
+          applyMobileZoom();
+        }
+      }
+    }, { passive: false });
+
+    el.addEventListener("touchend", (e) => {
+      mobileZoomLastTouchAt = Date.now();
+      if (!mobileZoomOpen) { mobileZoomGesture = null; return; }
+      const g = mobileZoomGesture;
+      if (g && g.type === "pan" && e.touches.length === 0 && e.changedTouches && e.changedTouches.length) {
+        const tap = !g.moved && Math.abs(mobileZoomState.scale - g.startScale) < 0.01;
+        if (tap) {
+          const t = e.changedTouches[0];
+          if (t.target === img) {
+            if (mobileZoomState.scale > 1.01) resetMobileZoom();
+            else zoomMobileTo(MOBILE_ZOOM_STEP, t.clientX, t.clientY);
+          } else if (t.target === el) {
+            closeMobileZoom();
+          }
+        }
+      }
+      if (e.touches.length === 0) {
+        mobileZoomGesture = null;
+        if (mobileZoomState.scale <= 1.02) {
+          mobileZoomState.scale = 1;
+          mobileZoomState.tx = 0;
+          mobileZoomState.ty = 0;
+          applyMobileZoom();
+        }
+      }
+    }, { passive: true });
+
+    mobileZoomEl = el;
+    mobileZoomImg = img;
+    return el;
+  }
+
+  function bindMobileZoomGlobalHandlers() {
+    if (window.__minaraMobileZoomBound) return;
+    window.__minaraMobileZoomBound = true;
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && mobileZoomOpen) closeMobileZoom();
+    });
+    window.addEventListener("resize", () => {
+      if (!mobileZoomOpen) return;
+      if (window.innerWidth > 900) { closeMobileZoom(); return; }
+      resetMobileZoom();
+    });
+  }
+
+  function openMobileZoom(zoomSrc, fallbackSrc) {
+    if (!zoomSrc && !fallbackSrc) return;
+    const el = ensureMobileZoomEl();
+    const img = mobileZoomImg;
+    bindMobileZoomGlobalHandlers();
+    img.onerror = () => {
+      if (fallbackSrc && img.getAttribute("src") !== fallbackSrc) img.src = fallbackSrc;
+    };
+    img.src = zoomSrc || fallbackSrc;
+    resetMobileZoom();
+    el.classList.add("is-open");
+    el.setAttribute("aria-hidden", "false");
+    mobileZoomOpen = true;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+  }
+
+  function closeMobileZoom() {
+    if (!mobileZoomEl || !mobileZoomOpen) return;
+    mobileZoomOpen = false;
+    mobileZoomGesture = null;
+    mobileZoomEl.classList.remove("is-open");
+    mobileZoomEl.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+    document.documentElement.style.overflow = "";
+    resetMobileZoom();
+  }
+
 
   // Where the hovered point sits in the *photo* (0..1), undoing the square frame's
   // `object-fit: cover; object-position: 50% 50%` crop.
@@ -145,6 +376,7 @@
     }
 
     hideZoom();
+    closeMobileZoom();
     track.innerHTML = "";
     let imgList = images;
     if (!imgList || !Array.isArray(imgList) || imgList.length === 0) {
@@ -234,6 +466,13 @@
       slide.addEventListener('pointerleave', endZoom);
       slide.addEventListener('pointercancel', endZoom);
 
+      // Phones/touch: tapping the photo opens the fullscreen pinch-zoom viewer.
+      slide.addEventListener("click", () => {
+        if (!window.matchMedia("(max-width: 900px)").matches) return;
+        if (Date.now() - lastTouchSwipeAt < 350) return;
+        openMobileZoom(resolveZoomSrc(cleanSrc, prod), cleanSrc);
+      });
+
       track.appendChild(slide);
     });
 
@@ -316,6 +555,7 @@
       isSwiping = false;
       const swipeDiff = touchStartX - touchEndX;
       if (Math.abs(swipeDiff) > 35) {
+        lastTouchSwipeAt = Date.now();
         if (swipeDiff > 0) {
           goToSlide(currentSlideIndex + 1);
         } else {

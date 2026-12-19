@@ -661,8 +661,8 @@
 
     .close-btn {
       position: absolute;
-      top: 22px;
-      left: 24px;
+      top: 8px;
+      left: 12px;
       cursor: pointer;
       color: #000000;
       opacity: 0.85;
@@ -2271,9 +2271,9 @@
 
 
     /* MOBILE SECOND HERO: two stacked Shop tiles (men on top, women under it)
-       replace the single image. Both use the same 5:4 frame so they take the
-       same amount of space; each label sits in the site's white CTA box over
-       a soft bottom scrim. */
+       replace the single image. Both use the same 5:4 photo frame so they take the
+       same amount of space; each carries a white CTA box over the photo and a short
+       caption line under it. */
     @media (max-width: 900px) {
       .second-hero-left-wrap {
         min-height: 0;
@@ -2291,22 +2291,28 @@
       }
 
       .second-hero-mobile-pair .second-hero-mobile-tile {
+        display: block;
+        width: 100%;
+        background: #ffffff;
+        color: #111111;
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .second-hero-mobile-pair .second-hero-mobile-tile + .second-hero-mobile-tile {
+        border-top: 1px solid rgba(0, 0, 0, 0.08);
+      }
+
+      .second-hero-mobile-pair .second-hero-mobile-tile-media {
         position: relative;
         display: block;
         width: 100%;
         aspect-ratio: 5 / 4;
         overflow: hidden;
         background: #0c0c0c;
-        color: #ffffff;
-        text-decoration: none;
-        -webkit-tap-highlight-color: transparent;
       }
 
-      .second-hero-mobile-pair .second-hero-mobile-tile + .second-hero-mobile-tile {
-        border-top: 1px solid rgba(255, 255, 255, 0.16);
-      }
-
-      .second-hero-mobile-pair .second-hero-mobile-tile img {
+      .second-hero-mobile-pair .second-hero-mobile-tile-media img {
         position: absolute;
         inset: 0;
         width: 100%;
@@ -2317,7 +2323,7 @@
         transition: transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1);
       }
 
-      .second-hero-mobile-pair .second-hero-mobile-tile::after {
+      .second-hero-mobile-pair .second-hero-mobile-tile-media::after {
         content: "";
         position: absolute;
         inset: 0;
@@ -2326,7 +2332,7 @@
         z-index: 1;
       }
 
-      .second-hero-mobile-pair .second-hero-mobile-tile:active img {
+      .second-hero-mobile-pair .second-hero-mobile-tile:active .second-hero-mobile-tile-media img {
         transform: scale(1.03);
       }
 
@@ -2351,6 +2357,20 @@
 
       .second-hero-mobile-pair .second-hero-mobile-tile:active .second-hero-mobile-tile-label {
         background: #ffffff;
+      }
+
+      .second-hero-mobile-pair .second-hero-mobile-tile-caption {
+        display: block;
+        padding: 14px 16px 15px;
+        background: #ffffff;
+        color: #666666;
+        font-family: 'Gotham Narrow Book', Helvetica, Arial, sans-serif;
+        font-size: 10.5px;
+        font-weight: 400;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        text-align: center;
+        line-height: 1.35;
       }
     }
     @media (max-width: 480px) {

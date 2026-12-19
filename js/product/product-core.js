@@ -772,26 +772,10 @@
           }
         }
 
-        if (retailPriceRow && p.retailPrice) {
-          const retailPriceValEl = retailPriceRow.querySelector('.product-retail-price');
-          if (retailPriceValEl) {
-            retailPriceValEl.textContent = `${p.isBundle ? 'Bundle Value' : 'Retail'}: ${window.formatRetailLabel ? window.formatRetailLabel(p.retailPrice) : ('R' + formatRetailPrice(p.retailPrice))}`;
-          }
-          retailPriceRow.style.display = 'flex';
-
-          if (comparisonNote) {
-            const rNum = window.getRetailNumber ? window.getRetailNumber(p.retailPrice) : (Number(p.retailPrice) || 0);
-            const savingsPercent = rNum > 0 ? Math.round((1 - effectivePrice / rNum) * 100) : 0;
-            if (savingsPercent > 0) {
-              comparisonNote.textContent = `Save ${savingsPercent}% off retail`;
-              comparisonNote.style.display = 'inline';
-            } else {
-              comparisonNote.style.display = 'none';
-            }
-          }
-        } else {
-          if (retailPriceRow) retailPriceRow.style.display = 'none';
-        }
+        // Retail price stays on the catalogue / homepage thumbnails only - the opened
+        // product page shows our price and never the designer RRP (owner request 2026-12-20).
+        if (retailPriceRow) retailPriceRow.style.display = 'none';
+        if (comparisonNote) comparisonNote.style.display = 'none';
       }
 
       let customText = {};

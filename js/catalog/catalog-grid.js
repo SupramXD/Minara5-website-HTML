@@ -383,11 +383,12 @@
           <a class="product-link" style="text-decoration:none; color:inherit; display:flex; flex-direction:column; flex-grow:1;">
             <div class="product-box">
               <img class="product-img" loading="lazy" decoding="async" src="${LAZY_IMG_PLACEHOLDER}" alt="">
+              <div class="product-flair product-flair-overlay" style="font-family: 'Gotham Narrow Bold', sans-serif; font-size: 8px; font-weight: bold; text-transform: uppercase; letter-spacing: 1.2px; padding: 3px 9px; border-radius: 999px; line-height: 1; flex-shrink: 0;"></div>
             </div>
             <div class="product-info" style="display: flex; flex-direction: column; flex-grow: 1;">
               <div class="product-flair-row" style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
                 <h3 class="product-title"></h3>
-                <div class="product-flair" style="font-family: 'Gotham Narrow Bold', sans-serif; font-size: 8px; font-weight: bold; text-transform: uppercase; letter-spacing: 1.2px; display: none; padding: 3px 9px; border-radius: 999px; line-height: 1; flex-shrink: 0;"></div>
+                <div class="product-flair" style="font-family: 'Gotham Narrow Bold', sans-serif; font-size: 8px; font-weight: bold; text-transform: uppercase; letter-spacing: 1.2px; padding: 3px 9px; border-radius: 999px; line-height: 1; flex-shrink: 0;"></div>
               </div>
               <div class="product-type" style="font-family: Georgia, serif; font-style: italic; font-size: 9px; opacity: 0.6; color: #555; text-transform: none; letter-spacing: 0.5px; margin-top: 1px; margin-bottom: 3px; display: none;"></div>
               <div class="product-inspired"></div>
@@ -405,19 +406,21 @@
           </div>
         `;
 
-        const flairEl = item.querySelector('.product-flair');
-        if (flairEl) {
-          if (p.flairText && p.flairColor) {
+        // Both flair chips (beside the title on desktop, over the photo on mobile) are
+        // filled here; CSS decides which one is visible (.has-flair toggles display).
+        const hasFlair = !!(p.flairText && p.flairColor);
+        item.querySelectorAll('.product-flair').forEach((flairEl) => {
+          if (hasFlair) {
             flairEl.textContent = p.flairText;
-            flairEl.style.display = 'inline-flex';
             flairEl.style.background = 'color-mix(in srgb, ' + p.flairColor + ' 18%, transparent)';
             flairEl.style.color = p.flairColor;
             flairEl.style.opacity = '1';
             flairEl.style.width = 'fit-content';
+            flairEl.classList.add('has-flair');
           } else {
-            flairEl.style.display = 'none';
+            flairEl.classList.remove('has-flair');
           }
-        }
+        });
 
         const titleEl = item.querySelector('.product-title');
         const inspiredEl = item.querySelector('.product-inspired');
@@ -519,6 +522,7 @@
           const cardBadge = document.createElement('span');
           cardBadge.className = 'se-card-badge';
           cardBadge.textContent = Number(p.stock) <= 0 ? 'OUT OF STOCK' : `ONLY ${p.stock} LEFT`;
+          pBox.classList.add('has-stock-badge');
           pBox.appendChild(cardBadge);
         }
 
