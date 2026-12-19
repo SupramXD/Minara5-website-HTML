@@ -4,6 +4,7 @@
     "nameShort": "The Discovery Duet",
     "name": "The Discovery Duet",
     "price": 849,
+    "salePrice": null,
     "retailPrice": null,
     "stock": 7,
     "image": "images/products/any-2-50ml-fragrances.webp",
@@ -11,6 +12,7 @@
       "images/products/any-2-50ml-fragrances.webp"
     ],
     "image_thumb": "images/products/any-2-50ml-fragrances_thumb.webp",
+    "image_zoom": "images/products/any-2-50ml-fragrances_zoom.webp",
     "description": "2 fragrance bundle",
     "status": "Active",
     "flair": "",
