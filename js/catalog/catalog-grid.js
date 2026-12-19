@@ -143,6 +143,46 @@
       return window.minaraVersionedImage ? window.minaraVersionedImage(out) : out;
     };
 
+
+    // --- VISIBLE-FIRST THUMBNAIL LOADING -------------------------------------
+    // Cards keep a 1x1 placeholder until an IntersectionObserver sees them enter
+    // the viewport, so the first paint only fetches the photos a shopper can
+    // actually see. Off-screen cards further down the page (and the ones scrolled
+    // off to the right of the carousel) load when they come into view.
+    const LAZY_IMG_PLACEHOLDER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    const lazyImageObservers = new WeakMap();
+
+    const revealLazyImage = (img) => {
+      const realSrc = img.getAttribute("data-src");
+      if (!realSrc) return;
+      img.removeAttribute("data-src");
+      img.src = realSrc;
+    };
+
+    const observeVisibleProductImages = (root) => {
+      if (!root) return;
+      const previous = lazyImageObservers.get(root);
+      if (previous) previous.disconnect();
+      const images = Array.from(root.querySelectorAll("img.product-img[data-src]"));
+      if (images.length === 0) {
+        lazyImageObservers.delete(root);
+        return;
+      }
+      if (!("IntersectionObserver" in window)) {
+        images.forEach(revealLazyImage);
+        return;
+      }
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          revealLazyImage(entry.target);
+        });
+      }, { rootMargin: "100px 0px", threshold: 0.01 });
+      images.forEach((img) => observer.observe(img));
+      lazyImageObservers.set(root, observer);
+    };
+
     // Render function
     const renderGrid = () => {
       const urlParams = new URLSearchParams(window.location.search);
@@ -342,7 +382,7 @@
         item.innerHTML = `
           <a class="product-link" style="text-decoration:none; color:inherit; display:flex; flex-direction:column; flex-grow:1;">
             <div class="product-box">
-              <img class="product-img" loading="lazy" src="" alt="">
+              <img class="product-img" loading="lazy" decoding="async" src="${LAZY_IMG_PLACEHOLDER}" alt="">
             </div>
             <div class="product-info" style="display: flex; flex-direction: column; flex-grow: 1;">
               <div class="product-flair-row" style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
@@ -468,7 +508,7 @@
         const img = item.querySelector('.product-img');
         const tSrc = getThumbnailImageUrl(p.image, p.image_thumb);
         if (tSrc) {
-          img.src = tSrc;
+          img.setAttribute('data-src', tSrc);
           img.style.display = 'block';
         } else {
           img.style.display = 'none';
@@ -623,6 +663,8 @@
 
         grid.appendChild(item);
       });
+
+      observeVisibleProductImages(grid);
     };
 
     // Firestore is the source of truth for stock (main + each customisation block).

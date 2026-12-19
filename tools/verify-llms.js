@@ -39,7 +39,6 @@ const expectedPages = [
   'returns-shipping.html',
   'terms.html',
   'privacy.html',
-  'track-order.html',
   'social media.html',
   'product.html'
 ];

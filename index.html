@@ -88,7 +88,7 @@
 
   <link rel="modulepreload" href="header.js?v=20261215">
 
-  <link rel="stylesheet" href="home.css?v=20261215">
+  <link rel="stylesheet" href="home.css?v=20261220">
   <script>
     (function () {
       try {
@@ -276,7 +276,6 @@
       <span class="acc-close" onclick="closeAccDropdown()">X CLOSE</span>
     </div>
 
-    <a href="track-order.html" class="acc-item">MY ORDERS</a>
     <a href="#" onclick="logout()" class="acc-item">LOG OUT</a>
   </div>
 
@@ -320,12 +319,11 @@
 
     <div class="menu-nav-group" style="margin-top: 15px;">
       <a href="catalog.html">SHOP ALL FRAGRANCES</a>
-      <a href="catalog.html?gender=men">MEN'S</a>
-      <a href="catalog.html?gender=women">WOMEN'S</a>
+      <a href="catalog.html?gender=men">MEN</a>
+      <a href="catalog.html?gender=women">WOMEN</a>
     </div>
 
     <div class="menu-nav-group">
-      <a href="track-order.html">TRACK ORDER</a>
       <a href="returns-shipping.html">RETURNS & SHIPPING</a>
       <a href="about.html">ABOUT US</a>
       <a href="terms.html">TERMS & CONDITIONS</a>
@@ -345,11 +343,6 @@
     </div>
   </div>
 
-  <div id="bagsContainer" style="display: none;">
-    <a id="bagsBtn" href="catalog.html">
-      GIFTS <span id="shopNow">'SHOP NOW</span>
-    </a>
-  </div>
   <section id="hero" class="hero">
     <h1 style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;">Studio Extrait — extrait de parfum, blended in South Africa</h1>
     <div id="mobileShopButton">shop catalog</div>
@@ -370,7 +363,6 @@
           style="width:100%;height:100%;object-fit:cover;"
           onload="if(typeof window.updateLogoPosition === 'function') { window.updateLogoPosition(); }">
       </picture>
-      <div class="mobile-bags" style="display: none;"><a href="catalog.html">GIFTS 'SHOP NOW</a></div>
     </div>
     <div class="hero-1-scrim"></div>
     <div class="hero-1-cta-group">
@@ -382,7 +374,7 @@
     </div>
   </section>
 
-  <script src="js/home/home-hero.js?v=20261028"></script>
+  <script src="js/home/home-hero.js?v=20261220"></script>
 
   <section class="home-products-section">
     <div class="products-header-center" style="padding: 0 20px; margin-top: 32px; margin-bottom: 20px; text-align: center;">
@@ -522,22 +514,6 @@
     </div>
   </section>
 
-  <!-- SECOND PRODUCTS SECTION (VIEW CATALOG CTA) -->
-  <section class="second-products-outer-wrap"
-    style="padding: 50px 0 45px; width: 100%; background: #ffffff; border: none;">
-    <div class="second-products-section" style="width: 100%;">
-      <div class="second-products-logo-wrap">
-        <img src="minara 5 transparent 2.svg" alt="Minara 5">
-      </div>
-      <div class="products-header-center" style="padding: 0 20px; margin-bottom: 25px; text-align: center;">
-        <h2 style="font-family: 'Gotham Narrow Bold', sans-serif; font-size: 15px; font-weight: 900; letter-spacing: 4px; text-transform: uppercase; color: #111111; margin: 0; line-height: 1.2;">MAKE THEM REMEMBER</h2>
-      </div>
-      <div class="home-products-list second-products-list">
-        <!-- Dynamic product cards populated via JS -->
-      </div>
-    </div>
-  </section>
-
   <!-- CUSTOMER REVIEWS / TESTIMONIALS -->
   <section class="home-testimonials" id="homeTestimonials">
     <div class="home-testimonials-inner">
@@ -564,6 +540,22 @@
       </div>
 
       <div class="home-testimonials-dots" id="homeTestimonialsDots"></div>
+    </div>
+  </section>
+
+  <!-- SECOND PRODUCTS SECTION (VIEW CATALOG CTA) -->
+  <section class="second-products-outer-wrap"
+    style="padding: 50px 0 45px; width: 100%; background: #ffffff; border: none;">
+    <div class="second-products-section" style="width: 100%;">
+      <div class="second-products-logo-wrap">
+        <img src="minara 5 transparent 2.svg" alt="Minara 5">
+      </div>
+      <div class="products-header-center" style="padding: 0 20px; margin-bottom: 25px; text-align: center;">
+        <h2 style="font-family: 'Gotham Narrow Bold', sans-serif; font-size: 15px; font-weight: 900; letter-spacing: 4px; text-transform: uppercase; color: #111111; margin: 0; line-height: 1.2;">MAKE THEM REMEMBER</h2>
+      </div>
+      <div class="home-products-list second-products-list">
+        <!-- Dynamic product cards populated via JS -->
+      </div>
     </div>
   </section>
 
@@ -608,13 +600,8 @@
         <a href="social media.html" aria-label="Socials" class="social-icon-btn">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
         </a>
-        <a href="track-order.html" aria-label="Track Order" class="social-icon-btn">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
-        </a>
       </div>
       <div class="footer-nav-links">
-        <a href="track-order.html">TRACK ORDER</a>
-        <span class="dot">•</span>
         <a href="returns-shipping.html">RETURNS &amp; SHIPPING</a>
         <span class="dot">•</span>
         <a href="about.html">ABOUT</a>
@@ -638,9 +625,9 @@
     <img src="minara 5 transparent 2.svg" class="desktop-logo" alt="Studio Extrait — extrait de parfum, South Africa">
   </div>
 
-  <script src="js/home/home-main.js?v=20261103"></script>
+  <script src="js/home/home-main.js?v=20261220"></script>
   <script type="module" src="header.js?v=20261215"></script>
-  <script src="js/home/home-products.js?v=20261215"></script>
+  <script src="js/home/home-products.js?v=20261220"></script>
   <script src="js/home/home-reviews.js?v=20261211"></script>
 </body>
 

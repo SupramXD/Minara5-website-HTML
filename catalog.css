@@ -452,7 +452,7 @@
         .close-btn {
             position: absolute;
             top: 22px;
-            right: 24px;
+            left: 24px;
             cursor: pointer;
             color: #000000;
             opacity: 0.85;
@@ -811,8 +811,30 @@
             }
 
             .catalog-grid {
-                grid-template-columns: repeat(2, 1fr);
+                /* minmax(0, 1fr) + min-width:0 stops a long card (a nowrap
+                   CREATE BUNDLE button, a long price row) from widening its
+                   column past 1fr - that is what pushed the 2nd column
+                   outside the right edge on phones. */
+                grid-template-columns: repeat(2, minmax(0, 1fr));
                 gap: 40px 20px;
+                width: 100%;
+            }
+
+            .catalog-item {
+                min-width: 0;
+                width: 100%;
+                max-width: 100%;
+            }
+
+            .product-info,
+            .product-price-action-row {
+                min-width: 0;
+                max-width: 100%;
+            }
+
+            .product-price-block {
+                flex-wrap: wrap;
+                min-width: 0;
             }
 
             .product-info {
@@ -848,13 +870,16 @@
             .add-to-cart-btn {
                 margin: 0;
                 width: 100%;
-                padding: 12px 10px;
-                font-size: 9.5px;
+                min-width: 0;
+                max-width: 100%;
+                padding: 12px 6px;
+                font-size: 9px;
+                letter-spacing: 0.08em;
                 justify-content: center;
                 box-sizing: border-box;
                 display: flex;
                 align-items: center;
-                gap: 6px;
+                gap: 5px;
                 white-space: nowrap;
             }
         }

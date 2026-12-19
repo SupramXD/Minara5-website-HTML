@@ -550,7 +550,7 @@
         .close-btn {
             position: absolute;
             top: 22px;
-            right: 24px;
+            left: 24px;
             cursor: pointer;
             color: #000000;
             opacity: 0.85;

@@ -146,6 +146,46 @@
       return window.minaraVersionedImage ? window.minaraVersionedImage(out) : out;
     };
 
+
+    // --- VISIBLE-FIRST THUMBNAIL LOADING -------------------------------------
+    // Cards keep a 1x1 placeholder until an IntersectionObserver sees them enter
+    // the viewport, so the first paint only fetches the photos a shopper can
+    // actually see. Off-screen cards further down the page (and the ones scrolled
+    // off to the right of the carousel) load when they come into view.
+    const LAZY_IMG_PLACEHOLDER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    const lazyImageObservers = new WeakMap();
+
+    const revealLazyImage = (img) => {
+      const realSrc = img.getAttribute("data-src");
+      if (!realSrc) return;
+      img.removeAttribute("data-src");
+      img.src = realSrc;
+    };
+
+    const observeVisibleProductImages = (root) => {
+      if (!root) return;
+      const previous = lazyImageObservers.get(root);
+      if (previous) previous.disconnect();
+      const images = Array.from(root.querySelectorAll("img.product-img[data-src]"));
+      if (images.length === 0) {
+        lazyImageObservers.delete(root);
+        return;
+      }
+      if (!("IntersectionObserver" in window)) {
+        images.forEach(revealLazyImage);
+        return;
+      }
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          revealLazyImage(entry.target);
+        });
+      }, { rootMargin: "100px 0px", threshold: 0.01 });
+      images.forEach((img) => observer.observe(img));
+      lazyImageObservers.set(root, observer);
+    };
+
     // Lazy load & unload manager for product sections
     let topGridHtml = "";
     let secondGridHtml = "";
@@ -256,6 +296,7 @@
     const mountTopGrid = () => {
       if (!topGrid || !topGridHtml) return;
       topGrid.innerHTML = topGridHtml;
+      observeVisibleProductImages(topGrid);
       topGrid.style.minHeight = '';
       topGridLoaded = true;
       updateCarouselArrows(topGrid);
@@ -268,6 +309,7 @@
         topGrid.style.minHeight = topGrid.offsetHeight + 'px';
       }
       topGrid.innerHTML = '';
+      observeVisibleProductImages(topGrid);
       topGridLoaded = false;
       updateCarouselArrows(topGrid);
       if (typeof window.updateLogoPosition === 'function') window.updateLogoPosition();
@@ -276,6 +318,7 @@
     const mountSecondGrid = () => {
       if (!secondGrid || !secondGridHtml) return;
       secondGrid.innerHTML = secondGridHtml;
+      observeVisibleProductImages(secondGrid);
       secondGrid.style.minHeight = '';
       secondGridLoaded = true;
       updateCarouselArrows(secondGrid);
@@ -288,6 +331,7 @@
         secondGrid.style.minHeight = secondGrid.offsetHeight + 'px';
       }
       secondGrid.innerHTML = '';
+      observeVisibleProductImages(secondGrid);
       secondGridLoaded = false;
       updateCarouselArrows(secondGrid);
       if (typeof window.updateLogoPosition === 'function') window.updateLogoPosition();
@@ -452,7 +496,7 @@
           <div class="home-product-card">
             <a href="${p.url}" class="product-link-anchor" style="text-decoration:none; color:inherit; display:block;">
               <div class="hp-box">
-                ${tSrc ? `<img class="product-img" loading="lazy" decoding="async" src="${tSrc}" alt="${window.escapeHTML ? window.escapeHTML(shortName || rawName) : (shortName || rawName)}">` : ''}
+                ${tSrc ? `<img class="product-img" loading="lazy" decoding="async" src="${LAZY_IMG_PLACEHOLDER}" data-src="${tSrc}" alt="${window.escapeHTML ? window.escapeHTML(shortName || rawName) : (shortName || rawName)}">` : ''}
                 ${(p.stock <= 2 && !p.isBundle) ? `<span class="se-card-badge">${p.stock <= 0 ? 'OUT OF STOCK' : `ONLY ${p.stock} LEFT`}</span>` : ''}
               </div>
             </a>
@@ -506,8 +550,8 @@
 
       // Apply HTML based on visibility
       if (!productObserver) {
-        if (topGrid) topGrid.innerHTML = topGridHtml;
-        if (secondGrid) secondGrid.innerHTML = secondGridHtml;
+        if (topGrid) { topGrid.innerHTML = topGridHtml; observeVisibleProductImages(topGrid); }
+        if (secondGrid) { secondGrid.innerHTML = secondGridHtml; observeVisibleProductImages(secondGrid); }
         updateCarouselArrows(topGrid);
         updateCarouselArrows(secondGrid);
       } else {

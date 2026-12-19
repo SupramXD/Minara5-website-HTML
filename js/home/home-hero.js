@@ -35,7 +35,6 @@
     logoHeaderMobileHeight: 36,
     logoHomeDesktopWidth: 1200,
     logoHomeMobileWidth: 100,
-    showGiftsButton: false,
     hideRightImageDesktop: true
   };
 
@@ -64,12 +63,6 @@
     const picR = document.getElementById("picR");
 
     if (!imgL || !imgR || !hero) return;
-
-    const bagsContainer = document.getElementById("bagsContainer");
-    const mobileBags = document.querySelector(".mobile-bags");
-    const showGifts = activeSettings.showGiftsButton !== false;
-    if (bagsContainer) bagsContainer.style.display = showGifts ? "" : "none";
-    if (mobileBags) mobileBags.style.display = showGifts ? "" : "none";
 
     // Dynamic logo dimensions connection
     const logo = document.getElementById("logo");
@@ -390,7 +383,6 @@ setTimeout(async () => {
         logoHeaderMobileHeight: data.logoHeaderMobileHeight !== undefined ? Number(data.logoHeaderMobileHeight) : 36,
         logoHomeDesktopWidth: data.logoHomeDesktopWidth !== undefined ? Number(data.logoHomeDesktopWidth) : 1200,
         logoHomeMobileWidth: data.logoHomeMobileWidth !== undefined ? Number(data.logoHomeMobileWidth) : 88,
-        showGiftsButton: data.showGiftsButton !== false,
         hideRightImageDesktop: !!data.hideRightImageDesktop
       };
       localStorage.setItem("minara_hero_settings", JSON.stringify(liveSettings));

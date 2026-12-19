@@ -66,7 +66,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const imgR = document.getElementById('imgR');
   const secondHero = document.getElementById('secondHero');
   const secImgR = document.getElementById('secImgR');
-  const bagsBtn = document.getElementById('bagsBtn');
   const logo = document.getElementById('logo');
   const topbar = document.getElementById('topbar');
 
@@ -77,14 +76,12 @@ document.addEventListener('DOMContentLoaded', () => {
   let secImgRBottom = 0;
   let secImgLTop = 0;
   let secWrapHeight = 0;
-  let bagsBtnHeight = 0;
   let logoHeight = 0;
   let topbarHeight = 45; // Default header height
   let windowHeight = 0;
   let mobileView = false;
 
   // State tracking for style guards
-  let lastBagsBtnState = ""; // "fixed" or "absolute"
   let lastLogoState = "";    // "fixed" or "absolute"
 
   function measure() {
@@ -116,9 +113,6 @@ document.addEventListener('DOMContentLoaded', () => {
       secWrapHeight = 720;
     }
 
-    if (bagsBtn) {
-      bagsBtnHeight = bagsBtn.offsetHeight;
-    }
     if (logo) {
       logoHeight = logo.offsetHeight || logo.getBoundingClientRect().height;
     }
@@ -185,23 +179,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (logo) logo.classList.remove('locked-white-zone');
       // --- DESKTOP LOGIC ---
       const fixedOffset = 48;
-      const bottom = y + fixedOffset + bagsBtnHeight;
+      const bottom = y + fixedOffset;
       const shouldBeAbsolute = bottom >= heroBottom + 45;
-
-      // 1. bagsBtn styling guard (locks at first hero bottom)
-      if (shouldBeAbsolute) {
-        if (lastBagsBtnState !== "absolute") {
-          bagsBtn.style.position = 'absolute';
-          bagsBtn.style.top = (heroBottom - bagsBtnHeight) + 'px';
-          lastBagsBtnState = "absolute";
-        }
-      } else {
-        if (lastBagsBtnState !== "fixed") {
-          bagsBtn.style.position = 'fixed';
-          bagsBtn.style.top = fixedOffset + 'px';
-          lastBagsBtnState = "fixed";
-        }
-      }
 
       // 2. logo styling guard on DESKTOP:
       // Locks at bottom of FIRST hero (heroBottom). Does NOT show on second hero image on desktop.
@@ -336,7 +315,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (lastLogoState && (lastLogoState.startsWith("desktop-") || lastLogoState.startsWith("fixed-"))) {
       lastLogoState = "";
     }
-    lastBagsBtnState = "";
 
     // Update desktop tagline visibility on scroll
     updateSecondHeroTaglineDesktop();
@@ -464,15 +442,4 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  const giftsBtn = document.getElementById('bagsBtn');
-  if (giftsBtn) {
-    giftsBtn.addEventListener('mouseenter', () => {
-      shopNow.style.opacity = "1";
-      shopNow.style.left = "0";
-    });
-    giftsBtn.addEventListener('mouseleave', () => {
-      shopNow.style.opacity = "";
-      shopNow.style.left = "";
-    });
-  }
 })();

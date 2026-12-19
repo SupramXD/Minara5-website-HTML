@@ -10,7 +10,7 @@ const { execFileSync } = require('child_process');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const PAGES = ['index.html', 'catalog.html', 'about.html', 'contact.html', 'returns-shipping.html',
-  'terms.html', 'privacy.html', 'track-order.html', 'social media.html', 'fragrances.html', 'product.html'];
+  'terms.html', 'privacy.html', 'social media.html', 'fragrances.html', 'product.html'];
 // 404.html is served for any bad URL: noindex by design, so it is checked separately below.
 const TRANSACTIONAL = ['checkout.html', 'success.html', 'cancel.html'];
 

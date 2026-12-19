@@ -1127,7 +1127,7 @@ window.PERFUME_NOTE_LIBRARY = [
       if (!file || !window.currentEditCustomisations || !window.currentEditCustomisations[idx]) return;
 
       try {
-        const mainBase64 = await compressImage(file, 1200, 0.90);
+        const mainBase64 = await compressImage(file, 1600, 0.95);
         const thumbBase64 = await compressImage(file, 800, 0.85);
 
         window.currentEditCustomisations[idx].image = mainBase64;
@@ -1192,7 +1192,7 @@ window.PERFUME_NOTE_LIBRARY = [
       const file = event.target.files[0];
       if (!file) return;
       try {
-        const compressedBase64 = await compressImage(file, 1200, 0.90);
+        const compressedBase64 = await compressImage(file, 1600, 0.95);
         window.currentEditGalleryImages[idx] = compressedBase64;
         window.renderEditGallerySlots();
       } catch (err) {
@@ -1467,11 +1467,11 @@ window.PERFUME_NOTE_LIBRARY = [
       if (fileInput) {
         window.logAdminSave("Compressing main image file upload...");
         try {
-          mainImageBase64 = await compressImage(fileInput, 1200, 0.90);
+          mainImageBase64 = await compressImage(fileInput, 1600, 0.95);
           thumbImageBase64 = await compressImage(fileInput, 800, 0.85);
           // Higher-resolution copy for the product-page hover close-up. compressImage
           // never upscales, so a small upload simply keeps its own size here.
-          zoomImageBase64 = await compressImage(fileInput, 2400, 0.88);
+          zoomImageBase64 = await compressImage(fileInput, 2400, 0.95);
           window.logAdminSave("File compressed successfully.");
         } catch (compressErr) {
           window.logAdminSave("Image compression error: " + compressErr.message, true);
@@ -1784,11 +1784,11 @@ window.PERFUME_NOTE_LIBRARY = [
       if (fileInput) {
         try {
           if (typeof window.compressImage === 'function') {
-            mainImageBase64 = await window.compressImage(fileInput, 1200, 0.90);
+            mainImageBase64 = await window.compressImage(fileInput, 1600, 0.95);
             thumbImageBase64 = await window.compressImage(fileInput, 800, 0.85);
             // Higher-resolution copy for the product-page hover close-up (up to 2400px;
             // compressImage never upscales, so a small upload keeps its own size).
-            zoomImageBase64 = await window.compressImage(fileInput, 2400, 0.88);
+            zoomImageBase64 = await window.compressImage(fileInput, 2400, 0.95);
           }
         } catch (compressErr) {
           console.error(compressErr);

@@ -3344,10 +3344,6 @@ function renderOrderConfirmation(order, orderId) {
         Questions? WhatsApp us on <a href="${whatsappHref}" style="color:#111111;text-decoration:underline;">${escapeMailHtml(MAIL_WHATSAPP)}</a> and we'll sort it out right away.
       </p>
 
-      <div style="text-align:center;margin:0 0 30px;">
-        <a href="${MAIL_SITE_URL}/track-order.html" style="display:inline-block;border:1px solid #111111;color:#111111;${sans}font-size:8px;font-weight:bold;letter-spacing:2.6px;text-transform:uppercase;text-decoration:none;padding:13px 26px;">Track Your Order</a>
-      </div>
-
 
     </div>
 
@@ -3396,7 +3392,6 @@ function renderOrderConfirmation(order, orderId) {
     "Waybill sent by SMS and email.",
     "",
     `Questions? WhatsApp ${MAIL_WHATSAPP} (${whatsappHref}) and we'll sort it out right away.`,
-    `Track your order: ${MAIL_SITE_URL}/track-order.html`,
     "",
     "Studio Extrait - blended and bottled in South Africa.",
     "Independent label. Not affiliated with any other fragrance house.",

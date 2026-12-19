@@ -446,8 +446,7 @@
       logoMobileSpawn: -50,
       logoMobileSpawn2: 50,
       logoMobileStick: 0,
-      logoMobileX: 0,
-      showGiftsButton: true
+      logoMobileX: 0
     };
 
     let secondHeroSettings = {
@@ -526,7 +525,6 @@
       document.getElementById("logoHomeDesktopWidth").value = s.logoHomeDesktopWidth !== undefined ? s.logoHomeDesktopWidth : 1200;
       document.getElementById("logoHomeMobileWidth").value = s.logoHomeMobileWidth !== undefined ? s.logoHomeMobileWidth : 88;
       
-      document.getElementById("heroShowGiftsButton").checked = s.showGiftsButton !== false;
       document.getElementById("heroHideRightImageDesktop").checked = !!s.hideRightImageDesktop;
       
       if (window.updateLogoSliders) {
@@ -765,7 +763,6 @@
               logoHeaderMobileHeight: data.logoHeaderMobileHeight !== undefined ? Number(data.logoHeaderMobileHeight) : 36,
               logoHomeDesktopWidth: data.logoHomeDesktopWidth !== undefined ? Number(data.logoHomeDesktopWidth) : 1200,
               logoHomeMobileWidth: data.logoHomeMobileWidth !== undefined ? Number(data.logoHomeMobileWidth) : 88,
-              showGiftsButton: data.showGiftsButton !== false,
               hideRightImageDesktop: !!data.hideRightImageDesktop
             };
             // One-time repair for the old predictPath bug: a desktop upload could be
@@ -898,7 +895,6 @@
       logoHeaderMobileHeight: parseInt(document.getElementById("logoHeaderMobileHeight").value) || 36,
       logoHomeDesktopWidth: parseInt(document.getElementById("logoHomeDesktopWidth").value) || 1200,
       logoHomeMobileWidth: parseInt(document.getElementById("logoHomeMobileWidth").value) || 88,
-      showGiftsButton: document.getElementById("heroShowGiftsButton") ? document.getElementById("heroShowGiftsButton").checked : true,
       hideRightImageDesktop: document.getElementById("heroHideRightImageDesktop") ? document.getElementById("heroHideRightImageDesktop").checked : false,
       timestamp: new Date().toISOString()
     };

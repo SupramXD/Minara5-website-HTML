@@ -629,66 +629,6 @@
       filter: invert(0%) !important;
     }
 
-    /* DESKTOP GIFTS */
-    #bagsContainer {
-      position: relative;
-      width: 100%;
-      height: 0;
-    }
-
-    #bagsBtn {
-      position: fixed;
-      top: 48px;
-      left: 30px;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #000;
-      text-decoration: none;
-      z-index: 900;
-      transition: opacity .25s ease;
-    }
-
-    /* unified fade */
-    #bagsBtn:hover {
-      opacity: 0.8 !important;
-    }
-
-    #shopNow {
-      opacity: 0;
-      /* stays hidden until JS triggers */
-      margin-left: 4px;
-      left: 6px;
-      position: relative;
-      transition: opacity .3s ease, left .3s ease;
-    }
-
-    /* âŒ REMOVED RULE THAT MADE SHOP NOW ALWAYS SHOW
-#bagsBtn:hover #shopNow {opacity:1;left:0;}
-*/
-
-    /* MOBILE GIFTS */
-    .mobile-bags {
-      display: none;
-      position: absolute;
-      top: 20px;
-      left: 20px;
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      z-index: 900;
-    }
-
-    .mobile-bags a {
-      color: #000;
-      text-decoration: none;
-    }
-
-    /* REMOVED RULE THAT MADE SHOP NOW ALWAYS SHOW */
-    #bagsBtn span {
-      display: none;
-    }
-
     /* SLIDEOUT MENU — HIGH FASHION RICK OWENS AESTHETIC */
     .slideout {
       position: fixed;
@@ -722,7 +662,7 @@
     .close-btn {
       position: absolute;
       top: 22px;
-      right: 24px;
+      left: 24px;
       cursor: pointer;
       color: #000000;
       opacity: 0.85;
@@ -781,10 +721,6 @@
         display: none !important;
       }
 
-      #bagsBtn {
-        display: none;
-      }
-
       .hero {
         display: block;
         height: auto;
@@ -810,9 +746,6 @@
         max-height: 36vh;
       }
 
-      .mobile-bags {
-        display: block;
-      }
     }
 
     /* DESKTOP ONLY */
