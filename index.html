@@ -88,7 +88,7 @@
 
   <link rel="modulepreload" href="header.js?v=20261215">
 
-  <link rel="stylesheet" href="home.css?v=20261220">
+  <link rel="stylesheet" href="home.css?v=20261220_2">
   <script>
     (function () {
       try {
@@ -374,7 +374,7 @@
     </div>
   </section>
 
-  <script src="js/home/home-hero.js?v=20261220"></script>
+  <script src="js/home/home-hero.js?v=20261220_2"></script>
 
   <section class="home-products-section">
     <div class="products-header-center" style="padding: 0 20px; margin-top: 32px; margin-bottom: 20px; text-align: center;">
@@ -493,19 +493,28 @@
       </div>
     </div>
 
-    <!-- Taller Full-Width Hero Image Below Text Blocks -->
+    <!-- Taller Full-Width Hero Image Below Text Blocks.
+         Desktop: one full-width image (unchanged). Mobile: two stacked tiles - Shop Men on
+         top, Shop Women under it - each with its own mobile-compressed WebP. -->
     <div class="second-hero-left-wrap">
-      <img id="secImgL" src="images/second-hero/studio-extrait-perfumes.avif" alt="Studio Extrait Fragrances"
+      <img id="secImgL" src="images/second-hero/studio-extrait-perfumes.avif" alt="Studio Extrait Fragrances" loading="lazy" decoding="async"
         onload="if(typeof window.updateLogoPosition === 'function') { window.updateLogoPosition(); }">
+
+      <div class="second-hero-mobile-pair">
+        <a href="catalog.html?gender=men" class="second-hero-mobile-tile" aria-label="Shop men's fragrances">
+          <img src="images/second-hero/men-mobile.webp" width="1280" height="1024" alt="Studio Extrait men's extrait de parfum" loading="lazy" decoding="async">
+          <span class="second-hero-mobile-tile-label">Shop Men</span>
+        </a>
+        <a href="catalog.html?gender=women" class="second-hero-mobile-tile" aria-label="Shop women's fragrances">
+          <img src="images/second-hero/women-mobile.webp" width="1280" height="1024" alt="Studio Extrait women's extrait de parfum" loading="lazy" decoding="async">
+          <span class="second-hero-mobile-tile-label">Shop Women</span>
+        </a>
+      </div>
     </div>
 
     <div class="second-hero-cta-group">
       <a href="catalog.html" class="second-hero-tagline">Discover Your Signature</a>
       <a href="catalog.html" class="bottom-catalog-long-btn">VIEW FULL CATALOG</a>
-      <div class="second-hero-mobile-cta">
-        <div class="second-hero-mobile-tagline">EXTRAIT GRADE QUALITY</div>
-        <a href="catalog.html" class="hero-1-cta-btn">SHOP BEST SELLERS</a>
-      </div>
     </div>
 
     <div id="secImgRWrapper" style="display: none;">

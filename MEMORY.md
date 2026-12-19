@@ -184,6 +184,7 @@
 - **Image caching (fixed 2026-09-15)**: `firebase.json` gave *every* image `max-age=604800`, so a photo swapped in the admin (same file name, e.g. `images/products/<id>.webp`) stayed stale for days for all visitors and the CDN. Now `images/products/**`, `images/hero/**` and `images/second-hero/**` are served `public, max-age=0, must-revalidate` (cheap 304 revalidation), while static art keeps the long cache. On top of that, admin-editable images get a `?v=<version>` tag from the row's own Firestore `timestamp`: `window.minaraVersionedImage()` + `minaraRegisterImageVersions()` + `minaraDecorateProductImages()` in `header.js` (registered inside `loadLiveProducts()`, applied in the `applyLiveStock` hooks of `home-products.js`/`catalog-grid.js` and in `product-core.js`), and `minaraDecorateHeroImages()` for `home-hero.js` (hero/second-hero settings `timestamp`). Versioning is idempotent and covers cards, gallery, customisation thumbs, bundle picker, cart and search because the decorators rewrite the product objects. NOTE: images reach the live site through GitHub Pages (see the pipeline note above) - a push is enough, `firebase deploy` is not required for customers. The hosting-side headers only apply to `minara5.web.app`; on the custom domain Cloudflare controls TTLs, so the `?v=` versioning is what makes new photos appear immediately (Cloudflare misses on a new query string - verified).
 - **Track Order removed from header + mobile slideout (2026-12-15):** every page's top-bar `<li>… TRACK ORDER</li>` nav item and the `TRACK ORDER` link inside `#menuPanel`'s INFORMATION group are deleted (13 HTML pages incl. `index.html`, `product.html`, `checkout.html`). On 2026-12-20 the rest was removed too: the account dropdown `MY ORDERS` link, the footer nav `TRACK ORDER` link + its dot, the footer social-icon Track Order glyph, the 404 page link, `track-order.html` itself (and its sitemap / llms.txt / llms-full.txt / verify-llms / verify-seo entries), and the "Track Your Order" button + text line in the order-confirmation email (`functions/index.js`, needs a functions deploy).
 - **2026-12-20 owner batch (homepage + product pages + mobile menu):** (1) the homepage `#homeTestimonials` "Customers are saying" card now sits directly after `#secondHero` (between the second hero image and the "MAKE THEM REMEMBER" product slide); it used to sit below the second product slide. (2) The slideout `.close-btn` is on the LEFT (`left: 24px`, was `right: 24px`) in `home.css`, `catalog.css`, `product.css` and every page's inline `<style>`, so the X sits where the hamburger opened it. (3) Slideout labels are "MEN" / "WOMEN" (was MEN'S / WOMEN'S) on every page. (4) "Gifts" nav links (desktop header + slideout) and the hidden `GIFTS 'SHOP NOW` hero button (`#bagsContainer`, `.mobile-bags`, `showGiftsButton` in `home-hero.js` / `hero_settings.json` / `home-main.js` / the admin toggle) are removed - `catalog.html?gender=gifts` still renders if linked directly. (5) Catalog mobile grid: `repeat(2, minmax(0, 1fr))` + `min-width: 0` on `.catalog-item` / `.product-info` / `.product-price-action-row`, `.product-price-block { flex-wrap: wrap }` and a narrower `.add-to-cart-btn` (9px / 0.08em / 6px padding) so a nowrap "CREATE BUNDLE" button can no longer widen column 2 off the right edge. (6) Product thumbnails load visible-first: `home-products.js` + `catalog-grid.js` render `img.product-img` with a 1x1 placeholder `src` and the real URL in `data-src`; `observeVisibleProductImages(root)` (IntersectionObserver, rootMargin 100px, clipped by the carousel scroller) swaps `src` in only when a card is visible, so a cold load no longer downloads every off-screen thumb. (7) Product-page image quality raised: admin uploads are `compressImage(file, 1600, 0.95)` for main / gallery / customisation and `2400, 0.95` for zoom (`js/admin/admin-products.js`, was 1200/0.90 and 2400/0.88); every existing main `images/products/<id>.webp` was re-encoded 1600px q97 from its `_zoom` copy where present (78-129KB, was 37-88KB) and any zoom copy under 80KB re-encoded q98 (larger zoom copies left as uploaded); the bundle art stays at 1200px q90 (~129KB, it is a dense collage). Re-applied after rebasing onto the admin's 42 product commits (2026-12-20: paco-rabanne-s-invictus + dior-s-sauavage added, all products re-photographed). Cache tokens bumped to `20261220` (`home.css`, `home-hero.js`, `home-main.js`, `home-products.js` on index.html; `catalog.css` + `catalog-grid.js` on catalog.html; `product.css` on product.html; `admin-products.js` + `admin-settings.js` on admin.html). `fragrances.html` regenerated with `node tools/build-fragrance-index.js` (it was stale since 2026-12-13).
+- **Second hero: mobile = two stacked Shop tiles (2026-12-20, later pass):** under 900px `#secondHero` shows `.second-hero-mobile-pair` inside `.second-hero-left-wrap` instead of the single image - two equal 5:4 tiles: top = `images/second-hero/men-mobile.webp` with a "Shop Men" white CTA box linking `catalog.html?gender=men`, bottom = `images/second-hero/women-mobile.webp` with "Shop Women" linking `catalog.html?gender=women`. Both mobile assets are 1280x1024 WebP q80 (men 89KB, cropped from the 237KB `images/second-hero/men-studio-extrait.jpg` original the owner added; women 112KB, cropped from the current second-hero photo `studio-extrait-perfumes.avif`). Desktop is unchanged: the single `#secImgL` (`left.avif`) plus the tagline + VIEW FULL CATALOG CTA. `js/home/home-hero.js` second-hero controller now early-returns on mobile and removes `#secImgL` src so phones never download the desktop photo; the old mobile-only CTA (`.second-hero-mobile-cta` / `.second-hero-mobile-tagline`) was removed and `.second-hero-cta-group` is hidden under 900px. `second_hero_settings.json.mobileImage` now points at `women-mobile.webp`. `home.css` + `home-hero.js` bumped to `?v=20261220_2` in index.html.
 - **Hero desktop/mobile image split fixed (2026-12-15):** the first hero's desktop upload could be recorded as `images/hero/mobile.<ext>` because `predictPath` inferred the slot name from the default path, and `studio-extrait-extrait-fragrances.avif` contains no `"left"` - so both `leftImage` and `mobileImage` ended up pointing at the mobile file in Firestore and `hero_settings.json` (the desktop file itself was written correctly to `images/hero/left.jpg`). `predictPath` now takes an explicit `role` (`"left"`/`"right"`/`"mobile"`, used by both the local helper in `admin-settings.js` and `window.predictPath` in `admin-utils.js`), `hero_settings.json` now has `leftImage: "images/hero/left.jpg"` (timestamp bumped), and the admin hero loader self-repairs a stale doc where `leftImage === mobileImage` and matches `/mobile.<ext>` by probing `images/hero/left.{jpg,webp,avif,png}`. Cache tokens: `admin-utils.js` + `admin-settings.js` `?v=20261215`.
 - **Hero originals backup (2026-12-14)**: the pre-admin hero photos were never deleted - the Dec 2026 admin upload ADDED `images/hero/left.jpg` + `images/hero/mobile.jpg` (one photo, same blob in both fields) and `hero_settings.json` (commit `a0247a3`) was repointed to them. The originals stay live on disk as `images/hero/left.avif` (297 KB) and `images/hero/mobile.avif` (215 KB), both 2560x1440, byte-identical to the `studio-extrait-*.avif` / `left.webp` copies; `rightImage` never changed. `hero-originals/hero-desktop-left-original.jpg` + `hero-mobile-original.jpg` are JPG copies (ImageMagick `magick <avif> -quality 92 <jpg>`), because AVIF opens in browsers but not in most desktop/editor viewers. **Restored 2026-12-14:** `images/hero/left.jpg` now holds the original photo again (converted from `left.avif`, `magick ... -strip -quality 88`, 2560x1440, 488 KB) and `hero_settings.json` `timestamp` was bumped to `2026-12-14T14:55:42.000Z` so the `?v=` cache key changes; `mobile.jpg` was left as the admin's latest upload.
 - **Product-page hover close-up + higher-res `image_zoom` (2026-12-14):** hovering a gallery photo on `product.html` (desktop pointers only - `(hover:hover) and (pointer:fine)`, width > 900px) opens a floating **Amazon-style close-up panel** beside the photo (2.4×, `#galleryZoomPopup` appended to `<body>`, `position: fixed`, sized to the image, capped 260-460px) plus a `.gallery-zoom-lens` rectangle on the photo marking the region shown - the photo itself is never scaled in place (the first cut that morning, 2026-12-14, did in-place `transform-origin` zoom and was replaced the same day). `js/product/product-gallery.js` wraps each slide in `.gallery-slide` (square clipping frame, `css/product/product-layout.css?v=20261214_2`); the panel image loads lazily on first `pointerenter` (hidden until loaded), re-renders on every `pointermove` and window `scroll`, and hides on `pointerleave`/`pointercancel`/`resize`. Bundle products keep their plain `<img>` markup (`product-bundle.css` shows them uncropped) and the mobile swipe slider hides the lens + panel (`display:none !important`) - no hover exists there. The panel shows **`image_zoom`** when the hovered slide is the product's main photo (compared by path ignoring `?v=`, so a customisation photo can never show the wrong bottle), otherwise the photo itself; a 404 falls back to the catalogue image. `image_zoom` is produced by the admin upload (`compressImage(file, 2400, 0.95)`, never upscaled - `js/admin/admin-products.js`, add + edit forms), written to the product doc, uploaded by `syncToGithub` `saveProduct` to `images/products/<id>_zoom.<ext>` (`functions/index.js`; `deleteProductImageFiles` already removes every `<id>_*`), versioned by `header.js` (`minaraDecorateProductImages` + `loadLiveProducts` path registration) and mirrored by `tools/pull-firestore-to-repo.js`. Existing products have no `image_zoom` yet - their close-up uses the 1200px catalogue photo until the photo is re-uploaded in the admin. **Server half needs `firebase deploy --only functions:syncToGithub`**. `header.js?v=` bumped to `20261214` across all 14 pages.
@@ -294,6 +295,63 @@
 - Studio Extrait Icon Svg only logo.svg
 - Studio Extrait Icon Svg.svg
 - Zurich Ultra Black Extended Regular.otf
+- _apply_sh1.js
+- _apply_sh1_log.txt
+- _apply_sh2.js
+- _apply_sh2_log.txt
+- _apply_sh3.js
+- _apply_sh3_log.txt
+- _apply_sh4.js
+- _apply_sh4_log.txt
+- _mem_sh.js
+- _mem_sh_log.txt
+- _mem_sh_upd.txt
+- _p_box-0.png
+- _p_box-1.png
+- _p_box.png
+- _p_boxw-0.png
+- _p_boxw-1.png
+- _p_boxw.png
+- _p_men.png
+- _p_men_bg.png
+- _p_men_final.png
+- _p_men_lbl-0.png
+- _p_men_lbl-1.png
+- _p_scrim.png
+- _p_women.png
+- _p_women_bg.png
+- _p_women_final.png
+- _sh_css_block.txt
+- _t_men78.webp
+- _t_men82.webp
+- _t_men86.webp
+- _t_wom78.webp
+- _t_wom82.webp
+- _t_wom86.webp
+- _v_adminsec.txt
+- _v_braces.txt
+- _v_csslines.txt
+- _v_deadrefs.txt
+- _v_diff.txt
+- _v_diff_idx.txt
+- _v_dims.txt
+- _v_dims2.txt
+- _v_finalsizes.txt
+- _v_homecss.txt
+- _v_imgs.txt
+- _v_men_crop_center.jpg
+- _v_men_final.jpg
+- _v_mobile_preview.jpg
+- _v_perfumes_preview.jpg
+- _v_second.txt
+- _v_seo.txt
+- _v_st2.txt
+- _v_stat.txt
+- _v_syntax.txt
+- _v_tsizes.txt
+- _v_women_crop_c.jpg
+- _v_women_crop_ne.jpg
+- _v_women_final.jpg
 - a7f3c19d84b2e065d1c47a93be5f2018.txt
 - about.html
 - admin.css
@@ -353,7 +411,6 @@
 - js/product/product-seo.js
 - llms-full.txt
 - llms.txt
-- men studio extrait.jpg
 - menu.svg
 - minara 5 transparent 2.svg
 - minara 5 transparent.svg

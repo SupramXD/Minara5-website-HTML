@@ -1461,26 +1461,8 @@
       .second-hero-cta-group .bottom-catalog-long-btn {
         display: none !important;
       }
-      .second-hero-mobile-cta {
-        display: flex !important;
-        flex-direction: column;
-        align-items: center;
-        gap: 14px;
-        text-align: center;
-      }
-      .second-hero-mobile-tagline {
-        font-family: 'Gotham Narrow Bold', sans-serif;
-        font-size: 10px;
-        font-weight: 600;
-        letter-spacing: 0.18em;
-        color: #ffffff;
-        text-transform: uppercase;
-        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
-        line-height: 1.5;
-      }
-    }
-    @media (min-width: 901px) {
-      .second-hero-mobile-cta {
+      /* Mobile CTA lives on the two Shop tiles now, so the old overlay is hidden. */
+      .second-hero-cta-group {
         display: none !important;
       }
     }
@@ -2217,6 +2199,12 @@
       transition: transform 0.3s ease;
     }
 
+    /* Desktop keeps the single full-width second-hero image. The mobile pair of
+       Shop tiles only appears under 900px (see the mobile media query below). */
+    .second-hero-mobile-pair {
+      display: none;
+    }
+
     @media (max-width: 900px) {
       .products-header-center {
         padding-left: 10px !important;
@@ -2281,6 +2269,90 @@
       }
     }
 
+
+    /* MOBILE SECOND HERO: two stacked Shop tiles (men on top, women under it)
+       replace the single image. Both use the same 5:4 frame so they take the
+       same amount of space; each label sits in the site's white CTA box over
+       a soft bottom scrim. */
+    @media (max-width: 900px) {
+      .second-hero-left-wrap {
+        min-height: 0;
+        height: auto;
+      }
+
+      .second-hero-left-wrap #secImgL {
+        display: none !important;
+      }
+
+      .second-hero-mobile-pair {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .second-hero-mobile-pair .second-hero-mobile-tile {
+        position: relative;
+        display: block;
+        width: 100%;
+        aspect-ratio: 5 / 4;
+        overflow: hidden;
+        background: #0c0c0c;
+        color: #ffffff;
+        text-decoration: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      .second-hero-mobile-pair .second-hero-mobile-tile + .second-hero-mobile-tile {
+        border-top: 1px solid rgba(255, 255, 255, 0.16);
+      }
+
+      .second-hero-mobile-pair .second-hero-mobile-tile img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 50% !important;
+        display: block;
+        transition: transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1);
+      }
+
+      .second-hero-mobile-pair .second-hero-mobile-tile::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.12) 34%, rgba(0, 0, 0, 0) 62%);
+        pointer-events: none;
+        z-index: 1;
+      }
+
+      .second-hero-mobile-pair .second-hero-mobile-tile:active img {
+        transform: scale(1.03);
+      }
+
+      .second-hero-mobile-pair .second-hero-mobile-tile-label {
+        position: absolute;
+        left: 50%;
+        bottom: 20px;
+        transform: translateX(-50%);
+        z-index: 2;
+        display: inline-block;
+        padding: 13px 30px;
+        background: rgba(255, 255, 255, 0.94);
+        color: #000000;
+        font-family: 'Gotham Narrow Bold', sans-serif;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        white-space: nowrap;
+        transition: background 0.25s ease;
+      }
+
+      .second-hero-mobile-pair .second-hero-mobile-tile:active .second-hero-mobile-tile-label {
+        background: #ffffff;
+      }
+    }
     @media (max-width: 480px) {
       .products-header-center h2 {
         font-size: 10.5px !important;

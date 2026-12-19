@@ -1,7 +1,7 @@
 {
   "leftImage": "images/second-hero/left.avif",
   "rightImage": "images/second-hero/right.avif",
-  "mobileImage": "images/second-hero/mobile.webp",
+  "mobileImage": "images/second-hero/women-mobile.webp",
   "leftFlex": 1.4,
   "leftScale": 1,
   "leftX": 50,

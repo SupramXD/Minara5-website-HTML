@@ -304,9 +304,16 @@
 
     if (!imgL || !hero) return;
 
-    const imageSrc = isMobile
-      ? (settings.mobileImage || settings.leftImage || "images/second-hero/studio-extrait-perfumes.avif")
-      : (settings.leftImage || "images/second-hero/studio-extrait-perfumes.avif");
+    if (isMobile) {
+      // Mobile shows the two stacked Shop tiles in .second-hero-mobile-pair (men on
+      // top, women under it), each with its own mobile-compressed WebP. Clear the
+      // desktop image source so a phone never downloads the full-size desktop photo.
+      if (imgL.getAttribute("src")) imgL.removeAttribute("src");
+      if (imgR) imgR.style.display = "none";
+      return;
+    }
+
+    const imageSrc = settings.leftImage || "images/second-hero/studio-extrait-perfumes.avif";
 
     imgL.onerror = function () {
       this.onerror = null;
@@ -318,9 +325,9 @@
     }
     imgL.style.display = "block";
 
-    const scale = isMobile ? (settings.mobileScale || 1.0) : (settings.leftScale || 1.0);
-    const posX = isMobile ? (settings.mobileX || 50) : (settings.leftX || 50);
-    const posY = isMobile ? (settings.mobileY || 50) : (settings.leftY || 50);
+    const scale = settings.leftScale || 1.0;
+    const posX = settings.leftX || 50;
+    const posY = settings.leftY || 50;
 
     imgL.style.transform = `scale(${scale})`;
     imgL.style.objectPosition = `${posX}% ${posY}%`;
