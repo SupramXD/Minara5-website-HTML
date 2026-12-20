@@ -291,7 +291,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 2,
+    "sortOrder": 3,
     "scentProfile": {
       "keyNotes": [
         {
@@ -352,16 +352,16 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 5,
+    "sortOrder": 2,
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Calabrian Bergamot",
-          "icon": "Perfume Note Icons/Calabrian_Bergamot.webp"
+          "icon": "Perfume Note Icons/Calabrian_Bergamot.webp",
+          "name": "Calabrian Bergamot"
         },
         {
-          "name": "Citron",
-          "icon": "Perfume Note Icons/Citron.webp"
+          "icon": "Perfume Note Icons/Citron.webp",
+          "name": "Citron"
         },
         {
           "icon": "Perfume Note Icons/Sicilian_Orange.webp",
@@ -493,7 +493,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 3,
+    "sortOrder": 4,
     "scentProfile": null
   },
   {
@@ -525,7 +525,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 4,
+    "sortOrder": 5,
     "scentProfile": {
       "keyNotes": [],
       "topNotes": "",
