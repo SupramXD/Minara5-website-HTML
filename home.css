@@ -2299,16 +2299,27 @@
       background: #ffffff;
     }
 
-    /* Same look as the first hero's "97% Scent Mirror" tagline. */
+    /* Same look as the first hero's "97% Scent Match..." tagline. */
     .second-hero-pair .second-hero-tile-caption {
       display: block;
       font-family: 'Gotham Narrow Book', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
       font-size: 11.5px;
       font-weight: 400;
       letter-spacing: 0.08em;
+      line-height: 1.35;
       color: #ffffff;
       text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
-      white-space: nowrap;
+      white-space: normal;
+    }
+
+    /* The men's tile carries a slightly shorter variant on desktop so it never
+       repeats the hero-1 tagline word for word; phones get the full line. */
+    .second-hero-pair .second-hero-tile-caption .cap-desktop {
+      display: inline;
+    }
+
+    .second-hero-pair .second-hero-tile-caption .cap-mobile {
+      display: none;
     }
 
     @media (max-width: 900px) {
@@ -2421,6 +2432,14 @@
 
       .second-hero-pair .second-hero-tile-caption {
         font-size: 11px;
+      }
+
+      .second-hero-pair .second-hero-tile-caption .cap-desktop {
+        display: none;
+      }
+
+      .second-hero-pair .second-hero-tile-caption .cap-mobile {
+        display: inline;
       }
     }
     @media (max-width: 480px) {
