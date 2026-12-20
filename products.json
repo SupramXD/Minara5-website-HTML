@@ -156,7 +156,7 @@
     "id": "creed-s-aventus",
     "nameShort": "Apple Oakmoss",
     "name": "Creed's Aventus",
-    "price": 525,
+    "price": 565,
     "salePrice": null,
     "retailPrice": "5890",
     "stock": 4,
@@ -185,16 +185,16 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Bergamot",
-          "icon": "Perfume Note Icons/Bergamot.webp"
+          "icon": "Perfume Note Icons/Bergamot.webp",
+          "name": "Bergamot"
         },
         {
           "icon": "Perfume Note Icons/Apple.webp",
           "name": "Apple"
         },
         {
-          "name": "Pineapple",
-          "icon": "Perfume Note Icons/Pineapple.webp"
+          "icon": "Perfume Note Icons/Pineapple.webp",
+          "name": "Pineapple"
         },
         {
           "icon": "Perfume Note Icons/Oakmoss.webp",
