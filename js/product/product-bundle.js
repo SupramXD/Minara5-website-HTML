@@ -168,17 +168,14 @@
         nameEl.style.cssText = "font-size: 11px; font-weight: bold; text-transform: uppercase; color: #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;";
         nameEl.textContent = prod.nameShort || prod.name;
 
+        // Bundles do not print an "INSPIRED BY" line (owner request) - dropdown rows
+        // show just the fragrance's own name. inspiredByText is kept for the payload.
         let inspiredByText = formatBrandName(resolveInspiredBy(prod));
         if (!inspiredByText && prod.flair) {
           inspiredByText = prod.flair;
         }
 
-        const subEl = document.createElement("span");
-        subEl.style.cssText = "font-size: 8.5px; color: #777; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px;";
-        subEl.textContent = inspiredByText ? `INSPIRED BY ${inspiredByText.toUpperCase()}` : (prod.flair || "");
-
         textContainer.appendChild(nameEl);
-        if (inspiredByText || prod.flair) textContainer.appendChild(subEl);
 
         leftContainer.appendChild(imgEl);
         leftContainer.appendChild(textContainer);
@@ -210,7 +207,7 @@
           } catch (err) { }
 
           selectedNameEl.textContent = (prod.nameShort || prod.name).toUpperCase();
-          selectedInspiredEl.innerHTML = inspiredByText ? `<span style="opacity: 0.6; font-size: 8px;">INSPIRED BY</span> ${inspiredByText.toUpperCase()}` : "";
+          selectedInspiredEl.innerHTML = ""; // no INSPIRED BY line in bundles
           selectedImgEl.src = thumb;
 
           inputBox.style.display = "none";
@@ -279,19 +276,7 @@
       slot.className = "bundle-choice-slot";
 
       const hasPreselected = selectedScents[i] !== null;
-      let preInspiredText = "";
-      if (hasPreselected) {
-        let isp = selectedScents[i].inspiredBy || "";
-        if (!isp && selectedScents[i].id) {
-          const fullP = activeCatalogFragrances.find(fp => fp.id === selectedScents[i].id);
-          if (fullP) {
-            isp = resolveInspiredBy(fullP);
-          }
-        }
-        if (isp) {
-          preInspiredText = `<span style="opacity: 0.6; font-size: 8px;">INSPIRED BY</span> ` + isp.toUpperCase();
-        }
-      }
+      const preInspiredText = ""; // no INSPIRED BY line in bundles
 
       slot.innerHTML = `
         <div class="bundle-scent-display-box" style="display: ${hasPreselected ? 'flex' : 'none'}; align-items: center; gap: 12px; border: 0.5px solid #000; padding: 12px 15px; margin-bottom: 6px; min-height: 48px; box-sizing: border-box; width: 100%;">
@@ -338,15 +323,7 @@
         selectedImgEl.src = productSelected.image_thumb || productSelected.image;
         selectedNameEl.textContent = (productSelected.nameShort || productSelected.name).toUpperCase() + " - 50ML";
 
-        let inspiredText = "";
-        const match = productSelected.name ? productSelected.name.match(/Inspired\s+by\s+(.+)/i) : null;
-        if (match || (productSelected.id && (productSelected.id.startsWith("inspired-by-") || productSelected.id.startsWith("profile-")))) {
-          const fragranceName = match ? match[1] : productSelected.name;
-          inspiredText = formatBrandName(fragranceName);
-        } else {
-          inspiredText = productSelected.name;
-        }
-        selectedInspiredEl.innerHTML = inspiredText ? `<span style="opacity: 0.6; font-size: 8px;">INSPIRED BY</span> ${inspiredText.toUpperCase()}` : "";
+        selectedInspiredEl.innerHTML = ""; // no INSPIRED BY line in bundles
 
         inputBox.style.display = "none";
         displayBox.style.display = "flex";
@@ -486,13 +463,7 @@
       const row = document.createElement("div");
       row.className = "drawer-item";
 
-      let inspiredText = "";
-      const referenceName = resolveInspiredBy(fp);
-      if (referenceName) {
-        inspiredText = `Inspired by ${formatBrandName(referenceName)}`;
-      } else {
-        inspiredText = fp.name;
-      }
+      const inspiredText = ""; // bundle scent drawer shows no inspired-by reference
 
       const imgSrc = fp.image_thumb || fp.image;
       const ratingData = reviewsMap[fp.id];
@@ -524,7 +495,7 @@
             </div>
             <div class="drawer-item-info" style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0;">
               <span class="drawer-item-name" style="font-family: 'Gotham Narrow Bold', sans-serif; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;">${(fp.nameShort || fp.name).toUpperCase()}</span>
-              <span class="drawer-item-inspired" style="font-size: 9px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;">${inspiredText.toUpperCase()} - 50ML</span>
+              <span class="drawer-item-inspired" style="font-size: 9px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block;">50ML</span>
               ${reviewsHTML}
             </div>
           </div>

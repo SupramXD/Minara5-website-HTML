@@ -364,11 +364,10 @@
         validItems.forEach((entry, idx) => {
           const prod = entry.item;
           const nameTitle = (prod.nameShort || prod.name || `Fragrance #${entry.slotNumber}`).toUpperCase();
+          // Bundles never show an "INSPIRED BY" line (owner request) - only the
+          // flavour label remains for scents that have no designer reference.
           let inspiredSubtitle = "";
-          if (entry.inspiredBy) {
-            const formatted = typeof window.formatBrandName === 'function' ? window.formatBrandName(entry.inspiredBy) : entry.inspiredBy;
-            inspiredSubtitle = `INSPIRED BY ${formatted.toUpperCase()}`;
-          } else if (prod.flair) {
+          if (!entry.inspiredBy && prod.flair) {
             inspiredSubtitle = prod.flair.toUpperCase();
           }
           const isActive = idx === window.bundleScentActiveIndex;

@@ -452,7 +452,7 @@
 
         const typeEl = item.querySelector('.product-type');
         if (typeEl) {
-          typeEl.textContent = p.isBundle ? "50ml extraits · you choose the scents" : "";
+          typeEl.textContent = p.isBundle ? "97% designer scent match" : "";
           typeEl.style.display = p.isBundle ? 'block' : 'none';
         }
 

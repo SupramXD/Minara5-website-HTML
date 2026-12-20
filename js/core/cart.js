@@ -555,7 +555,7 @@
                 const hasOwnTitle = !!clean && !!scentShort && scentShort.toLowerCase() !== clean.toLowerCase();
                 if (match || hasOwnTitle || (scent.id && (scent.id.startsWith("inspired-by-") || scent.id.startsWith("profile-")))) {
                   const fragranceName = match ? match[1] : clean;
-                  inspiredText = `INSPIRED BY ${formatBrandName(fragranceName)}`;
+                  inspiredText = ""; // bundles: no INSPIRED BY line per selected scent
                 }
               }
               
@@ -648,7 +648,7 @@
                 const hasOwnTitle = !!clean && !!scentShort && scentShort.toLowerCase() !== clean.toLowerCase();
                 if (match || hasOwnTitle || (scent.id && (scent.id.startsWith("inspired-by-") || scent.id.startsWith("profile-")))) {
                   const fragranceName = match ? match[1] : clean;
-                  inspiredText = `INSPIRED BY ${formatBrandName(fragranceName)}`;
+                  inspiredText = ""; // bundles: no INSPIRED BY line per selected scent
                 }
               }
               
