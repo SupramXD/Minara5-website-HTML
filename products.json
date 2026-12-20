@@ -266,7 +266,7 @@
     "id": "rabanne-s-one-million",
     "nameShort": "Sweet Cinnamon",
     "name": "Rabanne's One Million",
-    "price": 495,
+    "price": 465,
     "salePrice": null,
     "retailPrice": "2040",
     "stock": 4,
@@ -295,8 +295,8 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "icon": "Perfume Note Icons/Grapefruit.webp",
-          "name": "Grapefruit"
+          "name": "Grapefruit",
+          "icon": "Perfume Note Icons/Grapefruit.webp"
         },
         {
           "icon": "Perfume Note Icons/Sicilian_Orange.webp",
@@ -307,12 +307,12 @@
           "name": "Ceylon Cinnamon"
         },
         {
-          "name": "Amber",
-          "icon": "Perfume Note Icons/Amber.webp"
+          "icon": "Perfume Note Icons/Amber.webp",
+          "name": "Amber"
         },
         {
-          "icon": "Perfume Note Icons/Patchouli.webp",
-          "name": "Patchouli"
+          "name": "Patchouli",
+          "icon": "Perfume Note Icons/Patchouli.webp"
         }
       ],
       "topNotes": "Grapefruit, Blood Mandarin",
