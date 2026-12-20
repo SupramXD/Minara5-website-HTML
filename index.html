@@ -78,17 +78,17 @@
   <link rel="preload" href="Gotham Narrow Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="minara 5 transparent 2.svg" as="image" type="image/svg+xml">
   <link rel="preload" href="minara 5 transparent.svg" as="image" type="image/svg+xml">
-  <!-- Preload device-specific hero images to speed up LCP -->
-  <link rel="preload" href="images/hero/studio-extrait-extrait-fragrances.avif" as="image" type="image/avif"
+  <!-- Preload the live device-specific hero images (hero_settings.json: left.jpg / mobile.jpg) -->
+  <link rel="preload" href="images/hero/left.jpg" as="image" type="image/jpeg"
     media="(min-width: 901px)" fetchpriority="high">
-  <link rel="preload" href="images/hero/studio-extrait-extrait-fragrances-2.avif" as="image" type="image/avif"
+  <link rel="preload" href="images/hero/mobile.jpg" as="image" type="image/jpeg"
     media="(max-width: 900px)" fetchpriority="high">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js">
 
   <link rel="modulepreload" href="header.js?v=20261215">
 
-  <link rel="stylesheet" href="home.css?v=20261220_3">
+  <link rel="stylesheet" href="home.css?v=20261220_4">
   <script>
     (function () {
       try {
@@ -348,23 +348,23 @@
     <picture id="picL" style="flex:1; width:100%; height:100%; display:block;">
       <source media="(max-width: 900px)"
         srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
-      <source media="(min-width: 901px)" srcset="images/hero/left.avif">
-      <img src="images/hero/left.avif" id="imgL" fetchpriority="high" decoding="async" alt="Studio Extrait extrait de parfum — 50ml bottle, dense 25%+ concentration"
+      <source media="(min-width: 901px)" srcset="images/hero/left.jpg">
+      <img src="images/hero/left.jpg" id="imgL" fetchpriority="high" decoding="async" alt="Studio Extrait extrait de parfum — 50ml bottle, dense 25%+ concentration"
         style="width:100%; height:100%; object-fit:cover;"
         onload="if(typeof window.updateLogoPosition === 'function') { window.updateLogoPosition(); }">
     </picture>
     <div id="imgRWrapper" style="position:relative; display:none;">
       <picture id="picR">
-        <source media="(max-width: 900px)" srcset="images/hero/mobile.avif">
-        <source media="(min-width: 901px)" srcset="images/hero/right.jpg">
-        <img src="images/hero/mobile.avif" id="imgR" fetchpriority="high" decoding="async"
+        <source media="(max-width: 900px)" srcset="images/hero/mobile.jpg">
+        <source media="(min-width: 901px)" srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+        <img src="images/hero/mobile.jpg" id="imgR" fetchpriority="high" decoding="async"
           style="width:100%;height:100%;object-fit:cover;"
           onload="if(typeof window.updateLogoPosition === 'function') { window.updateLogoPosition(); }">
       </picture>
     </div>
     <div class="hero-1-scrim"></div>
     <div class="hero-1-cta-group">
-      <div class="hero-1-tagline">97% Scent Replica</div>
+      <div class="hero-1-tagline">97% Scent Mirror</div>
       <div class="hero-1-cta-buttons">
         <a href="catalog.html?gender=men" class="hero-1-cta-btn">Shop Men</a>
         <a href="catalog.html?gender=women" class="hero-1-cta-btn">Shop Women</a>
@@ -372,7 +372,7 @@
     </div>
   </section>
 
-  <script src="js/home/home-hero.js?v=20261220_2"></script>
+  <script src="js/home/home-hero.js?v=20261220_3"></script>
 
   <section class="home-products-section">
     <div class="products-header-center" style="padding: 0 20px; margin-top: 32px; margin-bottom: 20px; text-align: center;">
@@ -491,35 +491,37 @@
       </div>
     </div>
 
-    <!-- Taller Full-Width Hero Image Below Text Blocks.
-         Desktop: one full-width image (unchanged). Mobile: two stacked tiles - Shop Men on
-         top, Shop Women under it - each with its own mobile-compressed WebP. -->
+    <!-- Second hero banners: Shop Men / Shop Women. Side by side on desktop, stacked on
+         phones; desktop gets the full-quality images, phones the compressed WebPs. -->
     <div class="second-hero-left-wrap">
-      <img id="secImgL" src="images/second-hero/studio-extrait-perfumes.avif" alt="Studio Extrait Fragrances" loading="lazy" decoding="async"
-        onload="if(typeof window.updateLogoPosition === 'function') { window.updateLogoPosition(); }">
-
-      <div class="second-hero-mobile-pair">
-        <a href="catalog.html?gender=men" class="second-hero-mobile-tile" aria-label="Studio Extrait men's extrait de parfum">
-          <span class="second-hero-mobile-tile-media">
-            <img src="images/second-hero/men-mobile.webp" width="1280" height="1024" alt="Studio Extrait men's extrait de parfum" loading="lazy" decoding="async">
-            <span class="second-hero-mobile-tile-label">Shop Men</span>
+      <div class="second-hero-pair">
+        <a href="catalog.html?gender=men" class="second-hero-tile" aria-label="Studio Extrait men's extrait de parfum">
+          <span class="second-hero-tile-media">
+            <picture>
+              <source media="(max-width: 900px)" srcset="images/second-hero/men-mobile.webp">
+              <img src="images/second-hero/men-desktop.webp" width="1800" height="1440" alt="Studio Extrait men's extrait de parfum" loading="lazy" decoding="async">
+            </picture>
+            <span class="second-hero-tile-cta">
+              <span class="second-hero-tile-label">Shop Men</span>
+              <span class="second-hero-tile-caption">97% Scent Mirror</span>
+            </span>
           </span>
-          <span class="second-hero-mobile-tile-caption">97% Scent Mirror</span>
         </a>
-        <a href="catalog.html?gender=women" class="second-hero-mobile-tile" aria-label="Studio Extrait women's extrait de parfum">
-          <span class="second-hero-mobile-tile-media">
-            <img src="images/second-hero/women-mobile.webp" width="1280" height="1024" alt="Studio Extrait women's extrait de parfum" loading="lazy" decoding="async">
-            <span class="second-hero-mobile-tile-label">Shop Women</span>
+        <a href="catalog.html?gender=women" class="second-hero-tile" aria-label="Studio Extrait women's extrait de parfum">
+          <span class="second-hero-tile-media">
+            <picture>
+              <source media="(max-width: 900px)" srcset="images/second-hero/women-mobile.webp">
+              <img src="images/second-hero/studio-extrait-perfumes.avif" width="1605" height="1108" alt="Studio Extrait women's extrait de parfum" loading="lazy" decoding="async">
+            </picture>
+            <span class="second-hero-tile-cta">
+              <span class="second-hero-tile-label">Shop Women</span>
+              <span class="second-hero-tile-caption">Outlasts Designer Original</span>
+            </span>
           </span>
-          <span class="second-hero-mobile-tile-caption">Outlasts Designer Original</span>
         </a>
       </div>
     </div>
 
-    <div class="second-hero-cta-group">
-      <a href="catalog.html" class="second-hero-tagline">Discover Your Signature</a>
-      <a href="catalog.html" class="bottom-catalog-long-btn">VIEW FULL CATALOG</a>
-    </div>
 
     <div id="secImgRWrapper" style="display: none;">
       <img id="secImgR" style="display: none;"

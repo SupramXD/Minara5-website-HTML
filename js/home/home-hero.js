@@ -8,9 +8,9 @@
 // ==========================================
 (function () {
   let settings = {
-    leftImage: "images/hero/left.avif",
+    leftImage: "images/hero/left.jpg",
     rightImage: "images/hero/right.jpg",
-    mobileImage: "images/hero/mobile.avif",
+    mobileImage: "images/hero/mobile.jpg",
     leftFlex: 1.3,
     leftScale: 1.0,
     leftX: 67,
@@ -83,7 +83,7 @@
     const initStyle = document.getElementById("minara-logo-init-style");
 
     if (isMobile) {
-      const targetMobileSrc = activeSettings.mobileImage || "images/hero/studio-extrait-extrait-fragrances-2.avif";
+      const targetMobileSrc = activeSettings.mobileImage || "images/hero/mobile.jpg";
       if (picR) {
         const source = picR.querySelector("source[media*='max-width']");
         if (source && source.getAttribute("srcset") !== targetMobileSrc) {
@@ -153,7 +153,7 @@
         imgL.style.setProperty("object-fit", "cover", "important");
         imgL.style.setProperty("display", "block", "important");
 
-        const targetLeftSrc = activeSettings.leftImage || "images/hero/studio-extrait-extrait-fragrances.avif";
+        const targetLeftSrc = activeSettings.leftImage || "images/hero/left.jpg";
         if (picL) {
           const source = picL.querySelector("source[media*='min-width']");
           if (source && source.getAttribute("srcset") !== targetLeftSrc) {
@@ -195,7 +195,7 @@
         imgL.style.setProperty("object-fit", "cover", "important");
         imgL.style.setProperty("display", "block", "important");
 
-        const targetLeftSrc = activeSettings.leftImage || "images/hero/studio-extrait-extrait-fragrances.avif";
+        const targetLeftSrc = activeSettings.leftImage || "images/hero/left.jpg";
         if (picL) {
           const source = picL.querySelector("source[media*='min-width']");
           if (source && source.getAttribute("srcset") !== targetLeftSrc) {
@@ -217,7 +217,7 @@
             minSource.setAttribute("srcset", targetRightSrc);
           }
           const maxSource = picR.querySelector("source[media*='max-width']");
-          const mobileSrc = activeSettings.mobileImage || "images/hero/mobile.avif";
+          const mobileSrc = activeSettings.mobileImage || "images/hero/mobile.jpg";
           if (maxSource && maxSource.getAttribute("srcset") !== mobileSrc) {
             maxSource.setAttribute("srcset", mobileSrc);
           }
@@ -363,9 +363,9 @@ setTimeout(async () => {
     if (response.ok) {
       const data = await response.json();
       const liveSettings = {
-        leftImage: data.leftImage || "images/hero/studio-extrait-extrait-fragrances.avif",
+        leftImage: data.leftImage || "images/hero/left.jpg",
         rightImage: data.rightImage || "images/hero/right.png",
-        mobileImage: data.mobileImage || "images/hero/studio-extrait-extrait-fragrances-2.avif",
+        mobileImage: data.mobileImage || "images/hero/mobile.jpg",
         leftFlex: data.leftFlex !== undefined ? Number(data.leftFlex) : 1.3,
         leftScale: data.leftScale !== undefined ? Number(data.leftScale) : 1.0,
         leftX: data.leftX !== undefined ? Number(data.leftX) : 50,

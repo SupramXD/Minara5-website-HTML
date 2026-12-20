@@ -2199,10 +2199,116 @@
       transition: transform 0.3s ease;
     }
 
-    /* Desktop keeps the single full-width second-hero image. The mobile pair of
-       Shop tiles only appears under 900px (see the mobile media query below). */
-    .second-hero-mobile-pair {
-      display: none;
+    /* SECOND HERO BANNERS: the Shop Men / Shop Women pair. Desktop shows the two
+       tiles side by side inside the full-width frame; phones stack them. Each tile
+       is a photo with the white Shop button and a tagline right under it. */
+    .second-hero-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      height: 100%;
+    }
+
+    .second-hero-pair .second-hero-tile {
+      position: relative;
+      display: block;
+      height: 100%;
+      overflow: hidden;
+      background: #0c0c0c;
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    .second-hero-pair .second-hero-tile + .second-hero-tile {
+      border-left: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .second-hero-pair .second-hero-tile-media {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .second-hero-pair .second-hero-tile-media picture {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .second-hero-pair .second-hero-tile-media img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 42% !important;
+      display: block;
+      transition: transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1);
+    }
+
+    /* Keep the woman's face (right of frame) and some blossom in the women's tile. */
+    .second-hero-pair .second-hero-tile:last-child .second-hero-tile-media img {
+      object-position: 62% 28% !important;
+    }
+
+    .second-hero-pair .second-hero-tile-media::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0.14) 36%, rgba(0, 0, 0, 0) 64%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .second-hero-pair .second-hero-tile:hover .second-hero-tile-media img {
+      transform: scale(1.03);
+    }
+
+    .second-hero-pair .second-hero-tile-cta {
+      position: absolute;
+      left: 50%;
+      bottom: 44px;
+      transform: translateX(-50%);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 13px;
+      width: max-content;
+      max-width: 92%;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .second-hero-pair .second-hero-tile-label {
+      display: inline-block;
+      padding: 15px 36px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #000000;
+      font-family: 'Gotham Narrow Bold', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: background 0.25s ease;
+    }
+
+    .second-hero-pair .second-hero-tile:hover .second-hero-tile-label {
+      background: #ffffff;
+    }
+
+    /* Same look as the first hero's "97% Scent Mirror" tagline. */
+    .second-hero-pair .second-hero-tile-caption {
+      display: block;
+      font-family: 'Gotham Narrow Book', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+      font-size: 11.5px;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      color: #ffffff;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
     }
 
     @media (max-width: 900px) {
@@ -2270,107 +2376,51 @@
     }
 
 
-    /* MOBILE SECOND HERO: two stacked Shop tiles (men on top, women under it)
-       replace the single image. Both use the same 5:4 photo frame so they take the
-       same amount of space; each carries a white CTA box over the photo and a short
-       caption line under it. */
+    /* MOBILE SECOND HERO: the two Shop tiles stack (Shop Men on top, Shop Women under
+       it) with the same 5:4 photo frame; button + caption sit at the bottom of each. */
     @media (max-width: 900px) {
       .second-hero-left-wrap {
         min-height: 0;
         height: auto;
       }
 
-      .second-hero-left-wrap #secImgL {
-        display: none !important;
-      }
-
-      .second-hero-mobile-pair {
+      .second-hero-pair {
         display: flex;
         flex-direction: column;
-        width: 100%;
+        height: auto;
       }
 
-      .second-hero-mobile-pair .second-hero-mobile-tile {
-        display: block;
-        width: 100%;
-        background: #ffffff;
-        color: #111111;
-        text-decoration: none;
-        -webkit-tap-highlight-color: transparent;
+      .second-hero-pair .second-hero-tile {
+        height: auto;
       }
 
-      .second-hero-mobile-pair .second-hero-mobile-tile + .second-hero-mobile-tile {
-        border-top: 1px solid rgba(0, 0, 0, 0.08);
+      .second-hero-pair .second-hero-tile + .second-hero-tile {
+        border-left: 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
       }
 
-      .second-hero-mobile-pair .second-hero-mobile-tile-media {
-        position: relative;
-        display: block;
-        width: 100%;
+      .second-hero-pair .second-hero-tile-media {
+        height: auto;
         aspect-ratio: 5 / 4;
         overflow: hidden;
-        background: #0c0c0c;
       }
 
-      .second-hero-mobile-pair .second-hero-mobile-tile-media img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+      .second-hero-pair .second-hero-tile-media img {
         object-position: 50% 50% !important;
-        display: block;
-        transition: transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1);
       }
 
-      .second-hero-mobile-pair .second-hero-mobile-tile-media::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(to top, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.12) 34%, rgba(0, 0, 0, 0) 62%);
-        pointer-events: none;
-        z-index: 1;
-      }
-
-      .second-hero-mobile-pair .second-hero-mobile-tile:active .second-hero-mobile-tile-media img {
-        transform: scale(1.03);
-      }
-
-      .second-hero-mobile-pair .second-hero-mobile-tile-label {
-        position: absolute;
-        left: 50%;
+      .second-hero-pair .second-hero-tile-cta {
         bottom: 20px;
-        transform: translateX(-50%);
-        z-index: 2;
-        display: inline-block;
+        gap: 11px;
+      }
+
+      .second-hero-pair .second-hero-tile-label {
         padding: 13px 30px;
-        background: rgba(255, 255, 255, 0.94);
-        color: #000000;
-        font-family: 'Gotham Narrow Bold', sans-serif;
         font-size: 10.5px;
-        font-weight: 700;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-        white-space: nowrap;
-        transition: background 0.25s ease;
       }
 
-      .second-hero-mobile-pair .second-hero-mobile-tile:active .second-hero-mobile-tile-label {
-        background: #ffffff;
-      }
-
-      .second-hero-mobile-pair .second-hero-mobile-tile-caption {
-        display: block;
-        padding: 14px 16px 15px;
-        background: #ffffff;
-        color: #666666;
-        font-family: 'Gotham Narrow Book', Helvetica, Arial, sans-serif;
-        font-size: 10.5px;
-        font-weight: 400;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-        text-align: center;
-        line-height: 1.35;
+      .second-hero-pair .second-hero-tile-caption {
+        font-size: 11px;
       }
     }
     @media (max-width: 480px) {
