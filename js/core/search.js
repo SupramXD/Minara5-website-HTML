@@ -5,13 +5,15 @@
   // inspired by. That reference is normally written "Inspired by X", but the admin
   // product form lets an owner type just "YSL's Libre" there, so a short name that
   // DIFFERS from `name` also makes this an inspired-by product (fixed 2026-12-11).
-  function isInspiredProduct(clean, id, nameShort) {
+  function isInspiredProduct(clean, id, nameShort, isBundle) {
+    if (isBundle === true || isBundle === 'true') return false;
     const shortName = nameShort ? String(nameShort).replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
     const hasOwnTitle = !!clean && !!shortName && shortName.toLowerCase() !== String(clean).toLowerCase();
     return hasOwnTitle || (id && (id.startsWith("inspired-by-") || id.startsWith("profile-")));
   }
 
-  window.formatInspiredNameHTML = function(name, id, nameShort) {
+  window.formatInspiredNameHTML = function(name, id, nameShort, isBundle) {
+    const isBundleProduct = isBundle === true || isBundle === 'true';
     if (!name) return "";
     let clean = name.replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim();
     const match = clean.match(/^inspired\s+by\s+(.+)/i);
@@ -26,14 +28,15 @@
       });
     };
 
-    if (match || isInspiredProduct(clean, id, nameShort)) {
+    if (!isBundleProduct && (match || isInspiredProduct(clean, id, nameShort, isBundle))) {
       const fragranceName = match ? match[1] : clean;
       return `<span style="font-family:'Gotham Narrow Bold', sans-serif; font-weight: 700; font-size: 11.5px; text-transform: uppercase; color: #111111; display: block; margin-bottom: 2px;">${nameShort || clean}</span><span style="font-family:'Gotham Narrow Bold', sans-serif; font-size: 8px; font-weight: bold; color: #777777; letter-spacing: 1.2px; text-transform: uppercase; display: block;">INSPIRED BY <i style="font-family:'Gotham Narrow Bold', sans-serif; font-style: italic; font-weight: 500; font-size: 11.5px; text-transform: uppercase; color: #111111; letter-spacing: 0.5px; display: inline-block;">${formatBrandName(fragranceName)}</i></span>`;
     }
     return `<span style="font-family:'Gotham Narrow Bold', sans-serif; font-weight: 700; font-size: 11.5px; text-transform: uppercase; color: #111111; display: block;">${nameShort || clean}</span>`;
   };
 
-  window.formatCartInspiredNameHTML = function(name, id, nameShort) {
+  window.formatCartInspiredNameHTML = function(name, id, nameShort, isBundle) {
+    const isBundleProduct = isBundle === true || isBundle === 'true';
     if (!name) return "";
     let clean = name.replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim();
     const match = clean.match(/^inspired\s+by\s+(.+)/i);
@@ -48,7 +51,7 @@
       });
     };
 
-    if (match || isInspiredProduct(clean, id, nameShort)) {
+    if (!isBundleProduct && (match || isInspiredProduct(clean, id, nameShort, isBundle))) {
       const fragranceName = match ? match[1] : clean;
       return `<span style="font-family:'Gotham Narrow Bold', sans-serif; font-weight: 700; font-size: 11px; display: block; text-transform: uppercase; color: #111111; margin-bottom: 2px;">${nameShort || clean}</span><span style="font-size: 8px; font-weight: bold; color: #777777; letter-spacing: 1px; display: block;">INSPIRED BY <i style="font-family:'Gotham Narrow Bold', sans-serif; font-style: italic; font-weight: 500; font-size: 11px; text-transform: uppercase; color: #111111; letter-spacing: 0.5px; display: inline-block;">${formatBrandName(fragranceName)}</i></span>`;
     }
@@ -625,7 +628,7 @@
       card.innerHTML = `
         <img src="${imgUrl}" class="search-grid-card-img" alt="${p.name}">
         <div class="search-grid-card-info" style="width: 100%;">
-          ${window.formatInspiredNameHTML(p.name, p.id, p.nameShort)}
+          ${window.formatInspiredNameHTML(p.name, p.id, p.nameShort, p.isBundle)}
           <span class="search-grid-card-price" style="display: block; margin-top: 4px;">R${formattedPrice}</span>
         </div>
       `;
@@ -663,7 +666,7 @@
       card.innerHTML = `
         <img src="${imgUrl}" class="search-grid-card-img" alt="${p.name}">
         <div class="search-grid-card-info" style="width: 100%;">
-          ${window.formatInspiredNameHTML(p.name, p.id, p.nameShort)}
+          ${window.formatInspiredNameHTML(p.name, p.id, p.nameShort, p.isBundle)}
           <span class="search-grid-card-price" style="display: block; margin-top: 4px;">R${formattedPrice}</span>
         </div>
       `;
@@ -1022,7 +1025,7 @@
       <div class="search-card" style="cursor: pointer;" onclick="window.location.href='${detailUrl}'">
         <img src="${imgUrl}" class="search-card-img" alt="${product.name}">
         <div class="search-card-info">
-          <span class="search-card-title" style="display: block;">${window.formatInspiredNameHTML(product.name, product.id, product.nameShort)}</span>
+          <span class="search-card-title" style="display: block;">${window.formatInspiredNameHTML(product.name, product.id, product.nameShort, product.isBundle)}</span>
           <span class="search-card-price" style="display: block; margin-top: 5px;">R${formattedPrice}</span>
           <span class="search-link-btn" style="margin-top: 10px; width: fit-content; display: inline-block;">VIEW FRAGRANCE</span>
         </div>
@@ -1080,7 +1083,7 @@
       <div class="search-card" style="cursor: pointer;" onclick="window.location.href='${detailUrl}'">
         <img src="${imgUrl}" class="search-card-img" alt="${closestProduct.name}">
         <div class="search-card-info">
-          <span class="search-card-title" style="display: block;">${window.formatInspiredNameHTML(closestProduct.name, closestProduct.id, closestProduct.nameShort)}</span>
+          <span class="search-card-title" style="display: block;">${window.formatInspiredNameHTML(closestProduct.name, closestProduct.id, closestProduct.nameShort, closestProduct.isBundle)}</span>
           <span class="search-card-price" style="display: block; margin-top: 5px;">R${formattedPrice}</span>
           <span class="search-link-btn" style="margin-top: 10px; width: fit-content; display: inline-block;">EXPLORE MATCH</span>
         </div>
@@ -1130,7 +1133,7 @@
       <div class="search-card" style="cursor: pointer;" onclick="window.location.href='${detailUrl}'">
         <img src="${imgUrl}" class="search-card-img" alt="${bestSeller.name}">
         <div class="search-card-info">
-          <span class="search-card-title" style="display: block;">${window.formatInspiredNameHTML(bestSeller.name, bestSeller.id, bestSeller.nameShort)}</span>
+          <span class="search-card-title" style="display: block;">${window.formatInspiredNameHTML(bestSeller.name, bestSeller.id, bestSeller.nameShort, bestSeller.isBundle)}</span>
           <span class="search-card-price" style="display: block; margin-top: 5px;">R${formattedPrice}</span>
           <span class="search-link-btn" style="margin-top: 10px; width: fit-content; display: inline-block;">EXPLORE BEST SELLER</span>
         </div>

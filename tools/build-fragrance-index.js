@@ -25,6 +25,8 @@ const abs = (u) => (!u ? SITE + '/images/second-hero/left.jpg'
   : /^https?:/i.test(u) ? u : SITE + '/' + String(u).replace(/^\/+/, ''));
 
 function referenceOf(p) {
+  // Bundles never print an "Inspired by" reference (the bundle name is its tagline).
+  if (p && (p.isBundle === true || p.isBundle === 'true')) return null;
   const full = String(p.name || '').trim();
   const m = full.match(/Inspired\s+by\s+(.+)/i);
   const shortName = String(p.nameShort || '').trim();

@@ -87,8 +87,9 @@
     var id = p.id;
     var url = SITE + '/product.html?id=' + encodeURIComponent(id);
     var shortName = (p.nameShort || p.name || 'Fragrance').toString().trim();
-    var ref = parseReference(p.name, p.nameShort);
     var isBundle = p.isBundle === true || p.isBundle === 'true';
+    // Bundles never carry an "Inspired by" reference (owner request 2026-12-20).
+    var ref = isBundle ? null : parseReference(p.name, p.nameShort);
     var price = Number(p.price || 0);
     var stock = Number(p.stock || 0);
     var inStock = stock > 0;

@@ -673,7 +673,8 @@
       const shortName = p.nameShort ? String(p.nameShort).replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
       const match = rawName.match(/Inspired\s+by\s+(.+)/i);
       const hasOwnTitle = !!rawName && !!shortName && shortName.toLowerCase() !== rawName.toLowerCase();
-      let isInspired = !!match || hasOwnTitle || !!(p.id && (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-")));
+      // Bundles never carry an "inspired by" reference (the bundle name is its tagline).
+      let isInspired = !p.isBundle && (!!match || hasOwnTitle || !!(p.id && (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-"))));
       let inspiredFragranceName = "";
       if (isInspired) {
         inspiredFragranceName = match ? match[1] : rawName;

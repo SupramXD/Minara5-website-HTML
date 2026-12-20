@@ -436,7 +436,8 @@
         const shortName = p.nameShort ? String(p.nameShort).replace(/<br>/gi, ' ').replace(/\s+/g, ' ').trim() : "";
         const inspiredMatch = rawName.match(/^inspired\s+by\s+(.+)/i);
         const hasOwnTitle = !!rawName && !!shortName && shortName.toLowerCase() !== rawName.toLowerCase();
-        const isInspired = !!inspiredMatch || hasOwnTitle || (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-"));
+        // Bundles never carry an "inspired by" reference (the bundle name is its tagline).
+        const isInspired = !p.isBundle && (!!inspiredMatch || hasOwnTitle || (p.id.startsWith("inspired-by-") || p.id.startsWith("profile-")));
         const retailVal = window.getRetailNumber ? window.getRetailNumber(p.retailPrice) : null;
         const retailRText = window.formatRetailLabel ? window.formatRetailLabel(p.retailPrice) : '';
 
@@ -485,7 +486,7 @@
           inspiredEl.innerHTML = `<span style="font-family:'Gotham Narrow Bold', sans-serif; font-size: 7px; font-weight: bold; color: #999999; letter-spacing: 1.2px; text-transform: uppercase; display: block; margin-bottom: 1px;">INSPIRED BY</span><i style="font-family:'Gotham Narrow Bold', sans-serif; font-style: italic; font-weight: 500; font-size: 9.5px; text-transform: uppercase; color: #444444; letter-spacing: 0.5px; display: block; margin-bottom: 6px;">${formatBrandName(fragranceName)}${retailVal ? ` <span class="hp-retail-price">${retailRText}</span>` : ''}</i>`;
           inspiredEl.style.display = 'block';
         } else {
-          titleEl.textContent = p.isBundle ? "PICK ANY 2 50ML" : (shortName || rawName);
+          titleEl.textContent = (p.isBundle && !shortName) ? "PICK ANY 2 50ML" : (shortName || rawName);
           titleEl.style.fontSize = "12px";
           titleEl.style.color = "#111111";
           titleEl.style.fontFamily = "'Gotham Narrow Bold', sans-serif";
