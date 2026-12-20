@@ -67,7 +67,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 7,
+    "sortOrder": 8,
     "scentProfile": {
       "keyNotes": [
         {
@@ -120,7 +120,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 8,
+    "sortOrder": 4,
     "scentProfile": {
       "keyNotes": [
         {
@@ -128,16 +128,16 @@
           "icon": "Perfume Note Icons/Lavender.webp"
         },
         {
-          "name": "Sicilian Orange",
-          "icon": "Perfume Note Icons/Sicilian_Orange.webp"
+          "icon": "Perfume Note Icons/Sicilian_Orange.webp",
+          "name": "Sicilian Orange"
         },
         {
           "name": "Orange Blossom",
           "icon": "Perfume Note Icons/Orange_Blossom.webp"
         },
         {
-          "name": "Vanilla",
-          "icon": "Perfume Note Icons/Vanilla.webp"
+          "icon": "Perfume Note Icons/Vanilla.webp",
+          "name": "Vanilla"
         },
         {
           "name": "Jasmine",
@@ -413,7 +413,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 6,
+    "sortOrder": 7,
     "scentProfile": {
       "keyNotes": [],
       "topNotes": "",
@@ -493,7 +493,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 4,
+    "sortOrder": 5,
     "scentProfile": null
   },
   {
@@ -525,7 +525,7 @@
     ],
     "isBundle": false,
     "bundleSize": 0,
-    "sortOrder": 5,
+    "sortOrder": 6,
     "scentProfile": {
       "keyNotes": [],
       "topNotes": "",
