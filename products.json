@@ -217,7 +217,7 @@
     "id": "burberry-s-goddess",
     "nameShort": "Vanilla Cacao",
     "name": "Burberry's Goddess",
-    "price": 495,
+    "price": 465,
     "salePrice": null,
     "retailPrice": "R2800",
     "stock": 4,
@@ -246,8 +246,8 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "icon": "Perfume Note Icons/Vanilla.webp",
-          "name": "Vanilla"
+          "name": "Vanilla",
+          "icon": "Perfume Note Icons/Vanilla.webp"
         },
         {
           "icon": "Perfume Note Icons/Lavender.webp",
