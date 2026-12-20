@@ -469,14 +469,16 @@
         const topupPrice = Math.max(0, effectivePrice - perExtraBottle);
         const saleNowHtml = `<span class="sale-price sale-now">R${formatPrice(effectivePrice)}</span>`;
         const regularHtml = `<span class="sale-price">R${formatPrice(regularPrice)}</span>`;
+        // On sale: the price the shopper pays sits on the LEFT in the saving blue and
+        // the old regular price follows on the RIGHT, struck through, smaller and
+        // top-aligned (owner request 2026-12-20).
+        const wasHtml = `<span class="original-price">R${formatPrice(regularPrice)}</span>`;
         if (!p.isBundle) {
-          const normalHtml = hasSale
-            ? `<span class="original-price">R${formatPrice(regularPrice)}</span>${saleNowHtml}`
-            : regularHtml;
+          const normalHtml = hasSale ? `${saleNowHtml}${wasHtml}` : regularHtml;
           priceHtml = `<span class="js-price-empty" style="display:inline-flex;align-items:center;gap:8px;">${normalHtml}</span><span class="sale-price js-bundle-price">R${formatPrice(topupPrice)}</span><span class="original-price js-bundle-was">R${formatPrice(regularPrice)}</span>`;
         } else {
           priceHtml = hasSale
-            ? `<span class="original-price">R${formatPrice(regularPrice)}</span>${saleNowHtml}`
+            ? `${saleNowHtml}${wasHtml}`
             : regularHtml;
         }
 

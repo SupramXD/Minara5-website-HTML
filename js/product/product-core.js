@@ -364,10 +364,13 @@
         validItems.forEach((entry, idx) => {
           const prod = entry.item;
           const nameTitle = (prod.nameShort || prod.name || `Fragrance #${entry.slotNumber}`).toUpperCase();
-          // Bundles never show an "INSPIRED BY" line (owner request) - only the
-          // flavour label remains for scents that have no designer reference.
+          // The scent tabs inside the bundle still name the designer scent each bottle
+          // mirrors (restored 2026-12-20 - only the homepage bundle card drops it).
           let inspiredSubtitle = "";
-          if (!entry.inspiredBy && prod.flair) {
+          if (entry.inspiredBy) {
+            const formatted = typeof window.formatBrandName === 'function' ? window.formatBrandName(entry.inspiredBy) : entry.inspiredBy;
+            inspiredSubtitle = `INSPIRED BY ${formatted.toUpperCase()}`;
+          } else if (prod.flair) {
             inspiredSubtitle = prod.flair.toUpperCase();
           }
           const isActive = idx === window.bundleScentActiveIndex;
@@ -749,10 +752,11 @@
         const hasDiscount = localStorage.getItem("minara_discount_5") === "active";
         const shownPrice = hasDiscount ? Math.round(effectivePrice * 0.95) : effectivePrice;
 
-        // A sale price keeps the regular price on the line, struck through, and
-        // shows the price the customer pays in the site's saving blue.
+        // A sale price shows the price the customer pays in the site's saving blue on
+        // the LEFT and the regular price after it on the RIGHT, struck through,
+        // smaller and top-aligned (owner request 2026-12-20).
         if (salePriceVal !== null) {
-          priceEl.innerHTML = `<span class="price-was" style="text-decoration:line-through; color:#9ca3af; font-weight:400; font-size:0.55em; margin-right:10px; letter-spacing:0;">R${formatPrice(regularPrice)}</span><span class="price-now" style="color:#1106e8;">R${formatPrice(shownPrice)}</span>`;
+          priceEl.innerHTML = `<span class="price-pair" style="display:inline-flex; align-items:flex-start; gap:9px; white-space:nowrap;"><span class="price-now" style="color:#1106e8;">R${formatPrice(shownPrice)}</span><span class="price-was" style="text-decoration:line-through; color:#9ca3af; font-weight:400; font-size:0.6em; line-height:1.15; letter-spacing:0;">R${formatPrice(regularPrice)}</span></span>`;
         } else {
           priceEl.textContent = `R${formatPrice(shownPrice)}`;
         }

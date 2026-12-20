@@ -1279,11 +1279,15 @@
       color: #111111;
     }
 
+    /* Sale price sits on the LEFT (blue), the struck regular price follows on the
+       RIGHT, smaller and top-aligned with it. */
     .hp-price-block .original-price {
       text-decoration: line-through;
       color: #6B7280;
       font-weight: 400;
-      font-size: 0.9em;
+      font-size: 0.75em;
+      line-height: 1.15;
+      align-self: flex-start;
     }
     .hp-price-block .sale-price.sale-now { color: #1106e8; }
     .js-bundle-price, .js-bundle-was { display: none !important; }

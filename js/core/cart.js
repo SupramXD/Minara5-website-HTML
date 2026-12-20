@@ -555,7 +555,8 @@
                 const hasOwnTitle = !!clean && !!scentShort && scentShort.toLowerCase() !== clean.toLowerCase();
                 if (match || hasOwnTitle || (scent.id && (scent.id.startsWith("inspired-by-") || scent.id.startsWith("profile-")))) {
                   const fragranceName = match ? match[1] : clean;
-                  inspiredText = ""; // bundles: no INSPIRED BY line per selected scent
+                  // Each chosen bundle fragrance names the designer scent it mirrors.
+                  inspiredText = `INSPIRED BY ${formatBrandName(fragranceName)}`;
                 }
               }
               
@@ -592,7 +593,9 @@
           const regularItemPrice = hasItemSale ? itemOriginalBase + (Number(item.priceExtra) || 0) : itemPrice;
           const perExtra = Number(pricing.twoBottleDiscount) || 0;
           const isBundleItem = isCartBundleItem(item);
-          const strike = (value) => `<span style="text-decoration: line-through; opacity: 0.5; margin-right: 6px;">R${getFormattedPrice(value)}</span>`;
+          // The price the shopper pays (blue) comes FIRST and the struck "before"
+          // price follows on the right, smaller and top-aligned.
+          const strike = (value) => `<span style="text-decoration: line-through; opacity: 0.5; margin-left: 6px; font-size: 0.85em; vertical-align: top;">R${getFormattedPrice(value)}</span>`;
           const blue = (value) => `<span style="color: #1106e8; font-weight: bold;">R${getFormattedPrice(value)}</span>`;
           let displayPrice = `R${getFormattedPrice(itemPrice)}`;
           if (bundleQualify && !isBundleItem) {
@@ -605,18 +608,18 @@
             const priceBlocks = [];
             if (fullUnitsInThisItem > 0) {
               const fullHtml = hasItemSale
-                ? strike(regularItemPrice) + blue(itemPrice)
+                ? blue(itemPrice) + strike(regularItemPrice)
                 : `R${getFormattedPrice(itemPrice)}`;
               priceBlocks.push(`<div style="white-space:nowrap;">${fullUnitsInThisItem > 1 ? fullUnitsInThisItem + ' × ' : ''}${fullHtml}</div>`);
             }
             if (discountedUnits > 0) {
-              priceBlocks.push(`<div style="white-space:nowrap;">${discountedUnits > 1 ? discountedUnits + ' × ' : ''}${strike(hasItemSale ? regularItemPrice : itemPrice)}${blue(salePrice)}</div>`);
+              priceBlocks.push(`<div style="white-space:nowrap;">${discountedUnits > 1 ? discountedUnits + ' × ' : ''}${blue(salePrice)}${strike(hasItemSale ? regularItemPrice : itemPrice)}</div>`);
             }
             if (priceBlocks.length > 0) displayPrice = priceBlocks.join('');
           } else if (hasDiscount || hasItemSale) {
             const shownPrice = hasDiscount ? Math.round(itemPrice * 0.95) : itemPrice;
             const struckPrice = hasItemSale ? regularItemPrice : itemPrice;
-            displayPrice = strike(struckPrice) + blue(shownPrice);
+            displayPrice = blue(shownPrice) + strike(struckPrice);
           }
           
           
@@ -648,7 +651,8 @@
                 const hasOwnTitle = !!clean && !!scentShort && scentShort.toLowerCase() !== clean.toLowerCase();
                 if (match || hasOwnTitle || (scent.id && (scent.id.startsWith("inspired-by-") || scent.id.startsWith("profile-")))) {
                   const fragranceName = match ? match[1] : clean;
-                  inspiredText = ""; // bundles: no INSPIRED BY line per selected scent
+                  // Each chosen bundle fragrance names the designer scent it mirrors.
+                  inspiredText = `INSPIRED BY ${formatBrandName(fragranceName)}`;
                 }
               }
               

@@ -195,11 +195,12 @@
       if (priceEl) {
         // The upsell/"2nd bottle" price is NEVER shown here — it belongs to the upsell
         // catalog only (?topup=1 with a bottle already in the bag).
-        // A product sale price keeps the regular price struck through and puts the
-        // price paid in the site's saving blue.
+        // A product sale price puts the price paid in the site's saving blue on the
+        // LEFT and the regular price after it on the RIGHT, struck through, smaller
+        // and top-aligned (owner request 2026-12-20).
         const strikePrice = originalPrice !== null ? originalPrice : (window.activeDiscount ? totalPrice : null);
         if (strikePrice !== null && strikePrice > finalPrice) {
-          priceEl.innerHTML = `<span style="text-decoration:line-through; color:#9ca3af; font-weight:400; font-size:0.58em; margin-right:10px; letter-spacing:0;">R ${strikePrice.toLocaleString()}</span><span style="color:#1106e8;">R ${Math.round(finalPrice).toLocaleString()}</span>`;
+          priceEl.innerHTML = `<span style="display:inline-flex; align-items:flex-start; gap:9px; white-space:nowrap;"><span style="color:#1106e8;">R ${Math.round(finalPrice).toLocaleString()}</span><span style="text-decoration:line-through; color:#9ca3af; font-weight:400; font-size:0.6em; line-height:1.15; letter-spacing:0;">R ${strikePrice.toLocaleString()}</span></span>`;
         } else {
           priceEl.textContent = `R ${finalPrice.toLocaleString()}`;
         }
