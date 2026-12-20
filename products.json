@@ -500,7 +500,7 @@
     "id": "paco-rabanne-s-invictus",
     "nameShort": "Abandonded Beach",
     "name": "Paco Rabanne's Invictus",
-    "price": 495,
+    "price": 465,
     "salePrice": null,
     "retailPrice": "2100",
     "stock": 4,
@@ -526,6 +526,14 @@
     "isBundle": false,
     "bundleSize": 0,
     "sortOrder": 4,
-    "scentProfile": null
+    "scentProfile": {
+      "keyNotes": [],
+      "topNotes": "",
+      "topNotesDesc": "The first notes you smell",
+      "middleNotes": "",
+      "middleNotesDesc": "The heart of the perfume",
+      "baseNotes": "",
+      "baseNotesDesc": "The notes that linger all day"
+    }
   }
 ]
