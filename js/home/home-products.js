@@ -578,6 +578,34 @@
       }
     };
 
+    // Sale price, live from Firestore. Admin -> Catalog & Inventory writes `salePrice`
+    // to the product document the moment it is saved, while products.json only catches
+    // up after the GitHub sync + deploy. A valid live sale (0 < salePrice < price) is
+    // therefore applied to the card at once, and one that was emptied in the admin
+    // (no live sale) is cleared again - but only when the live document carries the
+    // same regular price, so a divergent/older Firestore copy can never wipe a sale
+    // that came from products.json.
+    const applyLiveSalePrice = (target, live) => {
+      if (!target || !live) return false;
+      const price = Number(target.price);
+      if (!isFinite(price) || price <= 0) return false;
+      const rawSale = live.salePrice;
+      const liveSale = (rawSale !== undefined && rawSale !== null && isFinite(Number(rawSale)) && Number(rawSale) > 0 && Number(rawSale) < price) ? Number(rawSale) : null;
+      const current = (target.salePrice !== undefined && target.salePrice !== null && isFinite(Number(target.salePrice)) && Number(target.salePrice) > 0) ? Number(target.salePrice) : null;
+      if (liveSale !== null) {
+        if (current === liveSale) return false;
+        target.salePrice = liveSale;
+        return true;
+      }
+      const livePrice = Number(live.price);
+      const livePriceKnown = live.price !== undefined && live.price !== null && live.price !== '' && isFinite(livePrice) && livePrice > 0;
+      if (current !== null && livePriceKnown && livePrice === price) {
+        target.salePrice = null;
+        return true;
+      }
+      return false;
+    };
+
     // Firestore is the source of truth for stock (main + each customisation block).
     // Override the static/local stock with live values so admin changes appear for
     // every visitor immediately, without a redeploy.
@@ -595,6 +623,7 @@
           p.stock = Number(l.stock);
           changed = true;
         }
+        if (applyLiveSalePrice(p, l)) changed = true;
         if (Array.isArray(l.customisations) && Array.isArray(p.customisations)) {
           for (let i = 0; i < p.customisations.length; i++) {
             const lc = l.customisations[i] || l.customisations.find(x => String(x.label || '') === String(p.customisations[i].label || ''));
@@ -734,6 +763,7 @@
                 nameShort: p.nameShort,
                 name: p.name,
                 price: p.price,
+                salePrice: p.salePrice,
                 retailPrice: p.retailPrice,
                 stock: p.stock,
                 image: p.image,
@@ -793,6 +823,10 @@
                   nameShort: p.nameShort || "",
                   name: p.name,
                   price: p.price,
+                  // The sale price MUST survive this rebuild: dropping it here is what
+                  // made a card show the regular price on the homepage while the catalog
+                  // page (which keeps the whole cached row) showed the sale correctly.
+                  salePrice: (p.salePrice !== undefined && p.salePrice !== null && Number(p.salePrice) > 0) ? Number(p.salePrice) : null,
                   retailPrice: p.retailPrice || null,
                   stock: p.stock,
                   image: p.image,
@@ -802,6 +836,7 @@
                   flairText: p.flairText || "",
                   flairColor: p.flairColor || "",
                   invisibleFlair: p.invisibleFlair || "",
+                  customisations: (p.customisations && Array.isArray(p.customisations)) ? p.customisations : [],
                   isBundle: !!p.isBundle,
                   bundleSize: Number(p.bundleSize) || 0,
                   sortOrder: p.sortOrder !== undefined && p.sortOrder !== null ? Number(p.sortOrder) : null,

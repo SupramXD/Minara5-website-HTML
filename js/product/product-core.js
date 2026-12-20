@@ -1252,6 +1252,19 @@
             const l = liveList && liveList.find ? liveList.find(x => x.id === data.id) : null;
             if (l) {
               if (l.stock !== undefined && l.stock !== null && l.stock !== '') data.stock = Number(l.stock);
+              // Live sale price: a valid Firestore sale (0 < salePrice < price) shows on
+              // the product page the moment the admin saves it - before the GitHub sync
+              // and hosting deploy refresh products.json. Clearing the sale in the admin
+              // (no live sale + the same regular price) puts the normal price back.
+              const liveSaleRaw = l.salePrice;
+              const liveSale = (liveSaleRaw !== undefined && liveSaleRaw !== null && isFinite(Number(liveSaleRaw)) && Number(liveSaleRaw) > 0 && Number(liveSaleRaw) < Number(data.price)) ? Number(liveSaleRaw) : null;
+              const livePriceNum = Number(l.price);
+              const livePriceKnown = l.price !== undefined && l.price !== null && l.price !== '' && isFinite(livePriceNum) && livePriceNum > 0;
+              if (liveSale !== null) {
+                data.salePrice = liveSale;
+              } else if (livePriceKnown && livePriceNum === Number(data.price)) {
+                data.salePrice = null;
+              }
               if (Array.isArray(l.customisations) && Array.isArray(data.customisations)) {
                 for (let i = 0; i < data.customisations.length; i++) {
                   const lc = l.customisations[i] || l.customisations.find(x => String(x.label || '') === String(data.customisations[i].label || ''));
