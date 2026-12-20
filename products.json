@@ -327,7 +327,7 @@
     "id": "louis-vuitton-s-imagination",
     "nameShort": "Citrus Tea",
     "name": "Louis Vuitton's Imagination",
-    "price": 525,
+    "price": 565,
     "salePrice": null,
     "retailPrice": "5600",
     "stock": 3,
@@ -356,12 +356,12 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "icon": "Perfume Note Icons/Calabrian_Bergamot.webp",
-          "name": "Calabrian Bergamot"
+          "name": "Calabrian Bergamot",
+          "icon": "Perfume Note Icons/Calabrian_Bergamot.webp"
         },
         {
-          "icon": "Perfume Note Icons/Citron.webp",
-          "name": "Citron"
+          "name": "Citron",
+          "icon": "Perfume Note Icons/Citron.webp"
         },
         {
           "icon": "Perfume Note Icons/Sicilian_Orange.webp",
@@ -372,8 +372,8 @@
           "icon": "Perfume Note Icons/Tunisian.webp"
         },
         {
-          "icon": "Perfume Note Icons/Black_Tea.webp",
-          "name": "Black Tea"
+          "name": "Black Tea",
+          "icon": "Perfume Note Icons/Black_Tea.webp"
         }
       ],
       "topNotes": "Calabrian Bergamot, Citron",
