@@ -327,7 +327,7 @@
     "id": "louis-vuitton-s-imagination",
     "nameShort": "Citrus Tea",
     "name": "Louis Vuitton's Imagination",
-    "price": 585,
+    "price": 575,
     "salePrice": null,
     "retailPrice": "5600",
     "stock": 3,
@@ -364,12 +364,12 @@
           "name": "Citron"
         },
         {
-          "name": "Sicilian Orange",
-          "icon": "Perfume Note Icons/Sicilian_Orange.webp"
+          "icon": "Perfume Note Icons/Sicilian_Orange.webp",
+          "name": "Sicilian Orange"
         },
         {
-          "icon": "Perfume Note Icons/Tunisian.webp",
-          "name": "Tunisian"
+          "name": "Tunisian",
+          "icon": "Perfume Note Icons/Tunisian.webp"
         },
         {
           "icon": "Perfume Note Icons/Black_Tea.webp",
