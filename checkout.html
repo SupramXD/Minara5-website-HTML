@@ -27,7 +27,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js">
-  <link rel="modulepreload" href="header.js?v=20261220_7">
+  <link rel="modulepreload" href="header.js?v=20261222_1">
   <!-- Redirect speed. The hosted payment session is created by a Cloud Function and
        the customer then lands on the gateway's own host (Ozow pay.ozow.com, Yoco
        c.yoco.com), so both connections are opened while they are still filling the
@@ -2539,7 +2539,7 @@
     // free-shipping card and the amount handed to the gateway all read this one
     // object, so they can never disagree. (The old inline fallback tested the
     // free-shipping threshold on the PRE-discount subtotal, so a cart that the
-    // drawer showed as shipping-free could still be charged R85 here.)
+    // drawer showed as shipping-free could still be charged R60 here.)
     window.getCheckoutPricing = function (items) {
       if (typeof window.calculateCartPricing === "function") {
         return window.calculateCartPricing(items);
@@ -2582,8 +2582,8 @@
       // js/core/cart.js calculateCartPricing, so the two can never disagree).
       const hasFiveRandTestItem = items.some((item) =>
         (Number(item.price) + (Number(item.priceExtra) || 0)) === 5);
-      // Free shipping is decided on the subtotal AFTER the 2+ bottle discount (R650+).
-      const shippingFee = (subtotalAfterBundle >= 650 || hasFiveRandTestItem) ? 0 : 85;
+      // Free shipping is decided on the subtotal AFTER the 2+ bottle discount (R700+).
+      const shippingFee = (subtotalAfterBundle >= 700 || hasFiveRandTestItem) ? 0 : 60;
 
       return {
         totalBottles,
@@ -2646,7 +2646,7 @@
                 <span>-R${promoDiscount}</span>
               </div>
             ` : ''}
-            <!-- Free shipping is shown as a SAVING, not as a state: the R85 the customer
+            <!-- Free shipping is shown as a SAVING, not as a state: the R60 the customer
                  would otherwise pay stays on the line, struck through, because "FREE" on
                  its own is worth nothing to someone who never saw a delivery fee. The
                  strike is grey (an old price is not news) and the FREE keeps the site's
@@ -2656,7 +2656,7 @@
               <span>Shipping</span>
               <span>${pricing.shippingFee > 0
                 ? `R${pricing.shippingFee}`
-                : '<span style="text-decoration: line-through; color: #9ca3af; font-weight: normal; margin-right: 6px;">R85</span><span style="color: #1106e8; font-weight: bold;">FREE</span>'}</span>
+                : '<span style="text-decoration: line-through; color: #9ca3af; font-weight: normal; margin-right: 6px;">R60</span><span style="color: #1106e8; font-weight: bold;">FREE</span>'}</span>
             </div>
             <div class="pricing-row total-row">
               <span>Total Due</span>
@@ -3031,7 +3031,7 @@
             
             ${shippingFee === 0 ? `
             <!-- Free-shipping card: rendered ONLY when this order really does ship
-                 free (R650+ after the 2-bottle discount). A "Free Express Shipping"
+                 free (R700+ after the 2-bottle discount). A "Free Express Shipping"
                  card sitting next to a shipping charge in the summary above reads as
                  a lie, so it is conditional rather than static. -->
             <div class="trust-card">
@@ -3041,7 +3041,7 @@
                 </span>
                 <span class="trust-card-title">Free Express Shipping</span>
               </div>
-              <div class="trust-card-line">The Courier Guy door-to-door delivery with tracking &mdash; the R85 fee is on us.</div>
+              <div class="trust-card-line">The Courier Guy door-to-door delivery with tracking &mdash; the R60 fee is on us.</div>
             </div>
             ` : ''}
           </div>
@@ -4756,7 +4756,7 @@ ZW|Zimbabwe|263
     });
   </script>
 
-  <script type="module" src="header.js?v=20261220_7"></script>
+  <script type="module" src="header.js?v=20261222_1"></script>
 
 </body>
 

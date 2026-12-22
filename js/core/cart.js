@@ -439,13 +439,13 @@
     const subtotalAfterBundle = Math.max(0, rawSubtotal - bundleDiscount);
 
     // TEST HOOK: if any product's unit price is exactly R5, shipping is FREE so a
-    // R5 test product can be paid for end-to-end without also paying R85 delivery.
+    // R5 test product can be paid for end-to-end without also paying R60 delivery.
     // Set a product's price to 5 in the admin to use it; set it back afterwards.
     const hasFiveRandTestItem = activeItems.some((item) =>
       (Number(item.price) + (Number(item.priceExtra) || 0)) === 5);
 
-    // Free shipping threshold: Cart subtotal >= R650 -> FREE shipping, otherwise R85 flat fee.
-    const shippingFee = (subtotalAfterBundle >= 650 || activeItems.length === 0 || hasFiveRandTestItem) ? 0 : 85;
+    // Free shipping threshold: Cart subtotal >= R700 -> FREE shipping, otherwise R60 flat fee.
+    const shippingFee = (subtotalAfterBundle >= 700 || activeItems.length === 0 || hasFiveRandTestItem) ? 0 : 60;
     
     const hasNewsletterDiscount = localStorage.getItem("minara_discount_5") === "active";
     const newsletterDiscountAmount = hasNewsletterDiscount ? Math.round(subtotalAfterBundle * 0.05) : 0;
@@ -710,13 +710,13 @@
     // SMART 2-BOTTLE NUDGE ONLY - the "R{amount} FROM FREE SHIPPING" progress meter
     // was REMOVED on 2026-12-08 at the owner's request. It printed a second, competing
     // number directly above the SHIPPING row, which already states the fee (and strikes
-    // the R85 through when it is free), so the drawer sells free shipping on that row
+    // the R60 through when it is free), so the drawer sells free shipping on that row
     // alone and keeps only the upsell line here.
     if (hasItems) {
       const subtotal = pricing.subtotalAfterBundle;
       // `free` also honours the R5 test-product free-shipping hook (pricing.shippingFee
       // is already 0 in that case).
-      const free = subtotal >= 650 || pricing.shippingFee === 0;
+      const free = subtotal >= 700 || pricing.shippingFee === 0;
       let nudge = '';
       const bundleInCart = activeCartItems.some(it => (it.id && it.id.indexOf('any-2-50ml') > -1) || it.isBundle);
       if (!free && !bundleInCart) {
@@ -728,7 +728,7 @@
         let saving = 0;
         if (projCount >= 2) saving = (projCount - 1) * perExtra;
         const bottlePrice = Math.max(0, repPrice - saving);
-        if (saving > 0 && projSub >= 650 && window.minaraUpsellEnabled === true) {
+        if (saving > 0 && projSub >= 700 && window.minaraUpsellEnabled === true) {
           nudge = `
           <a href="catalog.html?topup=1" style="margin-top:12px; display:flex; align-items:center; justify-content:center; gap:7px; padding-top:14px; padding-bottom:4px; border-top:1px solid #ececec; font-family:'Gotham Narrow Bold', sans-serif; font-size:10px; letter-spacing:0.9px; text-transform:uppercase; color:#000; text-decoration:none;">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1106e8" stroke-width="2" style="flex-shrink:0;"><path d="M12 5v14M5 12h14"/></svg>
@@ -750,13 +750,13 @@
     const paymentBoxHeight = hasItems ? "auto" : "50px"; 
     const paymentPadding = hasItems ? "20px 20px" : "8px 20px"; 
 
-    // Free shipping keeps the R85 the customer would otherwise pay on the line, struck
+    // Free shipping keeps the R60 the customer would otherwise pay on the line, struck
     // through next to the FREE (same treatment as the checkout summary): "FREE" alone is
     // worth nothing to someone who never saw a delivery fee, and the struck price is what
     // turns the threshold into a saving. Grey strike + the site's money-blue #1106e8 for
     // FREE, exactly like every other saving we show.
     const shippingLabel = (pricing.shippingFee === 0 && hasItems)
-      ? '<span style="text-decoration:line-through; color:#9ca3af; font-weight:normal; margin-right:6px;">R85</span><span style="color:#1106e8;">FREE</span>'
+      ? '<span style="text-decoration:line-through; color:#9ca3af; font-weight:normal; margin-right:6px;">R60</span><span style="color:#1106e8;">FREE</span>'
       : `R${pricing.shippingFee}`;
     const priceDisplay = 'R' + getFormattedPrice(pricing.finalTotal);
 

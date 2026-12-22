@@ -20,7 +20,7 @@
 
   const SHIPPING = {
     '@type': 'OfferShippingDetails',
-    shippingRate: { '@type': 'MonetaryAmount', currency: 'ZAR', value: '85' },
+    shippingRate: { '@type': 'MonetaryAmount', currency: 'ZAR', value: '60' },
     shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'ZA' },
     deliveryTime: {
       '@type': 'ShippingDeliveryTime',

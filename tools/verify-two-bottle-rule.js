@@ -83,6 +83,21 @@ function assertEqual(label, actual, expected) {
     assertEqual('2 bottles bundleDiscount', pricing.bundleDiscount, 141);
     assertEqual('2 bottles subtotalAfterBundle', pricing.subtotalAfterBundle, 849);
     assertEqual('2 bottles free shipping', pricing.shippingFee, 0);
+
+    // Shipping fee R60 and the R700 free-shipping threshold (2026-12-22).
+    const oneBottle = window.calculateCartPricing([
+      { id: 'a', name: 'A', nameShort: 'A', price: 495, priceExtra: 0, quantity: 1 },
+    ]);
+    assertEqual('1 bottle shippingFee', oneBottle.shippingFee, 60);
+    assertEqual('1 bottle finalTotal', oneBottle.finalTotal, 555);
+    const under700 = window.calculateCartPricing([
+      { id: 'a', name: 'A', nameShort: 'A', price: 699, priceExtra: 0, quantity: 1 },
+    ]);
+    assertEqual('R699 subtotal shippingFee', under700.shippingFee, 60);
+    const at700 = window.calculateCartPricing([
+      { id: 'a', name: 'A', nameShort: 'A', price: 700, priceExtra: 0, quantity: 1 },
+    ]);
+    assertEqual('R700 subtotal shippingFee', at700.shippingFee, 0);
   }
 
   // 2. Duo on sale (R799): the saving follows automatically -> R191 off, R304 second bottle.
@@ -166,6 +181,20 @@ function assertEqual(label, actual, expected) {
     assertEqual('server 2 bottle bundleCents', serverPricing.bundleCents, 14100);
     assertEqual('server 2 bottle goodsCents', serverPricing.goodsCents, 84900);
     assertEqual('server 2 bottle shippingCents', serverPricing.shippingCents, 0);
+
+    // Server parity for the R60 fee and the R700 threshold.
+    const serverOne = api.calculateOrderPricing([
+      { id: 'a', name: 'A', price: 495, priceExtra: 0, quantity: 1 },
+    ], false, 14100);
+    assertEqual('server 1 bottle shippingCents', serverOne.shippingCents, 6000);
+    const serverUnder700 = api.calculateOrderPricing([
+      { id: 'a', name: 'A', price: 699, priceExtra: 0, quantity: 1 },
+    ], false, 14100);
+    assertEqual('server R699 shippingCents', serverUnder700.shippingCents, 6000);
+    const serverAt700 = api.calculateOrderPricing([
+      { id: 'a', name: 'A', price: 700, priceExtra: 0, quantity: 1 },
+    ], false, 14100);
+    assertEqual('server R700 shippingCents', serverAt700.shippingCents, 0);
 
     const duoCatalog = JSON.parse(JSON.stringify(productsJson));
     duoCatalog.find((p) => p.id === 'any-2-50ml-fragrances').salePrice = 799;

@@ -82,7 +82,7 @@ const faqs = [
   ['How close does the scent come to the original?',
     'The brand publishes a 97% olfactory similarity index against the scent each product references, and formulates at a higher concentration than the designer original, so it typically projects further and lasts longer.'],
   ['What does delivery cost and how long does it take?',
-    'R85 flat, free on orders over R650. Orders are dispatched within 24-48 hours by The Courier Guy and arrive in 1-3 business days at major centres, up to 5 in regional areas, with SMS and email tracking.'],
+    'R60 flat, free on orders over R700. Orders are dispatched within 24-48 hours by The Courier Guy and arrive in 1-3 business days at major centres, up to 5 in regional areas, with SMS and email tracking.'],
   ['Can I return a fragrance I do not like?',
     'Yes, within 7 days of delivery, for an exchange or a refund. The customer pays the return courier (R120 per leg), and a refund may carry a 15% administrative fee.']
 ];
@@ -259,7 +259,7 @@ const tail = `<h2>Extrait de parfum vs a designer eau de parfum</h2>
         </tbody>
 </table>
 <h2>Delivery, returns and payment</h2>
-<p><strong>Delivery:</strong> door-to-door nationwide by The Courier Guy, dispatched within 24-48 hours, arriving in 1-3 business days at major centres (up to 5 in regional areas). <strong>R85 flat, free over R650</strong>, with SMS and email tracking.</p>
+<p><strong>Delivery:</strong> door-to-door nationwide by The Courier Guy, dispatched within 24-48 hours, arriving in 1-3 business days at major centres (up to 5 in regional areas). <strong>R60 flat, free over R700</strong>, with SMS and email tracking.</p>
 <p><strong>Returns:</strong> 7 days from delivery for an exchange or refund; the return courier is charged at R120 per leg and a refund may carry a 15% administrative fee. Damaged or leaking bottles are replaced when reported within 7 days with photos.</p>
 <p><strong>Payment:</strong> card via Yoco (Visa, Mastercard, Google Pay, Apple Pay), EFT via Ozow, and Capitec Pay.</p>
 <h2>Questions</h2>

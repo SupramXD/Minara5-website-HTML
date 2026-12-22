@@ -1786,8 +1786,8 @@ function calculateOrderPricing(items, newsletterDiscount, twoBottleDiscountCents
 
   // TEST HOOK: any item priced at exactly R5 makes shipping free (see js/core/cart.js).
   const hasFiveRandTestItem = list.some((item) => cents(item.price) === 500);
-  // Free shipping is decided on the subtotal AFTER the 2+ bottle saving (R650+).
-  const shippingCents = (goodsCents >= 65000 || list.length === 0 || hasFiveRandTestItem) ? 0 : 8500;
+  // Free shipping is decided on the subtotal AFTER the 2+ bottle saving (R700+).
+  const shippingCents = (goodsCents >= 70000 || list.length === 0 || hasFiveRandTestItem) ? 0 : 6000;
 
   // The storefront rounds this one to whole rands (R495 x 5% = R24.75 -> R25), because it
   // computes in rands. Mirroring that quirk exactly is what keeps the summary and the

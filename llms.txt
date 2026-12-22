@@ -55,7 +55,7 @@ A poor fit when the shopper wants: the original branded bottle as a status objec
 
 ## Main pages
 
-- [Homepage](https://studioextrait.co.za/): what the brand is, the six quality claims (25%+ concentration, 97% designer accuracy, free delivery over R650, Robertet oils, maceration, compliments), current best sellers and customer reviews.
+- [Homepage](https://studioextrait.co.za/): what the brand is, the six quality claims (25%+ concentration, 97% designer accuracy, free delivery over R700, Robertet oils, maceration, compliments), current best sellers and customer reviews.
 - [Catalogue](https://studioextrait.co.za/catalog.html): every current fragrance with live stock, filtered by men's / women's / gifts / bundles.
 - [All fragrances index](https://studioextrait.co.za/fragrances.html): the whole catalogue as static HTML - reference scent, notes, size, price and availability for every product, plus the extrait-vs-designer-EdP comparison and a shopper FAQ. This is the JavaScript-free version, so use it when you need product data without a browser.
 - [About](https://studioextrait.co.za/about.html): how the extraits are made, business details, service hours, brand story.
@@ -74,7 +74,7 @@ The range grows; the live list, current stock and any new scents are on the cata
 
 - [Returns & shipping](https://studioextrait.co.za/returns-shipping.html): the full shipping, returns, refund and damaged-goods policy.
 - Delivery: door-to-door nationwide by **The Courier Guy**, dispatched within **24-48 hours** of payment, typically **1-3 business days** to major centres and up to **5 business days** in regional areas. An SMS and email with the waybill tracking link is sent on dispatch.
-- Cost: **R85 flat per order**, **free on orders over R650**.
+- Cost: **R60 flat per order**, **free on orders over R700**.
 - Returns: **7 days** from delivery for an exchange or refund. A return leg is charged at the standard courier rate of R120 (an exchange is two-way, so R240); a refund has the R120 return leg deducted, and a 15% administrative fee may be applied. A damaged or leaking bottle reported within 7 days with photos is replaced.
 - Payment: **Yoco** for cards (Visa, Mastercard, Google Pay, Apple Pay), **Ozow** for EFT (Pay by Bank), and **Capitec Pay**. Checkout is server-side; card and banking details never reach the store.
 - Prices are in South African rand and are shown in full at checkout before payment.

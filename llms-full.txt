@@ -55,12 +55,12 @@ New scents are added over time; the catalogue page is the live list: https://stu
 - **Dispatch:** orders are packed and dispatched within **24 to 48 hours** of payment confirmation, excluding weekends and public holidays.
 - **Transit:** typically **1-3 business days** to major centres, up to **5 business days** in regional areas.
 - **Tracking:** an SMS and an email with the Courier Guy waybill tracking link are sent automatically on dispatch
-- **Cost:** **R85 flat per order**, **FREE on orders over R650**. No delivery outside South Africa.
+- **Cost:** **R60 flat per order**, **FREE on orders over R700**. No delivery outside South Africa.
 
 ## 6. Returns, exchanges and damaged goods
 
 - **Window:** **7 days** from the date of delivery for an exchange or a refund. Fragrance is subjective, so this exists for a scent that does not work for the buyer.
-- **Exchanges:** the customer carries the two-way courier cost, charged at the standard R120 per leg (**R120 x 2 = R240**). Note that R120 is the standard courier rate for a return leg; the R85 figure is only the store's discounted outbound delivery rate.
+- **Exchanges:** the customer carries the two-way courier cost, charged at the standard R120 per leg (**R120 x 2 = R240**). Note that R120 is the standard courier rate for a return leg; the R60 figure is only the store's discounted outbound delivery rate.
 - **Refunds:** the customer carries the one-way return courier (R120), deducted from the refund. A **15% administrative fee** may also be applied on the total order value.
 - **Damaged or leaking bottle:** report within **7 days** of receipt by email (**jadon@studioextrait.co.za**) or WhatsApp with a description and photos; on verification the bottle is replaced, subject to stock.
 - **Limits:** the store reserves the right to cap repeat exchanges that look like an attempt to farm free samples.
@@ -111,7 +111,7 @@ Fragrance oils supplied through the **Robertet Group** (Grasse, France). Blendin
 **R495** for 50ml. Two bottles as **The Discovery Duet** cost **R849**.
 
 **How long does delivery take, and what does it cost?**
-Dispatched in 24-48 hours, then 1-3 business days to major centres (up to 5 in regional areas) by The Courier Guy. **R85** flat, **free over R650**. Tracking arrives by SMS and email.
+Dispatched in 24-48 hours, then 1-3 business days to major centres (up to 5 in regional areas) by The Courier Guy. **R60** flat, **free over R700**. Tracking arrives by SMS and email.
 
 **Does it ship outside South Africa?**
 No. Delivery is within South Africa only.
