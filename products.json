@@ -156,7 +156,7 @@
     "id": "creed-s-aventus",
     "nameShort": "Apple Oakmoss",
     "name": "Creed's Aventus",
-    "price": 565,
+    "price": 585,
     "salePrice": null,
     "retailPrice": "5890",
     "stock": 4,
@@ -201,8 +201,8 @@
           "name": "Oakmoss"
         },
         {
-          "icon": "Perfume Note Icons/Patchouli.webp",
-          "name": "Patchouli"
+          "name": "Patchouli",
+          "icon": "Perfume Note Icons/Patchouli.webp"
         }
       ],
       "topNotes": "Bergamot, Apple",
