@@ -191,6 +191,9 @@ function toProduct({id, data}, previousProduct) {
       String(data.salePrice).trim() !== '' && isFinite(Number(data.salePrice)) &&
       Number(data.salePrice) > 0 && Number(data.salePrice) < Number(data.price)) ?
       Number(data.salePrice) : null,
+    // Sale display: "only" hides the crossed-out regular price and shows the badge chip.
+    saleDisplay: String(data.saleDisplay || '').trim().toLowerCase() === 'only' ? 'only' : '',
+    saleBadge: String(data.saleBadge || '').trim().slice(0, 40),
     retailPrice: (data.retailPrice !== null && data.retailPrice !== undefined) ? data.retailPrice : null,
     stock: Number(data.stock),
     image,

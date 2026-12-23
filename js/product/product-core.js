@@ -754,9 +754,17 @@
 
         // A sale price shows the price the customer pays in the site's saving blue on
         // the LEFT and the regular price after it on the RIGHT, struck through,
-        // smaller and top-aligned (owner request 2026-12-20).
+        // smaller and top-aligned (owner request 2026-12-20). A product set to "sale
+        // price only" (Admin -> Sale display) shows the blue price and a chip instead -
+        // no crossed-out price at all.
+        const saleOnly = salePriceVal !== null && String(p.saleDisplay || '').trim().toLowerCase() === 'only';
+        const saleBadgeText = (saleOnly && String(p.saleBadge || '').trim()) ? String(p.saleBadge).trim() : 'SALE';
         if (salePriceVal !== null) {
-          priceEl.innerHTML = `<span class="price-pair" style="display:inline-flex; align-items:flex-start; gap:9px; white-space:nowrap;"><span class="price-now" style="color:#1106e8;">R${formatPrice(shownPrice)}</span><span class="price-was" style="text-decoration:line-through; color:#9ca3af; font-weight:400; font-size:0.6em; line-height:1.15; letter-spacing:0;">R${formatPrice(regularPrice)}</span></span>`;
+          if (saleOnly) {
+            priceEl.innerHTML = `<span class="price-now" style="color:#1106e8;">R${formatPrice(shownPrice)}</span>`;
+          } else {
+            priceEl.innerHTML = `<span class="price-pair" style="display:inline-flex; align-items:flex-start; gap:9px; white-space:nowrap;"><span class="price-now" style="color:#1106e8;">R${formatPrice(shownPrice)}</span><span class="price-was" style="text-decoration:line-through; color:#9ca3af; font-weight:400; font-size:0.6em; line-height:1.15; letter-spacing:0;">R${formatPrice(regularPrice)}</span></span>`;
+          }
         } else {
           priceEl.textContent = `R${formatPrice(shownPrice)}`;
         }
@@ -767,8 +775,10 @@
             discountBadge.style.background = "#ff3b30";
             discountBadge.style.display = 'inline-flex';
           } else if (salePriceVal !== null) {
-            discountBadge.textContent = "SALE";
-            discountBadge.style.background = "#1106e8";
+            // The "sale price only" chip is amber (#b45309) so it can never be confused
+            // with the blue price it sits next to (or the red SAVE 5% badge).
+            discountBadge.textContent = saleBadgeText;
+            discountBadge.style.background = saleOnly ? "#b45309" : "#1106e8";
             discountBadge.style.color = "#ffffff";
             discountBadge.style.display = 'inline-flex';
           } else {
@@ -1191,6 +1201,8 @@
                   nameShort: d.nameShort || "",
                   price: Number(d.price),
                   salePrice: (d.salePrice !== undefined && d.salePrice !== null && Number(d.salePrice) > 0) ? Number(d.salePrice) : null,
+                  saleDisplay: d.saleDisplay || "",
+                  saleBadge: d.saleBadge || "",
                   retailPrice: (d.retailPrice !== undefined && d.retailPrice !== null && String(d.retailPrice).trim() !== "") ? d.retailPrice : null,
                   stock: Number(d.stock),
                   image: d.image,
@@ -1230,6 +1242,8 @@
             name: dataInJson.name,
             price: Number(dataInJson.price),
             salePrice: (dataInJson.salePrice !== undefined && dataInJson.salePrice !== null && String(dataInJson.salePrice).trim() !== "" && Number(dataInJson.salePrice) > 0) ? Number(dataInJson.salePrice) : null,
+            saleDisplay: dataInJson.saleDisplay || "",
+            saleBadge: dataInJson.saleBadge || "",
             retailPrice: (dataInJson.retailPrice !== undefined && dataInJson.retailPrice !== null && String(dataInJson.retailPrice).trim() !== "") ? dataInJson.retailPrice : null,
             stock: Number(dataInJson.stock),
             image: dataInJson.image,
@@ -1269,6 +1283,11 @@
               } else if (livePriceKnown && livePriceNum === Number(data.price)) {
                 data.salePrice = null;
               }
+              // Sale display mode + chip text: only overridden when the live document
+              // actually carries them, so an older Firestore copy can never wipe a
+              // reviewed products.json display mode.
+              if (typeof l.saleDisplay === 'string' && l.saleDisplay.trim() !== '') data.saleDisplay = l.saleDisplay.trim();
+              if (typeof l.saleBadge === 'string' && l.saleBadge.trim() !== '') data.saleBadge = l.saleBadge.trim();
               if (Array.isArray(l.customisations) && Array.isArray(data.customisations)) {
                 for (let i = 0; i < data.customisations.length; i++) {
                   const lc = l.customisations[i] || l.customisations.find(x => String(x.label || '') === String(data.customisations[i].label || ''));
@@ -1285,7 +1304,7 @@
           const liveProduct = data;
           const custsChanged = JSON.stringify(product ? product.customisations : null) !== JSON.stringify(liveProduct.customisations);
           const scentChanged = JSON.stringify(product ? product.scentProfile : null) !== JSON.stringify(liveProduct.scentProfile);
-          if (!product || liveProduct.isBundle || product.nameShort !== liveProduct.nameShort || product.name !== liveProduct.name || product.price !== liveProduct.price || product.salePrice !== liveProduct.salePrice || product.retailPrice !== liveProduct.retailPrice || product.stock !== liveProduct.stock || product.image !== liveProduct.image || product.image_thumb !== liveProduct.image_thumb || product.description !== liveProduct.description || product.status !== liveProduct.status || product.flair !== liveProduct.flair || product.invisibleFlair !== liveProduct.invisibleFlair || product.standardBottleImg !== liveProduct.standardBottleImg || product.masculinePremiumBottleImg !== liveProduct.masculinePremiumBottleImg || product.femininePremiumBottleImg !== liveProduct.femininePremiumBottleImg || JSON.stringify(product.sizes) !== JSON.stringify(liveProduct.sizes) || product.isBundle !== liveProduct.isBundle || product.bundleSize !== liveProduct.bundleSize || custsChanged || scentChanged) {
+          if (!product || liveProduct.isBundle || product.nameShort !== liveProduct.nameShort || product.name !== liveProduct.name || product.price !== liveProduct.price || product.salePrice !== liveProduct.salePrice || product.saleDisplay !== liveProduct.saleDisplay || product.saleBadge !== liveProduct.saleBadge || product.retailPrice !== liveProduct.retailPrice || product.stock !== liveProduct.stock || product.image !== liveProduct.image || product.image_thumb !== liveProduct.image_thumb || product.description !== liveProduct.description || product.status !== liveProduct.status || product.flair !== liveProduct.flair || product.invisibleFlair !== liveProduct.invisibleFlair || product.standardBottleImg !== liveProduct.standardBottleImg || product.masculinePremiumBottleImg !== liveProduct.masculinePremiumBottleImg || product.femininePremiumBottleImg !== liveProduct.femininePremiumBottleImg || JSON.stringify(product.sizes) !== JSON.stringify(liveProduct.sizes) || product.isBundle !== liveProduct.isBundle || product.bundleSize !== liveProduct.bundleSize || custsChanged || scentChanged) {
             product = liveProduct;
             swapContent(product);
           }

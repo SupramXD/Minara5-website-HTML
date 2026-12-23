@@ -1175,6 +1175,17 @@
                     </div>
 
                     <div class="form-group">
+                      <label for="prodSaleDisplay">Sale Display (selectable)</label>
+                      <select id="prodSaleDisplay" class="form-input" style="background:#1a1a24; color: #fff;">
+                        <option value="">Show the regular price crossed out (default)</option>
+                        <option value="only">Sale price only - hide the crossed-out price</option>
+                      </select>
+                      <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">&ldquo;Sale price only&rdquo; prints just the blue sale price &mdash; no crossed-out regular price anywhere (card, product page, bag, checkout). Needs a Sale Price to do anything.</div>
+                      <input type="text" id="prodSaleBadge" class="form-input" placeholder="Sale badge text, e.g. LIMITED DUO" maxlength="40" style="margin-top: 8px;">
+                      <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">The chip printed next to the sale price when &ldquo;Sale price only&rdquo; is selected (amber pill). Leave it empty for no chip.</div>
+                    </div>
+
+                    <div class="form-group">
                       <label for="prodRetailPrice">Retail Price (R)</label>
                       <input type="text" id="prodRetailPrice" class="form-input" placeholder="e.g. 1200 or R2200+">
                     </div>
@@ -2534,6 +2545,17 @@
                   </div>
 
                   <div class="form-group">
+                    <label for="editProdSaleDisplay">Sale Display (selectable)</label>
+                    <select id="editProdSaleDisplay" class="form-input" style="background:#1a1a24; color: #fff;">
+                      <option value="">Show the regular price crossed out (default)</option>
+                      <option value="only">Sale price only - hide the crossed-out price</option>
+                    </select>
+                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">&ldquo;Sale price only&rdquo; prints just the blue sale price &mdash; no crossed-out regular price anywhere (card, product page, bag, checkout). Needs a Sale Price to do anything.</div>
+                    <input type="text" id="editProdSaleBadge" class="form-input" placeholder="Sale badge text, e.g. LIMITED DUO" maxlength="40" style="margin-top: 8px;">
+                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 5px;">The chip printed next to the sale price when &ldquo;Sale price only&rdquo; is selected (amber pill). Leave it empty for no chip.</div>
+                  </div>
+
+                  <div class="form-group">
                     <label for="editProdRetailPrice">Retail Price (R)</label>
                     <input type="text" id="editProdRetailPrice" class="form-input" placeholder="e.g. 1200 or R2200+">
                   </div>
@@ -2950,14 +2972,14 @@
   <!-- Modular Admin Feature Scripts -->
   <script src="js/admin/admin-utils.js?v=20261215"></script>
   <script src="js/admin/admin-core.js?v=20261211"></script>
-  <script src="js/admin/admin-cart.js?v=20261207"></script>
+  <script src="js/admin/admin-cart.js?v=20261223_1"></script>
   <script src="js/admin/admin-promo-codes.js?v=20261211"></script>
   <script src="js/admin/admin-users.js?v=20260826_1630"></script>
   <script src="js/admin/admin-checkout-emails.js?v=20261019"></script>
   <script src="js/admin/admin-notifications.js?v=20260826_1630"></script>
   <script src="js/admin/admin-orders.js?v=20261211"></script>
   <script src="js/admin/admin-costing.js?v=20261027"></script>
-  <script src="js/admin/admin-products.js?v=20261220"></script>
+  <script src="js/admin/admin-products.js?v=20261223_1"></script>
   <script src="js/admin/admin-analytics.js?v=20260826_1630"></script>
   <script src="js/admin/admin-settings.js?v=20261222_1"></script>
   <script src="js/admin/admin-reviews.js?v=20260914"></script>
@@ -2966,6 +2988,6 @@
 
   <!-- Admin Auth & Security Gateway Bootstrapper -->
   <script type="module" src="js/admin/admin-auth.js?v=20261103"></script>
-  <script type="module" src="header.js?v=20261222_1"></script>
+  <script type="module" src="header.js?v=20261223_1"></script>
 </body>
 </html>

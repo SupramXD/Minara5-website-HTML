@@ -27,7 +27,7 @@
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js">
-  <link rel="modulepreload" href="header.js?v=20261222_1">
+  <link rel="modulepreload" href="header.js?v=20261223_1">
   <!-- Redirect speed. The hosted payment session is created by a Cloud Function and
        the customer then lands on the gateway's own host (Ozow pay.ozow.com, Yoco
        c.yoco.com), so both connections are opened while they are still filling the
@@ -2562,17 +2562,33 @@
 
       const totalBottles = items.reduce((sum, item) => sum + (item.quantity || 1), 0);
       const rawSubtotal = items.reduce((sum, item) => sum + priceOf(item), 0);
-      // Same rule as js/core/cart.js: the 2+ bottle saving comes from the duo bundle
-      // price (2 * single - duo). Used only if the central cart module has not loaded.
-      const twoBottleDiscount = typeof window.getTwoBottleDiscount === "function"
-        ? window.getTwoBottleDiscount()
-        : 141;
+      // Same rule as js/core/cart.js: the 2+ bottle saving comes from the duo bundle.
+      // Used only if the central cart module has not loaded.
+      const rule = (typeof window.getTwoBottleRule === "function")
+        ? window.getTwoBottleRule()
+        : { singlePrice: 465, duoPrice: 749, discount: 181 };
+      const duoPrice = Number(rule.duoPrice) || 0;
+      const extraSaving = Number(rule.discount) || 0;
 
-      // 2+ Bottle Savings applies only when there is no bundle in the cart.
+      // The 2+ Bottle Launch Offer applies only when there is no bundle in the cart:
+      // the two DEAREST singles are charged the duo price and every bottle after them
+      // saves the extra-bottle amount. Mirrors minaraTwoBottleBundleDiscount().
       const hasBundleInCart = items.some(item => isBundleItem(item));
-      const singleBottleCount = (hasBundleInCart ? [] : items.filter(item => !isBundleItem(item)))
-        .reduce((sum, item) => sum + (item.quantity || 1), 0);
-      const bundleDiscount = singleBottleCount >= 2 ? (singleBottleCount - 1) * twoBottleDiscount : 0;
+      const singleUnits = [];
+      (hasBundleInCart ? [] : items.filter(item => !isBundleItem(item))).forEach((item) => {
+        const unit = (Number(item.price) || 0) + (Number(item.priceExtra) || 0);
+        if (!(unit > 0)) return;
+        const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
+        for (let i = 0; i < qty; i++) singleUnits.push(unit);
+      });
+      let bundleDiscount = 0;
+      if (singleUnits.length >= 2 && duoPrice > 0) {
+        const sorted = singleUnits.slice().sort((a, b) => b - a);
+        const total = singleUnits.reduce((sum, value) => sum + value, 0);
+        const pairSaving = Math.max(0, sorted[0] + sorted[1] - duoPrice);
+        const cap = Math.max(0, total - duoPrice);
+        bundleDiscount = Math.round(Math.min(pairSaving + (singleUnits.length - 2) * extraSaving, cap) * 100) / 100;
+      }
 
       const subtotalAfterBundle = Math.max(0, rawSubtotal - bundleDiscount);
       const newsletterDiscountAmount = localStorage.getItem("minara_discount_5") === "active"
@@ -2630,7 +2646,7 @@
             </div>
             ${pricing.bundleDiscount > 0 ? `
               <div class="pricing-row discount-row" style="color: #000000; font-weight: bold;">
-                <span>Discount</span>
+                <span>2+ Bottle Launch Offer</span>
                 <span>-R${pricing.bundleDiscount}</span>
               </div>
             ` : ''}
@@ -4756,7 +4772,7 @@ ZW|Zimbabwe|263
     });
   </script>
 
-  <script type="module" src="header.js?v=20261222_1"></script>
+  <script type="module" src="header.js?v=20261223_1"></script>
 
 </body>
 

@@ -1290,6 +1290,25 @@
       align-self: flex-start;
     }
     .hp-price-block .sale-price.sale-now { color: #1106e8; }
+    /* "Sale price only" chip (Admin -> Sale display): amber pill printed next to the
+       blue sale price instead of the crossed-out regular price. Amber (#b45309) is the
+       site's flair colour and collides with neither the saving blue (#1106e8) nor the
+       red SAVE 5% badge. */
+    .sale-chip {
+      display: inline-flex;
+      align-items: center;
+      background: #b45309;
+      color: #ffffff;
+      font-family: 'Gotham Narrow Bold', sans-serif;
+      font-size: 8px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      line-height: 1;
+      padding: 3px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
     .js-bundle-price, .js-bundle-was { display: none !important; }
     body.topup .js-price-empty { display: none !important; }
     body.topup .js-bundle-price, body.topup .js-bundle-was { display: inline !important; }

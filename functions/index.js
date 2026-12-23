@@ -791,7 +791,7 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
 
   try {
     if (action === "saveProduct") {
-      const {id, nameShort, name, price, salePrice, retailPrice, stock, image, image_thumb, image_zoom, galleryImages, description, status, flair, flairText, flairColor, invisibleFlair, standardBottleImg, masculinePremiumBottleImg, femininePremiumBottleImg, customisations, sizes, isBundle, bundleSize, sortOrder, scentProfile} = payload;
+      const {id, nameShort, name, price, salePrice, saleDisplay, saleBadge, retailPrice, stock, image, image_thumb, image_zoom, galleryImages, description, status, flair, flairText, flairColor, invisibleFlair, standardBottleImg, masculinePremiumBottleImg, femininePremiumBottleImg, customisations, sizes, isBundle, bundleSize, sortOrder, scentProfile} = payload;
 
       const {content: jsonContent} = await getFileShaAndContent("products.json", token);
       let productsList = [];
@@ -927,12 +927,19 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
         Number(salePrice) > 0 && Number(salePrice) < Number(price)) ?
         Number(salePrice) : null;
 
+      // Sale display: "only" = show the sale price and the chip, hide the crossed-out
+      // regular price (Admin -> Sale display). Anything else is the default strike.
+      const saleDisplayMode = String(saleDisplay || "").trim().toLowerCase() === "only" ? "only" : "";
+      const saleBadgeText = String(saleBadge || "").trim().slice(0, 40);
+
       const updatedProduct = {
         id,
         nameShort: nameShort || "",
         name,
         price: Number(price),
         salePrice: salePriceNumber,
+        saleDisplay: saleDisplayMode,
+        saleBadge: saleBadgeText,
         retailPrice: retailPrice !== null && retailPrice !== undefined ?
           retailPrice : null,
         stock: Number(stock),
@@ -968,6 +975,8 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
         name,
         price: Number(price),
         salePrice: salePriceNumber,
+        saleDisplay: saleDisplayMode,
+        saleBadge: saleBadgeText,
         retailPrice: retailPrice !== null && retailPrice !== undefined ?
           retailPrice : null,
         stock: Number(stock),
@@ -1693,15 +1702,19 @@ function isPromoBundleItem(item) {
   return /bundle|set of|trio|duo|2 bottle|3 bottle|5 bottle|box set|collection|pack/.test(hay);
 }
 
-// The 2+ bottle saving used to be a fixed R241. It is now derived from the duo
-// bundle price exactly like the storefront (js/core/cart.js computeTwoBottleRule):
-//   second bottle = duo price - single price
-//   saving per extra bottle = 2 * single - duo
-// R495 singles + the R849 duo => R141 off (second bottle R354); a sale on the duo
-// moves it automatically. Kept in step with the storefront so the summary and the
-// charge can never diverge.
-const TWO_BOTTLE_DEFAULT_CENTS = 14100;
-const TWO_BOTTLE_FALLBACK_SINGLE_CENTS = 49500;
+// The 2+ bottle saving used to be a fixed R241, then one "2 * single - duo" number.
+// With tiered single prices it comes from the duo bundle like the storefront
+// (js/core/cart.js computeTwoBottleRule / computeTwoBottleBundleDiscount):
+//   - ANY TWO standard singles in the bag are charged the duo price (the two dearest
+//     are the pair): R465 + R465 = R930 -> R749, R575 + R575 = R1150 -> R749
+//   - every bottle after those two saves the extra-bottle amount
+//     = 2 * entry single - duo price (R181 with the R465 entry single + R749 duo)
+// The entry single is the CHEAPEST active single; the old "most common price" (mode)
+// is arbitrary once the tiers differ. Kept in step with the storefront so the summary
+// and the charge can never diverge.
+const TWO_BOTTLE_DEFAULT_CENTS = 18100;
+const TWO_BOTTLE_DEFAULT_DUO_CENTS = 74900;
+const TWO_BOTTLE_FALLBACK_SINGLE_CENTS = 46500;
 
 function productEffectivePriceCents(product) {
   const price = Math.max(0, Math.round((Number(product && product.price) || 0) * 100));
@@ -1710,69 +1723,90 @@ function productEffectivePriceCents(product) {
   return price;
 }
 
-function computeTwoBottleDiscountCents(products) {
+/** {duoCents, singleCents, extraCents} for the 2+ bottle rule from the catalog. */
+function computeTwoBottleRuleCents(products) {
+  const fallback = {
+    duoCents: TWO_BOTTLE_DEFAULT_DUO_CENTS,
+    singleCents: TWO_BOTTLE_FALLBACK_SINGLE_CENTS,
+    extraCents: TWO_BOTTLE_DEFAULT_CENTS,
+  };
   const list = (Array.isArray(products) ? products : []).filter(Boolean);
   const active = list.filter((p) => !p.status || String(p.status).toLowerCase() === "active");
   const isBundle = (p) => !!(p && (p.isBundle === true || p.isBundle === "true" || p.isBundle === 1));
   const duo = active.find((p) => isBundle(p) && Number(p.bundleSize) === 2) ||
     active.find((p) => isBundle(p));
-  if (!duo) return TWO_BOTTLE_DEFAULT_CENTS;
+  if (!duo) return fallback;
   const duoCents = productEffectivePriceCents(duo);
-  if (duoCents <= 0) return TWO_BOTTLE_DEFAULT_CENTS;
+  if (duoCents <= 0) return fallback;
 
   const singles = active.filter((p) => !isBundle(p) && productEffectivePriceCents(p) > 0);
   let singleCents = TWO_BOTTLE_FALLBACK_SINGLE_CENTS;
   if (singles.length) {
-    const counts = new Map();
-    singles.forEach((p) => {
+    singleCents = singles.reduce((min, p) => {
       const value = productEffectivePriceCents(p);
-      counts.set(value, (counts.get(value) || 0) + 1);
-    });
-    let bestCount = -1;
-    let bestValue = singleCents;
-    counts.forEach((count, value) => {
-      if (count > bestCount || (count === bestCount && value < bestValue)) {
-        bestCount = count;
-        bestValue = value;
-      }
-    });
-    singleCents = bestValue;
+      return value > 0 && value < min ? value : min;
+    }, Infinity);
+    if (!Number.isFinite(singleCents) || singleCents <= 0) singleCents = TWO_BOTTLE_FALLBACK_SINGLE_CENTS;
   }
-  return Math.max(0, 2 * singleCents - duoCents);
+  return {
+    duoCents,
+    singleCents,
+    extraCents: Math.max(0, 2 * singleCents - duoCents),
+  };
 }
 
-let twoBottleRuleCache = {cents: null, at: 0};
+/** The extra-bottle saving alone, in cents (kept for callers that only need the number). */
+function computeTwoBottleDiscountCents(products) {
+  return computeTwoBottleRuleCents(products).extraCents;
+}
+
+let twoBottleRuleCache = {rule: null, at: 0};
 const TWO_BOTTLE_RULE_TTL_MS = 5 * 60 * 1000;
 
-/** The live 2+ bottle saving in cents, read from the Firestore catalog (cached). */
-async function loadTwoBottleDiscountCents() {
+/** The live 2+ bottle rule in cents, read from the Firestore catalog (cached). */
+async function loadTwoBottleRuleCents() {
   const now = Date.now();
-  if (twoBottleRuleCache.cents !== null && (now - twoBottleRuleCache.at) < TWO_BOTTLE_RULE_TTL_MS) {
-    return twoBottleRuleCache.cents;
+  if (twoBottleRuleCache.rule !== null && (now - twoBottleRuleCache.at) < TWO_BOTTLE_RULE_TTL_MS) {
+    return twoBottleRuleCache.rule;
   }
   try {
     const snap = await firestore.collection("products").get();
     const products = snap.docs.map((d) => d.data()).filter(Boolean);
     if (products.length) {
-      const cents = computeTwoBottleDiscountCents(products);
-      twoBottleRuleCache = {cents, at: now};
-      return cents;
+      const rule = computeTwoBottleRuleCents(products);
+      twoBottleRuleCache = {rule, at: now};
+      return rule;
     }
   } catch (err) {
     logger.warn("Could not read products for the 2+ bottle rule, using the cached/default value:", err);
   }
-  return twoBottleRuleCache.cents !== null ? twoBottleRuleCache.cents : TWO_BOTTLE_DEFAULT_CENTS;
+  return twoBottleRuleCache.rule !== null ? twoBottleRuleCache.rule : {
+    duoCents: TWO_BOTTLE_DEFAULT_DUO_CENTS,
+    singleCents: TWO_BOTTLE_FALLBACK_SINGLE_CENTS,
+    extraCents: TWO_BOTTLE_DEFAULT_CENTS,
+  };
 }
 
-function calculateOrderPricing(items, newsletterDiscount, twoBottleDiscountCents) {
+/** The extra-bottle saving alone, in cents (kept for older callers). */
+async function loadTwoBottleDiscountCents() {
+  return (await loadTwoBottleRuleCents()).extraCents;
+}
+
+function calculateOrderPricing(items, newsletterDiscount, twoBottleRuleCents) {
   const list = (Array.isArray(items) ? items : []).filter((item) => item && !item.removed);
   const cents = (value) => Math.max(0, Math.round((Number(value) || 0) * 100));
   const quantityOf = (item) => {
     const qty = Math.floor(Number(item.quantity));
     return Number.isFinite(qty) && qty > 0 ? qty : 1;
   };
-  const twoBottleCents = Number.isFinite(Number(twoBottleDiscountCents)) ?
-    Math.max(0, Math.round(Number(twoBottleDiscountCents))) : TWO_BOTTLE_DEFAULT_CENTS;
+  // A rule object carries the duo price (any pair = duo) and the extra-bottle saving.
+  // A bare number is the old shape: extra-bottle cents only, no pair rule.
+  const ruleIsObject = twoBottleRuleCents && typeof twoBottleRuleCents === "object";
+  const twoBottleCents = ruleIsObject
+    ? Math.max(0, Math.round(Number(twoBottleRuleCents.extraCents) || 0))
+    : (Number.isFinite(Number(twoBottleRuleCents)) ?
+      Math.max(0, Math.round(Number(twoBottleRuleCents))) : TWO_BOTTLE_DEFAULT_CENTS);
+  const duoCents = ruleIsObject ? Math.max(0, Math.round(Number(twoBottleRuleCents.duoCents) || 0)) : 0;
 
   const rawCents = list.reduce((sum, item) => sum + cents(item.price) * quantityOf(item), 0);
 
@@ -1780,7 +1814,29 @@ function calculateOrderPricing(items, newsletterDiscount, twoBottleDiscountCents
   const hasBundleInCart = list.some((item) => isPromoBundleItem(item));
   const singles = hasBundleInCart ? [] : list.filter((item) => !isPromoBundleItem(item));
   const singleCount = singles.reduce((sum, item) => sum + quantityOf(item), 0);
-  const bundleCents = singleCount >= 2 ? (singleCount - 1) * twoBottleCents : 0;
+  let bundleCents = 0;
+  if (singleCount >= 2) {
+    if (duoCents > 0) {
+      // The two DEAREST singles are the pair and cost the duo price; every bottle
+      // after them saves the extra-bottle amount. Capped so the bag never drops
+      // below the duo price (mirrors computeTwoBottleBundleDiscount in cart.js).
+      const units = [];
+      singles.forEach((item) => {
+        const unit = cents(item.price);
+        if (unit <= 0) return;
+        for (let i = 0; i < quantityOf(item); i++) units.push(unit);
+      });
+      if (units.length >= 2) {
+        const sorted = units.slice().sort((a, b) => b - a);
+        const total = units.reduce((sum, value) => sum + value, 0);
+        const pairSaving = Math.max(0, sorted[0] + sorted[1] - duoCents);
+        const extraSaving = (units.length - 2) * twoBottleCents;
+        bundleCents = Math.min(pairSaving + extraSaving, Math.max(0, total - duoCents));
+      }
+    } else {
+      bundleCents = (singleCount - 1) * twoBottleCents;
+    }
+  }
 
   const goodsCents = Math.max(0, rawCents - bundleCents);
 
@@ -2045,8 +2101,8 @@ exports.validatePromoCode = onCall(async (request) => {
 
   await enforcePromoPreviewRateLimit(request);
 
-  const twoBottleDiscountCents = await loadTwoBottleDiscountCents();
-  const pricing = calculateOrderPricing(items, data.newsletterDiscount === true, twoBottleDiscountCents);
+  const twoBottleRuleCents = await loadTwoBottleRuleCents();
+  const pricing = calculateOrderPricing(items, data.newsletterDiscount === true, twoBottleRuleCents);
   const promo = await lookupPromoOrThrow(codeId, pricing.discountableCents);
 
   const liveQuery = firestore.collection(PROMO_REDEMPTIONS_COLLECTION)
@@ -2114,8 +2170,8 @@ exports.createYocoCheckout = onCall({secrets: [yocoLiveSecretKey, yocoTestSecret
   // above for why nothing a browser sends can move the price.
   const requestedPromoCode = normalisePromoCode((request.data || {}).promoCode);
   const newsletterDiscount = (request.data || {}).newsletterDiscount === true;
-  const twoBottleDiscountCents = await loadTwoBottleDiscountCents();
-  const pricing = calculateOrderPricing(items, newsletterDiscount, twoBottleDiscountCents);
+  const twoBottleRuleCents = await loadTwoBottleRuleCents();
+  const pricing = calculateOrderPricing(items, newsletterDiscount, twoBottleRuleCents);
   let promoDoc = null;
   let promoDiscount = 0;
   if (requestedPromoCode) {
@@ -2336,8 +2392,8 @@ exports.createOzowCheckout = onCall({
   // check. See the promo section above.
   const requestedPromoCode = normalisePromoCode((request.data || {}).promoCode);
   const newsletterDiscount = (request.data || {}).newsletterDiscount === true;
-  const twoBottleDiscountCents = await loadTwoBottleDiscountCents();
-  const pricing = calculateOrderPricing(items, newsletterDiscount, twoBottleDiscountCents);
+  const twoBottleRuleCents = await loadTwoBottleRuleCents();
+  const pricing = calculateOrderPricing(items, newsletterDiscount, twoBottleRuleCents);
   let promoDoc = null;
   let promoDiscount = 0;
   if (requestedPromoCode) {

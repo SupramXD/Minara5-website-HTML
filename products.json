@@ -5,6 +5,8 @@
     "name": "97% designer scent match",
     "price": 895,
     "salePrice": 749,
+    "saleDisplay": "only",
+    "saleBadge": "LIMITED DUO",
     "retailPrice": null,
     "stock": 7,
     "image": "images/products/any-2-50ml-fragrances.webp",

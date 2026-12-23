@@ -157,6 +157,9 @@
     const updateProductPriceDisplay = (opt) => {
       const regularBase = Number(p.price) || 0;
       const salePriceVal = (p.salePrice !== undefined && p.salePrice !== null && Number(p.salePrice) > 0 && Number(p.salePrice) < regularBase) ? Number(p.salePrice) : null;
+      // "Sale price only" (Admin -> Sale display): the crossed-out regular price is hidden
+      // here too, so picking a bottle option can never resurrect it.
+      const saleOnly = salePriceVal !== null && String(p.saleDisplay || "").trim().toLowerCase() === "only";
       const basePrice = salePriceVal !== null ? salePriceVal : regularBase;
       const hasFlat = opt && opt.price !== undefined && opt.price !== null && opt.price !== "";
       let totalPrice;
@@ -172,7 +175,7 @@
         const extra = (opt && opt.priceExtra !== undefined && opt.priceExtra !== null) ? Number(opt.priceExtra) : 0;
         window.selectedBottlePriceExtra = extra;
         totalPrice = basePrice + extra;
-        if (salePriceVal !== null) originalPrice = regularBase + extra;
+        if (salePriceVal !== null && !saleOnly) originalPrice = regularBase + extra;
       }
 
       let finalPrice = totalPrice;
@@ -201,6 +204,9 @@
         const strikePrice = originalPrice !== null ? originalPrice : (window.activeDiscount ? totalPrice : null);
         if (strikePrice !== null && strikePrice > finalPrice) {
           priceEl.innerHTML = `<span style="display:inline-flex; align-items:flex-start; gap:9px; white-space:nowrap;"><span style="color:#1106e8;">R ${Math.round(finalPrice).toLocaleString()}</span><span style="text-decoration:line-through; color:#9ca3af; font-weight:400; font-size:0.6em; line-height:1.15; letter-spacing:0;">R ${strikePrice.toLocaleString()}</span></span>`;
+        } else if (saleOnly) {
+          // One price, in the site's saving blue - no struck regular price.
+          priceEl.innerHTML = `<span style="color:#1106e8;">R ${Math.round(finalPrice).toLocaleString()}</span>`;
         } else {
           priceEl.textContent = `R ${finalPrice.toLocaleString()}`;
         }

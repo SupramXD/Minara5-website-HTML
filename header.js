@@ -1,5 +1,5 @@
 let lastRemovedItem = null;
-import "./js/core/cart.js?v=20261222_1";
+import "./js/core/cart.js?v=20261223_1";
 import "./js/core/search.js?v=20261220_6";
 import "./js/core/auth.js?v=20260826_1615";
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
@@ -591,6 +591,9 @@ window.loadLiveProducts = async () => {
         customisations,
         price: priceVal !== undefined ? priceVal : null,
         salePrice: (saleVal !== undefined && saleVal > 0) ? saleVal : null,
+        // Sale display mode ("only" hides the crossed-out price) + the chip next to it.
+        saleDisplay: strVal(f.saleDisplay),
+        saleBadge: strVal(f.saleBadge),
         isBundle: !!(f.isBundle && f.isBundle.booleanValue === true),
         bundleSize: bundleSizeVal || 0,
         status: statusVal || 'Active',

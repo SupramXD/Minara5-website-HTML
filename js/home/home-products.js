@@ -86,6 +86,8 @@
               name: p.name,
               price: p.price,
               salePrice: (p.salePrice !== undefined && p.salePrice !== null && Number(p.salePrice) > 0) ? Number(p.salePrice) : null,
+              saleDisplay: p.saleDisplay || "",
+              saleBadge: p.saleBadge || "",
               retailPrice: p.retailPrice || null,
               stock: p.stock,
               image: p.image,
@@ -111,6 +113,8 @@
                 name: p.name,
                 price: p.price,
                 salePrice: (p.salePrice !== undefined && p.salePrice !== null && Number(p.salePrice) > 0) ? Number(p.salePrice) : null,
+                saleDisplay: p.saleDisplay || "",
+                saleBadge: p.saleBadge || "",
                 retailPrice: p.retailPrice || null,
                 stock: p.stock,
                 image: p.image,
@@ -465,20 +469,34 @@
           ? window.minaraEffectivePrice(p)
           : ((Number(p.salePrice) > 0 && Number(p.salePrice) < regularPrice) ? Number(p.salePrice) : regularPrice);
         const hasSale = effectivePrice > 0 && effectivePrice < regularPrice;
-        const perExtraBottle = typeof window.getTwoBottleDiscount === 'function' ? window.getTwoBottleDiscount() : 141;
-        const topupPrice = Math.max(0, effectivePrice - perExtraBottle);
+        // 2nd-bottle price = duo price - this bottle (js/core/cart.js
+        // minaraSecondBottlePrice): 2 x R465 = R749, so the 2nd R465 is R284 and a 2nd
+        // R575 is R174.
+        const perExtraBottle = typeof window.getTwoBottleDiscount === 'function' ? window.getTwoBottleDiscount() : 181;
+        const secondBottlePrice = Math.max(0, Math.round(
+          typeof window.minaraSecondBottlePrice === 'function'
+            ? window.minaraSecondBottlePrice(p)
+            : (window.getTwoBottleRule ? (Number(window.getTwoBottleRule().duoPrice) || 0) - effectivePrice : effectivePrice - perExtraBottle)
+        ));
         const saleNowHtml = `<span class="sale-price sale-now">R${formatPrice(effectivePrice)}</span>`;
         const regularHtml = `<span class="sale-price">R${formatPrice(regularPrice)}</span>`;
         // On sale: the price the shopper pays sits on the LEFT in the saving blue and
         // the old regular price follows on the RIGHT, struck through, smaller and
         // top-aligned (owner request 2026-12-20).
         const wasHtml = `<span class="original-price">R${formatPrice(regularPrice)}</span>`;
+        // "Sale price only" (Admin -> Sale display): sale price in the saving blue plus
+        // the LIMITED/DUO chip next to it, with NO crossed-out regular price.
+        const saleOnly = hasSale && String(p.saleDisplay || '').trim().toLowerCase() === 'only';
+        const chipHtml = (saleOnly && p.saleBadge)
+          ? `<span class="sale-chip">${window.escapeHTML ? window.escapeHTML(p.saleBadge) : p.saleBadge}</span>`
+          : '';
+        const salePairHtml = saleOnly ? `${saleNowHtml}${chipHtml}` : `${saleNowHtml}${wasHtml}`;
         if (!p.isBundle) {
-          const normalHtml = hasSale ? `${saleNowHtml}${wasHtml}` : regularHtml;
-          priceHtml = `<span class="js-price-empty" style="display:inline-flex;align-items:center;gap:8px;">${normalHtml}</span><span class="sale-price js-bundle-price">R${formatPrice(topupPrice)}</span><span class="original-price js-bundle-was">R${formatPrice(regularPrice)}</span>`;
+          const normalHtml = hasSale ? salePairHtml : regularHtml;
+          priceHtml = `<span class="js-price-empty" style="display:inline-flex;align-items:center;gap:8px;">${normalHtml}</span><span class="sale-price js-bundle-price">R${formatPrice(secondBottlePrice)}</span><span class="original-price js-bundle-was">R${formatPrice(effectivePrice)}</span>`;
         } else {
           priceHtml = hasSale
-            ? `${saleNowHtml}${wasHtml}`
+            ? salePairHtml
             : regularHtml;
         }
 
@@ -594,8 +612,21 @@
       const rawSale = live.salePrice;
       const liveSale = (rawSale !== undefined && rawSale !== null && isFinite(Number(rawSale)) && Number(rawSale) > 0 && Number(rawSale) < price) ? Number(rawSale) : null;
       const current = (target.salePrice !== undefined && target.salePrice !== null && isFinite(Number(target.salePrice)) && Number(target.salePrice) > 0) ? Number(target.salePrice) : null;
+      // `saleDisplay` ("only" hides the crossed-out price) and `saleBadge` (the chip
+      // text) travel with the sale. Only overridden when the live document actually
+      // carries them, so an older Firestore copy can never wipe a reviewed
+      // products.json display mode.
+      let displayChanged = false;
+      if (typeof live.saleDisplay === 'string' && live.saleDisplay.trim() !== '' && String(live.saleDisplay).trim() !== String(target.saleDisplay || '').trim()) {
+        target.saleDisplay = String(live.saleDisplay).trim();
+        displayChanged = true;
+      }
+      if (typeof live.saleBadge === 'string' && live.saleBadge.trim() !== '' && String(live.saleBadge).trim() !== String(target.saleBadge || '').trim()) {
+        target.saleBadge = String(live.saleBadge).trim();
+        displayChanged = true;
+      }
       if (liveSale !== null) {
-        if (current === liveSale) return false;
+        if (current === liveSale) return displayChanged;
         target.salePrice = liveSale;
         return true;
       }
@@ -605,7 +636,7 @@
         target.salePrice = null;
         return true;
       }
-      return false;
+      return displayChanged;
     };
 
     // Firestore is the source of truth for stock (main + each customisation block).
@@ -721,6 +752,8 @@
             name: window.escapeHTML(data.name),
             price: Number(data.price),
             salePrice: (data.salePrice !== undefined && data.salePrice !== null && String(data.salePrice).trim() !== "" && Number(data.salePrice) > 0) ? Number(data.salePrice) : null,
+            saleDisplay: data.saleDisplay || "",
+            saleBadge: data.saleBadge || "",
             retailPrice: (data.retailPrice !== undefined && data.retailPrice !== null && String(data.retailPrice).trim() !== "") ? data.retailPrice : null,
             stock: Number(data.stock),
             image: data.image,
@@ -746,6 +779,8 @@
               current.name !== p.name ||
               current.price !== p.price ||
               current.salePrice !== p.salePrice ||
+              current.saleDisplay !== p.saleDisplay ||
+              current.saleBadge !== p.saleBadge ||
               current.retailPrice !== p.retailPrice ||
               current.stock !== p.stock ||
               current.image !== p.image ||
@@ -766,6 +801,8 @@
                 name: p.name,
                 price: p.price,
                 salePrice: p.salePrice,
+                saleDisplay: p.saleDisplay,
+                saleBadge: p.saleBadge,
                 retailPrice: p.retailPrice,
                 stock: p.stock,
                 image: p.image,
@@ -829,6 +866,10 @@
                   // made a card show the regular price on the homepage while the catalog
                   // page (which keeps the whole cached row) showed the sale correctly.
                   salePrice: (p.salePrice !== undefined && p.salePrice !== null && Number(p.salePrice) > 0) ? Number(p.salePrice) : null,
+                  // The sale DISPLAY MODE + chip text must survive this rebuild too - the
+                  // 2026-12-20 bug was exactly this mapping dropping salePrice.
+                  saleDisplay: p.saleDisplay || "",
+                  saleBadge: p.saleBadge || "",
                   retailPrice: p.retailPrice || null,
                   stock: p.stock,
                   image: p.image,

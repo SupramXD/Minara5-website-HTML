@@ -70,19 +70,30 @@
   // ---------------------------------------------------------------------------
   // A product may carry `salePrice` (Admin -> Catalog & Inventory). When it is a
   // real discount (0 < salePrice < price) that is what the shopper pays and the
-  // regular price is shown crossed out.
+  // regular price is shown crossed out - unless the product is set to "sale price
+  // only" (`saleDisplay: "only"`), in which case the crossed-out price is hidden
+  // everywhere, cart line included (see addToCart below).
   //
-  // The "2+ bottle" saving is NOT a fixed number any more: the second bottle is
-  // priced exactly like the second bottle inside the duo bundle.
-  //   second bottle = duo bundle price - single bottle price
-  //   saving per extra bottle = single price - second bottle price
-  //                            = 2 * single - duo
-  // With R495 singles and the R849 Discovery Duet that is R354 for the second
-  // bottle (R141 off) - and it follows the duo's price (including its sale price)
-  // automatically. The rule is recomputed from the catalog whenever a page loads:
-  // products.json first, then the live Firestore prices from header.js.
+  // The "2+ bottle" saving is NOT a fixed number: it comes from the duo bundle.
+  //   - ANY TWO standard singles in the bag cost the duo price - the two DEAREST
+  //     bottles in the bag are the pair, so a shopper who picks two R575 scents
+  //     saves R401 (R1150 -> R749) while two R465 scents still save R181. That is
+  //     literally what the duo is: any two scents for one price.
+  //   - every bottle AFTER those two saves the "extra bottle" amount
+  //     = 2 * entry single - duo price (R181 with the R465 singles and the R749 duo)
+  // With tiered single prices (R465 / R495 / R575) the reference single is the ENTRY
+  // price - the cheapest active single - never the most common one: a mode is a
+  // coin-flip once the tiers are not equal, and the entry price is the one every
+  // shopper can always pay. The rule is recomputed from the catalog whenever a page
+  // loads: products.json first, then the live Firestore prices from header.js.
   const TWO_BOTTLE_RULE_KEY = 'minara_two_bottle_rule';
-  const TWO_BOTTLE_DEFAULT = { singlePrice: 495, duoPrice: 849, discount: 141 };
+  // Fallback only, used when the catalog cannot be read at all. Mirrors the shipped
+  // catalog: entry single R465, any-2-50ml-fragrances R749 -> R181 off the extra bottle.
+  const TWO_BOTTLE_DEFAULT = { singlePrice: 465, duoPrice: 749, discount: 181 };
+  // The name of the saving, shown in the drawer + checkout summary. One constant so
+  // the wording can be changed in one place.
+  const TWO_BOTTLE_LABEL = '2+ BOTTLE LAUNCH OFFER';
+  window.TWO_BOTTLE_LABEL = TWO_BOTTLE_LABEL;
 
   function validSalePrice(product) {
     const price = Number(product && product.price);
@@ -111,27 +122,17 @@
     const duoPrice = window.minaraEffectivePrice(duo);
     if (!(duoPrice > 0)) return Object.assign({}, TWO_BOTTLE_DEFAULT);
 
-    // Reference single-bottle price: the most common price among active single
-    // bottles (ties go to the lower price). All standard 50ml singles share one
-    // price today; the mode keeps a stray test product from moving the rule.
+    // Reference single: the ENTRY price - the cheapest active single (R465 today).
+    // The mode was used when every 50ml single shared one price; with tiers the mode is
+    // arbitrary (a 4-4 tie), and the entry price is the one a shopper can always pay.
     const singles = active.filter((p) => !isBundleProduct(p) && (Number(p.price) || 0) > 0);
     let singlePrice = TWO_BOTTLE_DEFAULT.singlePrice;
     if (singles.length) {
-      const counts = {};
-      singles.forEach((p) => {
+      const cheapest = singles.reduce((min, p) => {
         const value = Math.round(window.minaraEffectivePrice(p) * 100) / 100;
-        counts[value] = (counts[value] || 0) + 1;
-      });
-      let bestCount = -1;
-      let bestValue = singlePrice;
-      Object.keys(counts).forEach((key) => {
-        const value = Number(key);
-        if (counts[key] > bestCount || (counts[key] === bestCount && value < bestValue)) {
-          bestCount = counts[key];
-          bestValue = value;
-        }
-      });
-      singlePrice = bestValue;
+        return value > 0 && value < min ? value : min;
+      }, Infinity);
+      if (isFinite(cheapest) && cheapest > 0) singlePrice = cheapest;
     }
 
     const discount = Math.max(0, Math.round((2 * singlePrice - duoPrice) * 100) / 100);
@@ -155,6 +156,44 @@
 
   window.getTwoBottleDiscount = function() { return Number(twoBottleRule.discount) || 0; };
   window.getTwoBottleRule = function() { return Object.assign({}, twoBottleRule); };
+
+  // The 2+ bottle saving for a bag of standard singles, in rands.
+  //   - the two DEAREST bottles in the bag are charged the duo price (so ANY pair costs
+  //     the duo price: R465 + R465 = R930 -> R749, and R575 + R575 = R1150 -> R749)
+  //   - each bottle after those two saves the extra-bottle amount (rule.discount)
+  // The saving is capped at "the bag never drops below the duo price", so a bag of cheap
+  // test products can never produce a negative line.
+  function computeTwoBottleBundleDiscount(items) {
+    const units = [];
+    (Array.isArray(items) ? items : []).forEach((item) => {
+      if (!item || isCartBundleItem(item)) return;
+      const unit = (Number(item.price) || 0) + (Number(item.priceExtra) || 0);
+      if (!(unit > 0)) return;
+      const qty = Math.max(1, Math.floor(Number(item.quantity) || 1));
+      for (let i = 0; i < qty; i++) units.push(unit);
+    });
+    if (units.length < 2) return 0;
+    const duo = Number(twoBottleRule.duoPrice) || 0;
+    if (!(duo > 0)) return 0;
+    const sorted = units.slice().sort((a, b) => b - a);
+    const total = units.reduce((sum, value) => sum + value, 0);
+    const pairSaving = Math.max(0, sorted[0] + sorted[1] - duo);
+    const extraSaving = Math.max(0, (units.length - 2) * (Number(twoBottleRule.discount) || 0));
+    const cap = Math.max(0, total - duo);
+    return Math.round(Math.min(pairSaving + extraSaving, cap) * 100) / 100;
+  }
+  window.minaraTwoBottleBundleDiscount = computeTwoBottleBundleDiscount;
+
+  // What a SECOND bottle of this product costs today: the duo price minus the one you
+  // already have. Used by the ?topup=1 catalog and the drawer's 2nd-bottle nudge, so
+  // both quote the price the pair rule will actually charge (2 x R465 = R749, so the
+  // second R465 is R284; a second R575 is R174).
+  window.minaraSecondBottlePrice = function(product) {
+    const duo = Number(twoBottleRule.duoPrice) || 0;
+    const single = window.minaraEffectivePrice(product);
+    if (!(duo > 0) || !(single > 0)) return 0;
+    return Math.max(0, Math.round((duo - single) * 100) / 100);
+  };
 
   function applyTwoBottleRule(list, source) {
     const next = computeTwoBottleRule(list);
@@ -222,6 +261,7 @@
           nameShort: found.nameShort || found.name || "",
           price: found.price,
           salePrice: found.salePrice,
+          saleDisplay: found.saleDisplay || "",
           image: found.image ? found.image.split(',')[0].trim() : "",
           image_thumb: found.image_thumb || ""
         };
@@ -259,8 +299,12 @@
       priceExtraToUse = 254;
     }
     // A product-level sale price is what the shopper pays; the regular price is kept
-    // on the line only so the cart can show it crossed out.
+    // on the line only so the cart can show it crossed out. A product set to "sale
+    // price only" (Admin -> Sale display) never shows the crossed-out price, so the
+    // cart line drops it too - a crossed-out price in the bag would undo the whole
+    // point of hiding it on the card.
     const productSalePrice = validSalePrice(product);
+    const saleOnly = String(product.saleDisplay || "").trim().toLowerCase() === "only";
     const effectiveBasePrice = productSalePrice !== null ? productSalePrice : baseProdPrice;
     const isCustomisedOpt = !!bottleCustomisation && String(bottleCustomisation).trim() !== "";
     const splitStandard = !selectedScents && !isCustomisedOpt && !(Number(priceExtraToUse) > 0) && !((bottleCustomisation || '').toUpperCase().includes('PREMIUM'));
@@ -291,7 +335,7 @@
         name: product.name,
         nameShort: product.nameShort || product.name || "",
         price: hasFlatCustomisation ? Number(customisationPrice) : effectiveBasePrice,
-        originalPrice: (!hasFlatCustomisation && productSalePrice !== null) ? baseProdPrice : null,
+        originalPrice: (!hasFlatCustomisation && productSalePrice !== null && !saleOnly) ? baseProdPrice : null,
         priceExtra: priceExtraToUse,
         image: customImage || product.image,
         image_thumb: customImageThumb || product.image_thumb || "",
@@ -424,15 +468,18 @@
 
     let bundleDiscount = 0;
     
-    // 2+ Bottle Savings applies ONLY if there are NO bundles in the cart and user has 2+ single standard bottles!
-    // The saving per extra bottle comes from the duo bundle: 2 * single - duo (see computeTwoBottleRule).
+    // 2+ Bottle Launch Offer applies ONLY if there are NO bundles in the cart and the
+    // shopper has 2+ single standard bottles. The saving comes from the duo bundle: the
+    // two dearest singles are charged the duo price, each bottle after them saves the
+    // extra-bottle amount (see computeTwoBottleBundleDiscount).
     if (!hasBundleInCart) {
       const singleBottleItems = activeItems.filter(item => !isCartBundleItem(item));
       const singleBottleCount = singleBottleItems.reduce((sum, item) => sum + (item.quantity || 1), 0);
-      const singleBottleSubtotal = singleBottleItems.reduce((sum, item) => sum + ((Number(item.price) + (Number(item.priceExtra) || 0)) * item.quantity), 0);
 
       if (singleBottleCount >= 2) {
-        bundleDiscount = (singleBottleCount - 1) * twoBottleDiscount;
+        bundleDiscount = window.minaraTwoBottleBundleDiscount
+          ? window.minaraTwoBottleBundleDiscount(singleBottleItems)
+          : (singleBottleCount - 1) * twoBottleDiscount;
       }
     }
 
@@ -521,8 +568,6 @@
 
     if (hasAnyCartItems) {
       html += '<div class="items-area" style="flex-grow:1; overflow-y:auto;">';
-    let unitsSeen = 0;
-    let discountedUnitsRemaining = bundleQualify ? (stdBottleCount - 1) : 0;
       cart.forEach((item, index) => {
         if (item.removed) {
           let removedScentsHtml = "";
@@ -591,32 +636,18 @@
           const itemOriginalBase = Number(item.originalPrice);
           const hasItemSale = isFinite(itemOriginalBase) && itemOriginalBase > 0 && itemOriginalBase > (Number(item.price) || 0);
           const regularItemPrice = hasItemSale ? itemOriginalBase + (Number(item.priceExtra) || 0) : itemPrice;
-          const perExtra = Number(pricing.twoBottleDiscount) || 0;
           const isBundleItem = isCartBundleItem(item);
           // The price the shopper pays (blue) comes FIRST and the struck "before"
           // price follows on the right, smaller and top-aligned.
           const strike = (value) => `<span style="text-decoration: line-through; opacity: 0.5; margin-left: 6px; font-size: 0.85em; vertical-align: top;">R${getFormattedPrice(value)}</span>`;
           const blue = (value) => `<span style="color: #1106e8; font-weight: bold;">R${getFormattedPrice(value)}</span>`;
+          // The 2+ bottle saving is NOT faked into these rows any more. Which two bottles
+          // are the pair is a BAG-level fact now (the two dearest singles are charged the
+          // duo price, so a R575 + R465 bag and a R465 + R465 bag save different amounts),
+          // so it is shown once, as the named "2+ BOTTLE LAUNCH OFFER" row in the footer.
+          // A price printed on a row is simply the price of that bottle.
           let displayPrice = `R${getFormattedPrice(itemPrice)}`;
-          if (bundleQualify && !isBundleItem) {
-            const units = item.quantity || 1;
-            const fullUnitsInThisItem = (unitsSeen === 0) ? 1 : 0;
-            const discountedUnits = Math.min(Math.max(0, units - fullUnitsInThisItem), discountedUnitsRemaining);
-            discountedUnitsRemaining -= discountedUnits;
-            unitsSeen += units;
-            const salePrice = Math.max(0, itemPrice - perExtra);
-            const priceBlocks = [];
-            if (fullUnitsInThisItem > 0) {
-              const fullHtml = hasItemSale
-                ? blue(itemPrice) + strike(regularItemPrice)
-                : `R${getFormattedPrice(itemPrice)}`;
-              priceBlocks.push(`<div style="white-space:nowrap;">${fullUnitsInThisItem > 1 ? fullUnitsInThisItem + ' × ' : ''}${fullHtml}</div>`);
-            }
-            if (discountedUnits > 0) {
-              priceBlocks.push(`<div style="white-space:nowrap;">${discountedUnits > 1 ? discountedUnits + ' × ' : ''}${blue(salePrice)}${strike(hasItemSale ? regularItemPrice : itemPrice)}</div>`);
-            }
-            if (priceBlocks.length > 0) displayPrice = priceBlocks.join('');
-          } else if (hasDiscount || hasItemSale) {
+          if (hasDiscount || hasItemSale) {
             const shownPrice = hasDiscount ? Math.round(itemPrice * 0.95) : itemPrice;
             const struckPrice = hasItemSale ? regularItemPrice : itemPrice;
             displayPrice = blue(shownPrice) + strike(struckPrice);
@@ -721,14 +752,20 @@
       const bundleInCart = activeCartItems.some(it => (it.id && it.id.indexOf('any-2-50ml') > -1) || it.isBundle);
       if (!free && !bundleInCart) {
         const singles = activeCartItems.filter(it => !it.isBundle);
-        const repPrice = singles.length ? ((Number(singles[0].price) || 0) + (Number(singles[0].priceExtra) || 0)) : 495;
-        const projCount = pricing.totalBottles + 1;
-        const projSub = subtotal + repPrice;
-        const perExtra = Number(pricing.twoBottleDiscount) || 0;
-        let saving = 0;
-        if (projCount >= 2) saving = (projCount - 1) * perExtra;
-        const bottlePrice = Math.max(0, repPrice - saving);
-        if (saving > 0 && projSub >= 700 && window.minaraUpsellEnabled === true) {
+        // The nudge quotes the SECOND bottle the way the pair rule charges it: two
+        // singles cost the duo price, so the 2nd bottle costs (duo - the one you have).
+        // The CHEAPEST single in the bag sets the quoted price, so the line can never
+        // promise a price the shopper then pays more than.
+        const singleUnitPrices = singles
+          .map(it => (Number(it.price) || 0) + (Number(it.priceExtra) || 0))
+          .filter(v => v > 0);
+        const repPrice = singleUnitPrices.length ? Math.min.apply(null, singleUnitPrices) : TWO_BOTTLE_DEFAULT.singlePrice;
+        const ruleNow = window.getTwoBottleRule ? window.getTwoBottleRule() : TWO_BOTTLE_DEFAULT;
+        const duoPrice = Number(ruleNow.duoPrice) || TWO_BOTTLE_DEFAULT.duoPrice;
+        const bottlePrice = Math.max(0, duoPrice - repPrice);
+        // Adding that 2nd bottle lands the bag on the duo price (never below it).
+        const projSub = Math.max(subtotal, duoPrice);
+        if (bottlePrice > 0 && projSub >= 700 && window.minaraUpsellEnabled === true) {
           nudge = `
           <a href="catalog.html?topup=1" style="margin-top:12px; display:flex; align-items:center; justify-content:center; gap:7px; padding-top:14px; padding-bottom:4px; border-top:1px solid #ececec; font-family:'Gotham Narrow Bold', sans-serif; font-size:10px; letter-spacing:0.9px; text-transform:uppercase; color:#000; text-decoration:none;">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1106e8" stroke-width="2" style="flex-shrink:0;"><path d="M12 5v14M5 12h14"/></svg>
@@ -768,7 +805,7 @@
           </div>
           ${pricing.bundleDiscount > 0 ? `
           <div style="display:flex; justify-content:space-between; font-size:10.5px; font-family:'Gotham Narrow Bold', sans-serif; font-weight:bold; letter-spacing:1.2px; color:#1106e8; text-transform:uppercase;">
-            <span>2+ BOTTLE DISCOUNT</span><span>-R${pricing.bundleDiscount}</span>
+            <span>${TWO_BOTTLE_LABEL}</span><span>-R${getFormattedPrice(pricing.bundleDiscount)}</span>
           </div>
           ` : ''}
           ${!hasItems ? `<div style="display:flex; justify-content:space-between; font-size:11px; font-family:'Gotham Narrow Bold', sans-serif; font-weight:bold; letter-spacing:1.5px; color:#000;"><span>TOTAL</span><span>R0</span></div>` : ''}

@@ -1,11 +1,18 @@
-// Studio Extrait - verification for the catalog-driven 2+ bottle saving + sale prices.
+// Studio Extrait - verification for the catalog-driven 2+ bottle launch offer + sale prices.
 //
 //   node tools/verify-two-bottle-rule.js
 //
-// Loads the real js/core/cart.js in a sandboxed VM with tiny DOM/localStorage stubs
-// and asserts the rule: second bottle = duo price - single price, saving = 2*single - duo.
-// It also checks that a sale price is what lands in the cart and that the regular
-// price is kept on the line for the crossout.
+// Loads the real js/core/cart.js in a sandboxed VM with tiny DOM/localStorage stubs and
+// asserts the rule against the SHIPPED catalog (products.json), DERIVED from it rather
+// than hardcoded: the tiers were changed once already (R465 / R495 / R575 singles with a
+// R749 duo) and hardcoded expectations went red while the code was right.
+//
+// The rule under test (2026-12-23):
+//   - ANY TWO standard singles in the bag cost the duo price (the two dearest are the pair)
+//   - every bottle after those two saves the extra-bottle amount = 2 * entry single - duo
+//   - the entry single is the CHEAPEST active single
+// It also checks that a sale price is what lands in the cart, that the regular price is
+// kept on the line for the crossout, and that "sale price only" (saleDisplay) drops it.
 
 const fs = require('fs');
 const path = require('path');
@@ -14,6 +21,28 @@ const vm = require('vm');
 const root = path.resolve(__dirname, '..');
 const cartSource = fs.readFileSync(path.join(root, 'js', 'core', 'cart.js'), 'utf8');
 const productsJson = JSON.parse(fs.readFileSync(path.join(root, 'products.json'), 'utf8'));
+
+// --- the shipped catalog, read once -----------------------------------------------
+const effective = (p) => {
+  const price = Number(p.price) || 0;
+  const sale = Number(p.salePrice);
+  return (isFinite(sale) && sale > 0 && sale < price) ? sale : price;
+};
+const duoProduct = productsJson.find((p) => p && p.isBundle);
+if (!duoProduct) {
+  console.error('FAIL no bundle product in products.json');
+  process.exit(1);
+}
+const DUO = effective(duoProduct);
+const SINGLE_TIERS = Array.from(new Set(
+  productsJson
+    .filter((p) => p && !p.isBundle && (!p.status || String(p.status).toLowerCase() === 'active'))
+    .map(effective)
+    .filter((v) => v > 0)
+)).sort((a, b) => a - b);
+const ENTRY = SINGLE_TIERS[0];
+const TOP = SINGLE_TIERS[SINGLE_TIERS.length - 1];
+const EXTRA = Math.max(0, 2 * ENTRY - DUO);
 
 function makeContext(catalog, initialCart) {
   const storage = new Map();
@@ -66,95 +95,109 @@ function assertEqual(label, actual, expected) {
   }
 }
 
+const single = (price, quantity) => ({
+  id: 's' + price, name: 'Scent', nameShort: 'Scent', price, priceExtra: 0, quantity,
+});
+
 (async () => {
-  // 1. The shipped catalog: R495 singles + R849 duo -> R141 off (second bottle R354).
+  console.log(`catalog: duo R${DUO}, single tiers R${SINGLE_TIERS.join(' / R')}, entry R${ENTRY}, extra R${EXTRA}`);
+
+  // 1. The rule itself, derived from the shipped catalog.
   {
     const { window } = makeContext(productsJson);
     await new Promise((r) => setTimeout(r, 10));
     const rule = window.minaraComputeTwoBottleRule(productsJson);
-    assertEqual('shipped rule.discount', rule.discount, 141);
-    assertEqual('shipped second bottle', 495 - rule.discount, 354);
-    assertEqual('shipped live rule.discount', window.getTwoBottleDiscount(), 141);
+    assertEqual('shipped rule.duoPrice', rule.duoPrice, DUO);
+    assertEqual('shipped rule.singlePrice (entry tier)', rule.singlePrice, ENTRY);
+    assertEqual('shipped rule.discount (extra bottle)', rule.discount, EXTRA);
+    assertEqual('shipped live rule.discount', window.getTwoBottleDiscount(), EXTRA);
+    assertEqual('label', window.TWO_BOTTLE_LABEL, '2+ BOTTLE LAUNCH OFFER');
+  }
 
-    const twoBottles = [
-      { id: 'a', name: 'A', nameShort: 'A', price: 495, priceExtra: 0, quantity: 2 },
+  // 2. ANY two singles cost the duo price - whichever tiers the shopper picks.
+  {
+    const { window } = makeContext(productsJson);
+    await new Promise((r) => setTimeout(r, 10));
+    const cases = [
+      ['entry + entry', [single(ENTRY, 2)], ENTRY * 2],
+      ['top + top', [single(TOP, 2)], TOP * 2],
+      ['entry + top', [single(ENTRY, 1), single(TOP, 1)], ENTRY + TOP],
     ];
-    const pricing = window.calculateCartPricing(twoBottles);
-    assertEqual('2 bottles bundleDiscount', pricing.bundleDiscount, 141);
-    assertEqual('2 bottles subtotalAfterBundle', pricing.subtotalAfterBundle, 849);
-    assertEqual('2 bottles free shipping', pricing.shippingFee, 0);
-
-    // Shipping fee R60 and the R700 free-shipping threshold (2026-12-22).
-    const oneBottle = window.calculateCartPricing([
-      { id: 'a', name: 'A', nameShort: 'A', price: 495, priceExtra: 0, quantity: 1 },
-    ]);
-    assertEqual('1 bottle shippingFee', oneBottle.shippingFee, 60);
-    assertEqual('1 bottle finalTotal', oneBottle.finalTotal, 555);
-    const under700 = window.calculateCartPricing([
-      { id: 'a', name: 'A', nameShort: 'A', price: 699, priceExtra: 0, quantity: 1 },
-    ]);
-    assertEqual('R699 subtotal shippingFee', under700.shippingFee, 60);
-    const at700 = window.calculateCartPricing([
-      { id: 'a', name: 'A', nameShort: 'A', price: 700, priceExtra: 0, quantity: 1 },
-    ]);
-    assertEqual('R700 subtotal shippingFee', at700.shippingFee, 0);
+    for (const [label, items, raw] of cases) {
+      const pricing = window.calculateCartPricing(items);
+      assertEqual(`pair ${label} subtotal = duo`, pricing.subtotalAfterBundle, DUO);
+      assertEqual(`pair ${label} discount`, pricing.bundleDiscount, raw - DUO);
+    }
   }
 
-  // 2. Duo on sale (R799): the saving follows automatically -> R191 off, R304 second bottle.
+  // 3. A third bottle adds only the extra-bottle saving on top of the duo price.
   {
-    const catalog = JSON.parse(JSON.stringify(productsJson));
-    const duo = catalog.find((p) => p.id === 'any-2-50ml-fragrances');
-    duo.salePrice = 799;
-    const { window } = makeContext(catalog);
+    const { window } = makeContext(productsJson);
     await new Promise((r) => setTimeout(r, 10));
-    const rule = window.minaraComputeTwoBottleRule(catalog);
-    assertEqual('duo sale rule.discount', rule.discount, 191);
-    assertEqual('duo sale second bottle', 495 - rule.discount, 304);
-    const pricing = window.calculateCartPricing([
-      { id: 'a', name: 'A', nameShort: 'A', price: 495, priceExtra: 0, quantity: 2 },
-    ]);
-    assertEqual('duo sale bundleDiscount', pricing.bundleDiscount, 191);
-    assertEqual('duo sale subtotal', pricing.subtotalAfterBundle, 799);
+    const pricing = window.calculateCartPricing([single(ENTRY, 3)]);
+    assertEqual('3 x entry discount', pricing.bundleDiscount, (2 * ENTRY - DUO) + EXTRA);
+    assertEqual('3 x entry subtotal', pricing.subtotalAfterBundle, DUO + ENTRY - EXTRA);
   }
 
-  // 3. A single on sale (R450) + duo R849: saving R51 (2*450 - 849).
+  // 4. The 2nd-bottle price the ?topup=1 catalog quotes = duo - this bottle.
   {
-    const catalog = JSON.parse(JSON.stringify(productsJson));
-    catalog.filter((p) => !p.isBundle).forEach((p) => { p.salePrice = 450; });
-    const { window } = makeContext(catalog);
+    const { window } = makeContext(productsJson);
     await new Promise((r) => setTimeout(r, 10));
-    const rule = window.minaraComputeTwoBottleRule(catalog);
-    assertEqual('single sale rule.discount', rule.discount, 51);
+    assertEqual('2nd bottle entry tier', window.minaraSecondBottlePrice({ price: ENTRY }), DUO - ENTRY);
+    assertEqual('2nd bottle top tier', window.minaraSecondBottlePrice({ price: TOP }), DUO - TOP);
   }
 
-  // 4. Bundle items never earn the 2+ saving.
+  // 5. Bundle items never earn the 2+ saving.
   {
     const { window } = makeContext(productsJson);
     await new Promise((r) => setTimeout(r, 10));
     const pricing = window.calculateCartPricing([
-      { id: 'any-2-50ml-fragrances', name: 'The Discovery Duet', nameShort: 'The Discovery Duet', price: 849, priceExtra: 0, isBundle: true, bottleCount: 2, quantity: 1 },
+      { id: 'any-2-50ml-fragrances', name: '97% designer scent match', nameShort: 'CHOOSE ANY 2', price: DUO, priceExtra: 0, isBundle: true, bottleCount: 2, quantity: 1 },
     ]);
     assertEqual('bundle in bag bundleDiscount', pricing.bundleDiscount, 0);
-    assertEqual('bundle in bag subtotal', pricing.subtotalAfterBundle, 849);
+    assertEqual('bundle in bag subtotal', pricing.subtotalAfterBundle, DUO);
   }
 
-  // 5. addToCart uses the sale price and keeps the regular price for the crossout.
+  // 6. Shipping: R60 flat courier, free from R700 (after the 2+ saving).
   {
-    const product = {
+    const { window } = makeContext(productsJson);
+    await new Promise((r) => setTimeout(r, 10));
+    const oneBottle = window.calculateCartPricing([single(ENTRY, 1)]);
+    assertEqual('1 bottle shippingFee', oneBottle.shippingFee, 60);
+    assertEqual('1 bottle finalTotal', oneBottle.finalTotal, ENTRY + 60);
+    const under700 = window.calculateCartPricing([single(699, 1)]);
+    assertEqual('R699 subtotal shippingFee', under700.shippingFee, 60);
+    const at700 = window.calculateCartPricing([single(700, 1)]);
+    assertEqual('R700 subtotal shippingFee', at700.shippingFee, 0);
+  }
+
+  // 7. addToCart uses the sale price and keeps the regular price for the crossout -
+  //    and drops the crossout when the product is set to "sale price only".
+  {
+    const base = {
       id: 'sale-test', nameShort: 'Sale Test', name: 'Sale Test',
       price: 495, salePrice: 400, stock: 5,
       image: 'images/products/x.webp', image_thumb: '', sizes: ['50ml'],
     };
     const { window, storage } = makeContext(productsJson, []);
-    storage.set('minara_products', JSON.stringify([product]));
+    storage.set('minara_products', JSON.stringify([base]));
     window.addToCart('sale-test');
     const saved = JSON.parse(storage.get('minara_cart') || '[]');
     assertEqual('sale cart line count', saved.length, 1);
     assertEqual('sale cart price', saved[0] && saved[0].price, 400);
     assertEqual('sale cart originalPrice', saved[0] && saved[0].originalPrice, 495);
+
+    const only = Object.assign({}, base, { id: 'sale-only', saleDisplay: 'only', saleBadge: 'LIMITED DUO' });
+    const ctx2 = makeContext(productsJson, []);
+    ctx2.storage.set('minara_products', JSON.stringify([only]));
+    ctx2.window.addToCart('sale-only');
+    const saved2 = JSON.parse(ctx2.storage.get('minara_cart') || '[]');
+    assertEqual('sale-only cart price', saved2[0] && saved2[0].price, 400);
+    assertEqual('sale-only cart originalPrice (no crossout)', saved2[0] && saved2[0].originalPrice, null);
   }
 
-  // 6. Server parity: functions/index.js computeTwoBottleDiscountCents + calculateOrderPricing.
+  // 8. Server parity: functions/index.js computeTwoBottleRuleCents + calculateOrderPricing
+  //    must price the exact same bags to the cent.
   {
     const functionsSource = fs.readFileSync(path.join(root, 'functions', 'index.js'), 'utf8');
     const start = functionsSource.indexOf('// >>> PROMO-PRICING-START');
@@ -168,37 +211,39 @@ function assertEqual(label, actual, expected) {
     serverCtx.globalThis = serverCtx;
     vm.createContext(serverCtx);
     vm.runInContext(
-      pricingBlock + '\nglobalThis.__api = { computeTwoBottleDiscountCents, calculateOrderPricing };',
+      pricingBlock + '\nglobalThis.__api = { computeTwoBottleRuleCents, computeTwoBottleDiscountCents, calculateOrderPricing };',
       serverCtx,
       { filename: 'functions/index.js (pricing block)' }
     );
     const api = serverCtx.__api;
-    assertEqual('server shipped saving cents', api.computeTwoBottleDiscountCents(productsJson), 14100);
-    const serverPricing = api.calculateOrderPricing([
-      { id: 'a', name: 'A', price: 495, priceExtra: 0, quantity: 2 },
-    ], false, 14100);
-    assertEqual('server 2 bottle rawCents', serverPricing.rawCents, 99000);
-    assertEqual('server 2 bottle bundleCents', serverPricing.bundleCents, 14100);
-    assertEqual('server 2 bottle goodsCents', serverPricing.goodsCents, 84900);
-    assertEqual('server 2 bottle shippingCents', serverPricing.shippingCents, 0);
+    const rule = api.computeTwoBottleRuleCents(productsJson);
+    assertEqual('server rule.duoCents', rule.duoCents, DUO * 100);
+    assertEqual('server rule.singleCents (entry tier)', rule.singleCents, ENTRY * 100);
+    assertEqual('server rule.extraCents', rule.extraCents, EXTRA * 100);
+    assertEqual('server computeTwoBottleDiscountCents', api.computeTwoBottleDiscountCents(productsJson), EXTRA * 100);
 
-    // Server parity for the R60 fee and the R700 threshold.
-    const serverOne = api.calculateOrderPricing([
-      { id: 'a', name: 'A', price: 495, priceExtra: 0, quantity: 1 },
-    ], false, 14100);
-    assertEqual('server 1 bottle shippingCents', serverOne.shippingCents, 6000);
-    const serverUnder700 = api.calculateOrderPricing([
-      { id: 'a', name: 'A', price: 699, priceExtra: 0, quantity: 1 },
-    ], false, 14100);
-    assertEqual('server R699 shippingCents', serverUnder700.shippingCents, 6000);
-    const serverAt700 = api.calculateOrderPricing([
-      { id: 'a', name: 'A', price: 700, priceExtra: 0, quantity: 1 },
-    ], false, 14100);
-    assertEqual('server R700 shippingCents', serverAt700.shippingCents, 0);
+    const { window } = makeContext(productsJson);
+    await new Promise((r) => setTimeout(r, 10));
+    const shapes = [
+      ['entry + entry', [single(ENTRY, 2)]],
+      ['top + top', [single(TOP, 2)]],
+      ['entry + top', [single(ENTRY, 1), single(TOP, 1)]],
+      ['3 x entry', [single(ENTRY, 3)]],
+      ['1 bottle', [single(ENTRY, 1)]],
+    ];
+    for (const [label, items] of shapes) {
+      const client = window.calculateCartPricing(items);
+      const server = api.calculateOrderPricing(items.map((it) => Object.assign({}, it)), false, rule);
+      assertEqual(`server ${label} rawCents`, server.rawCents, Math.round(client.rawSubtotal * 100));
+      assertEqual(`server ${label} bundleCents`, server.bundleCents, Math.round(client.bundleDiscount * 100));
+      assertEqual(`server ${label} goodsCents`, server.goodsCents, Math.round(client.subtotalAfterBundle * 100));
+      assertEqual(`server ${label} shippingCents`, server.shippingCents, Math.round(client.shippingFee * 100));
+    }
 
-    const duoCatalog = JSON.parse(JSON.stringify(productsJson));
-    duoCatalog.find((p) => p.id === 'any-2-50ml-fragrances').salePrice = 799;
-    assertEqual('server duo sale saving cents', api.computeTwoBottleDiscountCents(duoCatalog), 19100);
+    // The old numeric shape (extra cents only, no pair rule) still prices a flat pair
+    // the way it used to, so nothing that still passes a number breaks.
+    const legacy = api.calculateOrderPricing([single(ENTRY, 2)], false, EXTRA * 100);
+    assertEqual('server legacy numeric bundleCents', legacy.bundleCents, EXTRA * 100);
   }
 
   if (process.exitCode) {
@@ -207,3 +252,4 @@ function assertEqual(label, actual, expected) {
     console.log('\nAll 2+ bottle / sale-price checks passed.');
   }
 })();
+
