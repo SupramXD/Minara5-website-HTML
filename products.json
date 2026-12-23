@@ -95,7 +95,7 @@
   },
   {
     "id": "ysl-s-libre",
-    "nameShort": "Floral Vanilla",
+    "nameShort": "Floral Vanilla 50ml",
     "name": "YSL's Libre",
     "price": 495,
     "salePrice": null,
@@ -126,24 +126,24 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Lavender",
-          "icon": "Perfume Note Icons/Lavender.webp"
+          "icon": "Perfume Note Icons/Lavender.webp",
+          "name": "Lavender"
         },
         {
-          "icon": "Perfume Note Icons/Sicilian_Orange.webp",
-          "name": "Sicilian Orange"
+          "name": "Sicilian Orange",
+          "icon": "Perfume Note Icons/Sicilian_Orange.webp"
         },
         {
           "name": "Orange Blossom",
           "icon": "Perfume Note Icons/Orange_Blossom.webp"
         },
         {
-          "icon": "Perfume Note Icons/Vanilla.webp",
-          "name": "Vanilla"
+          "name": "Vanilla",
+          "icon": "Perfume Note Icons/Vanilla.webp"
         },
         {
-          "name": "Jasmine",
-          "icon": "Perfume Note Icons/Jasmine.webp"
+          "icon": "Perfume Note Icons/Jasmine.webp",
+          "name": "Jasmine"
         }
       ],
       "topNotes": "Lavender, Mandarin Orange",
