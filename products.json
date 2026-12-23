@@ -468,7 +468,7 @@
   },
   {
     "id": "dior-s-sauavage",
-    "nameShort": "Pepper Bergamot",
+    "nameShort": "Pepper Bergamot 50ml",
     "name": "Dior's Sauavage",
     "price": 495,
     "salePrice": null,
@@ -496,7 +496,15 @@
     "isBundle": false,
     "bundleSize": 0,
     "sortOrder": 5,
-    "scentProfile": null
+    "scentProfile": {
+      "keyNotes": [],
+      "topNotes": "",
+      "topNotesDesc": "The first notes you smell",
+      "middleNotes": "",
+      "middleNotesDesc": "The heart of the perfume",
+      "baseNotes": "",
+      "baseNotesDesc": "The notes that linger all day"
+    }
   },
   {
     "id": "paco-rabanne-s-invictus",
