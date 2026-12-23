@@ -1272,8 +1272,42 @@ function customTextRevisionOk(data) {
     return Number(data && data.custom_text_version) >= CUSTOM_TEXT_REVISION;
 }
 
+// The courier fee was R85 with a R650 free-delivery threshold until 2026-12-22, when
+// both became R60 / R700. Site Texts saved before that still carry the old numbers,
+// and a stored copy (Firestore `settings/custom_text`, or the localStorage cache)
+// BEATS custom_text_settings.json in this file - so the storefront rewrites the
+// retired numbers on the way in instead of printing a fee we no longer charge.
+// "R85" only counts as the courier fee when the sentence is about delivery/shipping,
+// so a genuine R85 price in some other sentence is left untouched.
+function fixStaleShippingString(text) {
+    if (typeof text !== "string" || !text) return text;
+    var out = text.replace(/R\s?85\b/g, function (match, offset, whole) {
+        var ctx = whole.slice(Math.max(0, offset - 90), offset + 90).toLowerCase();
+        return /deliver|courier|ship|postage|fee/.test(ctx) ? "R60" : match;
+    });
+    // The free-delivery threshold moved R650 -> R700 at the same time.
+    out = out.replace(/R\s?650\b/g, "R700");
+    return out;
+}
+
+function minaraFixStaleShippingCopy(value) {
+    if (typeof value === "string") return fixStaleShippingString(value);
+    if (Array.isArray(value)) return value.map(minaraFixStaleShippingCopy);
+    if (value && typeof value === "object") {
+        var out = {};
+        Object.keys(value).forEach(function (key) {
+            out[key] = minaraFixStaleShippingCopy(value[key]);
+        });
+        return out;
+    }
+    return value;
+}
+window.minaraFixStaleShippingCopy = minaraFixStaleShippingCopy;
+
 function applyCustomText(data) {
     if (!data) return;
+    // Never print the retired R85 fee / R650 threshold from a stored copy.
+    data = minaraFixStaleShippingCopy(data);
     
     // 1. Update features if on index page
     if (data.features && customTextRevisionOk(data) && minaraTextListOk(data.features)) {
@@ -1314,7 +1348,12 @@ function applyCustomText(data) {
     try {
         const cached = localStorage.getItem("minara_custom_text");
         if (cached) {
-            const data = JSON.parse(cached);
+            const raw = JSON.parse(cached);
+            const data = minaraFixStaleShippingCopy(raw);
+            // Heal the cache too, so the old fee cannot come back on the next load.
+            if (JSON.stringify(data) !== JSON.stringify(raw)) {
+                try { localStorage.setItem("minara_custom_text", JSON.stringify(data)); } catch (e) { }
+            }
             if (document.readyState === "loading") {
                 document.addEventListener("DOMContentLoaded", () => applyCustomText(data));
             } else {
@@ -1331,7 +1370,7 @@ function applyCustomText(data) {
             if (window.db && window.dbDoc && window.dbGetDoc) {
                 const docSnap = await window.dbGetDoc(window.dbDoc(window.db, "settings", "custom_text"));
                 if (docSnap && docSnap.exists()) {
-                    const data = docSnap.data();
+                    const data = minaraFixStaleShippingCopy(docSnap.data());
                     localStorage.setItem("minara_custom_text", JSON.stringify(data));
                     applyCustomText(data);
                     return;
@@ -1345,8 +1384,9 @@ function applyCustomText(data) {
                 return res.json();
             })
             .then(data => {
-                localStorage.setItem("minara_custom_text", JSON.stringify(data));
-                applyCustomText(data);
+                const fixed = minaraFixStaleShippingCopy(data);
+                localStorage.setItem("minara_custom_text", JSON.stringify(fixed));
+                applyCustomText(fixed);
             })
             .catch(err => {
                 console.warn("Could not fetch latest custom text settings:", err);

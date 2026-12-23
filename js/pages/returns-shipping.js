@@ -53,7 +53,12 @@
       if (cached) {
         const parsed = JSON.parse(cached);
         if (parsed && parsed.returns_shipping) {
-          return Object.assign({}, defaultPolicy, parsed.returns_shipping);
+          const merged = Object.assign({}, defaultPolicy, parsed.returns_shipping);
+          // Never print the retired R85 courier fee / R650 threshold from stored copy
+          // (header.js exposes this sanitiser on every page).
+          return (typeof window.minaraFixStaleShippingCopy === "function")
+            ? window.minaraFixStaleShippingCopy(merged)
+            : merged;
         }
       }
     } catch (e) {

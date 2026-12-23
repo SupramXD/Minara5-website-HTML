@@ -1110,6 +1110,35 @@
   // loadCustomTextSettings(), so stale Site Texts can never beat the repo copy.
   const CUSTOM_TEXT_REVISION = 20261123;
 
+  // The courier fee was R85 with a R650 free-delivery threshold until 2026-12-22, when
+  // both became R60 / R700. Site Texts saved before that still carry the old numbers,
+  // so any stored block is rewritten here and the correction is pushed back to Firestore
+  // + GitHub by the existing "stale custom text" path below. "R85" only counts as the
+  // courier fee when the sentence is about delivery/shipping.
+  function fixStaleShippingString(text) {
+    if (typeof text !== "string" || !text) return text;
+    var out = text.replace(/R\s?85\b/g, function (match, offset, whole) {
+      var ctx = whole.slice(Math.max(0, offset - 90), offset + 90).toLowerCase();
+      return /deliver|courier|ship|postage|fee/.test(ctx) ? "R60" : match;
+    });
+    out = out.replace(/R\s?650\b/g, "R700");
+    return out;
+  }
+
+  function fixStaleShippingCopy(value) {
+    if (typeof value === "string") return fixStaleShippingString(value);
+    if (Array.isArray(value)) return value.map(fixStaleShippingCopy);
+    if (value && typeof value === "object") {
+      var out = {};
+      Object.keys(value).forEach(function (key) {
+        out[key] = fixStaleShippingCopy(value[key]);
+      });
+      return out;
+    }
+    return value;
+  }
+
+
   window.loadCustomTextSettings = async function() {
     const defaultFeatures = [
       {
@@ -1190,6 +1219,11 @@
               correctedCached = true;
             }
           }
+        }
+        const fixedCached = fixStaleShippingCopy(textData);
+        if (JSON.stringify(fixedCached) !== JSON.stringify(textData)) {
+          textData = fixedCached;
+          correctedCached = true;
         }
         if (correctedCached) {
           localStorage.setItem("minara_custom_text", JSON.stringify(textData));
@@ -1305,6 +1339,12 @@
               }
             }
             
+            const fixedLive = fixStaleShippingCopy(liveData);
+            if (JSON.stringify(fixedLive) !== JSON.stringify(liveData)) {
+              Object.keys(fixedLive).forEach((key) => { liveData[key] = fixedLive[key]; });
+              corrected = true;
+            }
+
             localStorage.setItem("minara_custom_text", JSON.stringify(liveData));
             populateFields(liveData);
 

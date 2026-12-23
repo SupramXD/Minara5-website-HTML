@@ -797,6 +797,11 @@
         const cached = localStorage.getItem("minara_custom_text");
         if (cached) customText = JSON.parse(cached);
       } catch (e) { }
+      // Never print the retired R85 courier fee / R650 threshold from stored copy
+      // (header.js exposes this sanitiser on every page).
+      if (typeof window.minaraFixStaleShippingCopy === "function") {
+        customText = window.minaraFixStaleShippingCopy(customText);
+      }
       const accs = customText.accordions || {};
 
       const wearingOccasion = document.getElementById('wearingOccasion');

@@ -214,7 +214,9 @@
 
       const shippingEl = document.getElementById("complimentaryShippingText");
       if (shippingEl) {
-        if (finalPrice > 645) {
+        // Free delivery starts at R700 (same threshold as js/core/cart.js and checkout.html);
+        // this used to be 645, which promised free shipping on orders that pay the R60 fee.
+        if (finalPrice >= 700) {
           shippingEl.style.display = "flex";
         } else {
           shippingEl.style.display = "none";
