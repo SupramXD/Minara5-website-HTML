@@ -266,7 +266,7 @@
   },
   {
     "id": "rabanne-s-one-million",
-    "nameShort": "Sweet Cinnamon",
+    "nameShort": "Sweet Cinnamon 50ml",
     "name": "Rabanne's One Million",
     "price": 465,
     "salePrice": null,
@@ -297,8 +297,8 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Grapefruit",
-          "icon": "Perfume Note Icons/Grapefruit.webp"
+          "icon": "Perfume Note Icons/Grapefruit.webp",
+          "name": "Grapefruit"
         },
         {
           "icon": "Perfume Note Icons/Sicilian_Orange.webp",
@@ -313,8 +313,8 @@
           "name": "Amber"
         },
         {
-          "name": "Patchouli",
-          "icon": "Perfume Note Icons/Patchouli.webp"
+          "icon": "Perfume Note Icons/Patchouli.webp",
+          "name": "Patchouli"
         }
       ],
       "topNotes": "Grapefruit, Blood Mandarin",
