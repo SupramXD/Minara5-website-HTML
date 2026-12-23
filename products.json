@@ -157,7 +157,7 @@
   },
   {
     "id": "creed-s-aventus",
-    "nameShort": "Apple Oakmoss",
+    "nameShort": "Apple Oakmoss 50ml",
     "name": "Creed's Aventus",
     "price": 575,
     "salePrice": null,
@@ -192,16 +192,16 @@
           "icon": "Perfume Note Icons/Bergamot.webp"
         },
         {
-          "icon": "Perfume Note Icons/Apple.webp",
-          "name": "Apple"
+          "name": "Apple",
+          "icon": "Perfume Note Icons/Apple.webp"
         },
         {
           "name": "Pineapple",
           "icon": "Perfume Note Icons/Pineapple.webp"
         },
         {
-          "icon": "Perfume Note Icons/Oakmoss.webp",
-          "name": "Oakmoss"
+          "name": "Oakmoss",
+          "icon": "Perfume Note Icons/Oakmoss.webp"
         },
         {
           "name": "Patchouli",
