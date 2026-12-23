@@ -218,7 +218,7 @@
   },
   {
     "id": "burberry-s-goddess",
-    "nameShort": "Vanilla Cacao",
+    "nameShort": "Vanilla Cacao 50ml",
     "name": "Burberry's Goddess",
     "price": 465,
     "salePrice": null,
@@ -253,8 +253,8 @@
           "icon": "Perfume Note Icons/Vanilla.webp"
         },
         {
-          "icon": "Perfume Note Icons/Lavender.webp",
-          "name": "Lavender"
+          "name": "Lavender",
+          "icon": "Perfume Note Icons/Lavender.webp"
         }
       ],
       "topNotes": "Vanilla, Lavender, Cacao",
