@@ -43,9 +43,10 @@
   },
   {
     "id": "azzaro-s-the-most-wanted",
-    "nameShort": "Cardamom Toffee",
+    "nameShort": "Cardamom Toffee 50ml",
     "name": "Azzaro's The Most Wanted",
     "price": 495,
+    "salePrice": null,
     "retailPrice": "2600",
     "stock": 4,
     "image": "images/products/azzaro-s-the-most-wanted.webp",
@@ -73,12 +74,12 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "icon": "Perfume Note Icons/Cardamom.webp",
-          "name": "Cardamom"
+          "name": "Cardamom",
+          "icon": "Perfume Note Icons/Cardamom.webp"
         },
         {
-          "icon": "Perfume Note Icons/Vanilla.webp",
-          "name": "Vanilla"
+          "name": "Vanilla",
+          "icon": "Perfume Note Icons/Vanilla.webp"
         },
         {
           "icon": "Perfume Note Icons/Amberwood.webp",
