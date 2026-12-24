@@ -2,12 +2,12 @@
   "leftImage": "images/hero/left.jpg",
   "rightImage": "images/hero/right.jpg",
   "mobileImage": "images/hero/mobile.jpg",
-  "leftFlex": 1.3,
+  "leftFlex": 1,
   "leftScale": 1,
   "leftX": 67,
   "leftY": 61,
   "rightScale": 1,
-  "rightX": 80,
+  "rightX": 50,
   "rightY": 92,
   "desktopHeight": "calc(115vh - 45px)",
   "mobileHeight": "180px",
@@ -26,6 +26,6 @@
   "logoHeaderMobileHeight": 36,
   "logoHomeDesktopWidth": 1200,
   "logoHomeMobileWidth": 100,
-  "hideRightImageDesktop": true,
-  "timestamp": "2026-12-24T15:16:23.327Z"
+  "hideRightImageDesktop": false,
+  "timestamp": "2026-12-24T15:21:31.140Z"
 }
