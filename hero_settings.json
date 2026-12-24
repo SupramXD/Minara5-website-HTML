@@ -26,6 +26,6 @@
   "logoHeaderMobileHeight": 36,
   "logoHomeDesktopWidth": 1200,
   "logoHomeMobileWidth": 100,
-  "hideRightImageDesktop": false,
-  "timestamp": "2026-12-24T15:21:31.140Z"
+  "hideRightImageDesktop": true,
+  "timestamp": "2026-12-24T15:26:36.512Z"
 }
