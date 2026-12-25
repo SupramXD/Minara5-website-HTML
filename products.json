@@ -1,12 +1,12 @@
 [
   {
     "id": "any-2-50ml-fragrances",
-    "nameShort": "CHOOSE ANY 2 × 50ML EXTRAITS",
+    "nameShort": "CHOOSE ANY 2 EXTRAITS",
     "name": "97% designer scent match",
     "price": 895,
     "salePrice": 749,
     "saleDisplay": "only",
-    "saleBadge": "LIMITED DUO",
+    "saleBadge": "Launch Offer",
     "retailPrice": null,
     "stock": 7,
     "image": "images/products/any-2-50ml-fragrances.webp",
@@ -43,7 +43,7 @@
   },
   {
     "id": "azzaro-s-the-most-wanted",
-    "nameShort": "Cardamom Toffee 50ml",
+    "nameShort": "Cardamom Toffee",
     "name": "Azzaro's The Most Wanted",
     "price": 495,
     "salePrice": null,
@@ -96,7 +96,7 @@
   },
   {
     "id": "ysl-s-libre",
-    "nameShort": "Floral Vanilla 50ml",
+    "nameShort": "Floral Vanilla",
     "name": "YSL's Libre",
     "price": 495,
     "salePrice": null,
@@ -157,7 +157,7 @@
   },
   {
     "id": "creed-s-aventus",
-    "nameShort": "Apple Oakmoss 50ml",
+    "nameShort": "Apple Oakmoss",
     "name": "Creed's Aventus",
     "price": 575,
     "salePrice": null,
@@ -218,7 +218,7 @@
   },
   {
     "id": "burberry-s-goddess",
-    "nameShort": "Vanilla Cacao 50ml",
+    "nameShort": "Vanilla Cacao",
     "name": "Burberry's Goddess",
     "price": 465,
     "salePrice": null,
@@ -267,7 +267,7 @@
   },
   {
     "id": "rabanne-s-one-million",
-    "nameShort": "Sweet Cinnamon 50ml",
+    "nameShort": "Sweet Cinnamon",
     "name": "Rabanne's One Million",
     "price": 465,
     "salePrice": null,
@@ -328,7 +328,7 @@
   },
   {
     "id": "louis-vuitton-s-imagination",
-    "nameShort": "Citrus Tea 50ml",
+    "nameShort": "Citrus Tea",
     "name": "Louis Vuitton's Imagination",
     "price": 575,
     "salePrice": null,
@@ -389,7 +389,7 @@
   },
   {
     "id": "rabanne-s-lady-million",
-    "nameShort": "Honey Raspberry 50ml",
+    "nameShort": "Honey Raspberry",
     "name": "Rabanne's Lady Million",
     "price": 465,
     "salePrice": null,
@@ -429,7 +429,7 @@
   },
   {
     "id": "carolina-herera-s-good-girl",
-    "nameShort": "Jasmine Cacao 50ml",
+    "nameShort": "Jasmine Cacao",
     "name": "Carolina Herera's Good Girl",
     "price": 495,
     "salePrice": null,
@@ -469,7 +469,7 @@
   },
   {
     "id": "dior-s-sauavage",
-    "nameShort": "Pepper Bergamot 50ml",
+    "nameShort": "Pepper Bergamot",
     "name": "Dior's Sauavage",
     "price": 495,
     "salePrice": null,
@@ -509,7 +509,7 @@
   },
   {
     "id": "paco-rabanne-s-invictus",
-    "nameShort": "Abandonded Beach 50ml",
+    "nameShort": "Abandonded Beach",
     "name": "Paco Rabanne's Invictus",
     "price": 465,
     "salePrice": null,

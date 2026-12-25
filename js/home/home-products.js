@@ -462,7 +462,11 @@
         let typeText = p.isBundle ? '97% designer scent match' : '';
         // (retailVal computed above; retail anchor shown inline for singles / Value for bundles)
         const retailHtml = (retailVal && !isInspired) ? `<div class="hp-retail-price" style="display:block; margin-left:0; margin-top:1px;">${p.isBundle ? 'Value ' : ''}${retailLabelText}</div>` : '';
-        const flairHtml = (p.flairText && p.flairColor) ? `<span class="hp-flair" style="background:color-mix(in srgb, ${p.flairColor} 18%, transparent); color:${p.flairColor}; font-family:'Gotham Narrow Bold', sans-serif; font-size:8px; font-weight:bold; text-transform:uppercase; letter-spacing:0.8px; padding:3px 9px; border-radius:999px; display:inline-flex; align-items:center; line-height:1; flex-shrink:0;">${window.escapeHTML(p.flairText)}</span>` : '';
+        // The scent bubble rides on the photo's bottom-right corner (the same placement as the
+        // catalog cards on mobile) instead of beside the title, where it squeezed the product
+        // name and, on the bundle, cut its title off on narrow screens.
+        const hasStockBadge = (p.stock <= 2 && !p.isBundle);
+        const flairHtml = (p.flairText && p.flairColor) ? `<span class="hp-flair hp-flair-overlay" style="background:color-mix(in srgb, ${p.flairColor} 18%, transparent); color:${p.flairColor}; font-family:'Gotham Narrow Bold', sans-serif; font-size:8px; font-weight:bold; text-transform:uppercase; letter-spacing:0.8px; padding:3px 9px; border-radius:999px; display:inline-flex; align-items:center; line-height:1; flex-shrink:0;">${window.escapeHTML(p.flairText)}</span>` : '';
         let priceHtml = '';
         const regularPrice = Number(p.price) || 0;
         const effectivePrice = typeof window.minaraEffectivePrice === 'function'
@@ -516,16 +520,16 @@
         return `
           <div class="home-product-card">
             <a href="${p.url}" class="product-link-anchor" style="text-decoration:none; color:inherit; display:block;">
-              <div class="hp-box">
+              <div class="hp-box${hasStockBadge ? ' has-stock-badge' : ''}">
                 ${tSrc ? `<img class="product-img" loading="lazy" decoding="async" src="${LAZY_IMG_PLACEHOLDER}" data-src="${tSrc}" alt="${window.escapeHTML ? window.escapeHTML(shortName || rawName) : (shortName || rawName)}">` : ''}
-                ${(p.stock <= 2 && !p.isBundle) ? `<span class="se-card-badge">${p.stock <= 0 ? 'OUT OF STOCK' : `ONLY ${p.stock} LEFT`}</span>` : ''}
+                ${hasStockBadge ? `<span class="se-card-badge">${p.stock <= 0 ? 'OUT OF STOCK' : `ONLY ${p.stock} LEFT`}</span>` : ''}
+                ${flairHtml}
               </div>
             </a>
             <div class="hp-info">
               <a href="${p.url}" class="product-link-anchor-2" style="text-decoration:none; color:inherit; display:block;">
                 <div class="hp-title-row" style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:2px;">
                   <h3 class="hp-title" style="font-size:12px; color:#111; font-family:'Gotham Narrow Bold', sans-serif; font-weight:700; display:block; text-transform:uppercase; letter-spacing:0.04em; margin-bottom:0;">${titleText}</h3>
-                  ${flairHtml}
                 </div>
                 ${typeText ? `<div class="hp-type" style="font-family: Georgia, serif; font-style: italic; font-size: 9px; opacity: 0.6; color: #555; letter-spacing: 0.5px; margin-top: 1px; margin-bottom: 3px; display: block;">${typeText}</div>` : ''}
                 ${inspiredHtml ? `<div class="hp-inspired">${inspiredHtml}</div>` : ''}

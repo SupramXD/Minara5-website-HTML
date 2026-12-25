@@ -79,6 +79,8 @@
   - Live overlay rule: `applyLiveSalePrice()` (catalog + home) and the live block in `product-core.js` only override `saleDisplay`/`saleBadge` when the live Firestore doc actually carries a non-empty value, so an older Firestore copy can never wipe a reviewed `products.json` display mode. `header.js loadLiveProducts()` now returns `saleDisplay`/`saleBadge` too.
   - Cache tokens are **`20261223_1`** (`header.js` on every page, `cart.js` import in header.js + admin.html, `admin-products.js`, `catalog-grid.js` + `catalog.css`, `home-products.js` + `home.css`, `product-core.js` + `product-customisation.js`). Verified with headless Chrome `--dump-dom` on a local server: catalog/home duo card = `sale-price sale-now R749` + `sale-chip LIMITED DUO`, zero `original-price` on the page; bundle product page = blue `R749` + amber `LIMITED DUO` badge; a seeded 2 × R575 bag renders `2+ BOTTLE LAUNCH OFFER -R401` and `TOTAL R749` in the drawer and `Subtotal R1150 / 2+ Bottle Launch Offer -R401 / Total Due R749` at checkout (R575 + R465 → `-R291`, also R749). **Deploy: `firebase deploy --only functions:syncToGithub` (saveProduct) for the new fields to reach products.json from the admin.**
 
+- **2026-12-25 owner batch (Launch Offer chip, bundle title, titles without "50ml", homepage flair on the photo):** the duo's chip reads **`Launch Offer`** (was `LIMITED DUO`) and the bundle's `nameShort` is **`CHOOSE ANY 2 EXTRAITS`** (was "CHOOSE ANY 2 × 50ML EXTRAITS"); the " 50ml" suffix the owner added to every single's `nameShort` on 2026-12-23 is removed. All three were written to **both** `products.json` and the Firestore `products` docs (a one-off PATCH through the logged-in Firebase CLI OAuth token; the bundle doc now also carries `saleDisplay: "only"` + `saleBadge` so the manual Firestore->repo mirror keeps them) - without the Firestore write the live overlay would have put the old badge back. `fragrances.html` was regenerated with `tools/build-fragrance-index.js` (it had been stale since 2026-12-20: names, prices and sortOrder all moved). **The scent bubble (the bundle's "bundle" flag, "TOFFEE", "FRESH"...) now sits on the photo's bottom-right corner on the HOMEPAGE cards for EVERY product** - `home-products.js` renders `.hp-flair.hp-flair-overlay` inside `.hp-box` (nothing left in `.hp-title-row`) and adds `.has-stock-badge` so the ONLY X LEFT bar lifts it to `bottom: 20px`; `home.css` `.hp-flair-overlay` = `position:absolute; right:8px; bottom:8px; z-index:2;` white 92% pill + soft shadow. It was beside the title, squeezing names and cutting the bundle title off on phones. `catalog.css`'s mobile-only `.product-flair-overlay` is untouched. Tokens `home.css?v=20261225_1` + `js/home/home-products.js?v=20261225_1` (index.html). Verified over CDP in headless Chrome: bundle card title un-clipped, chip 8px in from the image box's right/bottom edges, `R749` + `Launch Offer` on the card and the product-page badge, single titles (`Cardamom Toffee`) carry no "50ml".
+
 ## Payment brand badges (2026-10-05: mockups replaced, sizes unified, one block per gateway)
 
 ## Payment brand badges (2026-10-05: mockups replaced, sizes unified, one block per gateway)
@@ -319,7 +321,6 @@
 - Studio Extrait Packaging Gift Box Mobile.jpg
 - Studio Extrait Packaging Gift Desktop.jpg
 - Zurich Ultra Black Extended Regular.otf
-- _um.txt
 - a7f3c19d84b2e065d1c47a93be5f2018.txt
 - about.html
 - admin.css
@@ -380,6 +381,7 @@
 - js/product/product-seo.js
 - llms-full.txt
 - llms.txt
+- memupd.log
 - menu.svg
 - minara 5 transparent 2.svg
 - minara 5 transparent.svg
