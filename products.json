@@ -298,31 +298,31 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "icon": "Perfume Note Icons/Grapefruit.webp",
-          "name": "Grapefruit"
+          "name": "Cinnamon",
+          "icon": "ingredient Icons V2/cinnamon.jpg"
         },
         {
-          "icon": "Perfume Note Icons/Sicilian_Orange.webp",
-          "name": "Sicilian Orange"
+          "name": "Spicy Notes",
+          "icon": "ingredient Icons V2/spicy-notes.jpg"
         },
         {
-          "icon": "Perfume Note Icons/Ceylon_Cinnamon.webp",
-          "name": "Ceylon Cinnamon"
+          "name": "Blood Mandarin",
+          "icon": "ingredient Icons V2/blood-mandarin.jpg"
         },
         {
-          "icon": "Perfume Note Icons/Amber.webp",
-          "name": "Amber"
+          "name": "Mint",
+          "icon": "ingredient Icons V2/mint.jpg"
         },
         {
-          "icon": "Perfume Note Icons/Patchouli.webp",
-          "name": "Patchouli"
+          "name": "Amber",
+          "icon": "Perfume Note Icons/Amber.webp"
         }
       ],
-      "topNotes": "Grapefruit, Blood Mandarin",
+      "topNotes": "Blood Mandarin, Mint",
       "topNotesDesc": "The first notes you smell",
       "middleNotes": "Cinnamon, Spicy Notes",
       "middleNotesDesc": "The heart of the perfume",
-      "baseNotes": "Amber, Patchouli",
+      "baseNotes": "Amber",
       "baseNotesDesc": "The notes that linger all day"
     }
   },
