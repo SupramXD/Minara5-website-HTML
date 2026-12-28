@@ -540,31 +540,31 @@
     "scentProfile": {
       "keyNotes": [
         {
+          "name": "Sea Notes",
+          "icon": "ingredient Icons V2/sea-notes.jpg"
+        },
+        {
           "name": "Grapefruit",
           "icon": "Perfume Note Icons/Grapefruit.webp"
         },
         {
-          "name": "Sicilian Orange",
-          "icon": "Perfume Note Icons/Sicilian_Orange.webp"
+          "name": "Mandarin Orange",
+          "icon": "ingredient Icons V2/mandarin-orange.jpg"
         },
         {
           "name": "Jasmine",
           "icon": "Perfume Note Icons/Jasmine.webp"
         },
         {
-          "name": "Ambergris",
-          "icon": "Perfume Note Icons/Ambergris.webp"
-        },
-        {
           "name": "Patchouli",
-          "icon": "Perfume Note Icons/Patchouli.webp"
+          "icon": "ingredient Icons V2/patchouli.jpg"
         }
       ],
-      "topNotes": "grapefruit, Mandarin Orange",
+      "topNotes": "Sea Notes, Grapefruit",
       "topNotesDesc": "The first notes you smell",
-      "middleNotes": "Jasmine",
+      "middleNotes": "Mandarin Orange, Jasmine",
       "middleNotesDesc": "The heart of the perfume",
-      "baseNotes": "ambergris, Patchouli",
+      "baseNotes": "Patchouli",
       "baseNotesDesc": "The notes that linger all day"
     }
   }
