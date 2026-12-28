@@ -127,12 +127,16 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "icon": "Perfume Note Icons/Lavender.webp",
-          "name": "Lavender"
+          "name": "Lavender",
+          "icon": "Perfume Note Icons/Lavender.webp"
         },
         {
-          "name": "Sicilian Orange",
-          "icon": "Perfume Note Icons/Sicilian_Orange.webp"
+          "name": "Mandarin Orange",
+          "icon": "ingredient Icons V2/mandarin-orange.jpg"
+        },
+        {
+          "name": "Jasmine",
+          "icon": "Perfume Note Icons/Jasmine.webp"
         },
         {
           "name": "Orange Blossom",
@@ -141,17 +145,13 @@
         {
           "name": "Vanilla",
           "icon": "Perfume Note Icons/Vanilla.webp"
-        },
-        {
-          "icon": "Perfume Note Icons/Jasmine.webp",
-          "name": "Jasmine"
         }
       ],
       "topNotes": "Lavender, Mandarin Orange",
       "topNotesDesc": "The first notes you smell",
-      "middleNotes": "Vanilla, Orange Blossom, Jasmine",
+      "middleNotes": "Lavender, Orange Blossom, Jasmine",
       "middleNotesDesc": "The heart of the perfume",
-      "baseNotes": "Madagascar Vanilla, Cedar",
+      "baseNotes": "Madagascar Vanilla",
       "baseNotesDesc": "The notes that linger all day"
     }
   },
