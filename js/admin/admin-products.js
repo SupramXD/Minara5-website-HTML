@@ -797,6 +797,63 @@ window.PERFUME_NOTE_LIBRARY = [
       { name: "White Peach", file: "White_Peach.webp" }
     ];
 
+    // --- Icon set 2: "ingredient Icons V2/" (jpg) ------------------------------
+    // A second, larger artwork set added 2026-12-28. Same entries as the library
+    // below ({ name, icon, set }) so both sets render in ONE picker grid. A note
+    // name that exists in both sets is listed twice: selecting the artwork that is
+    // not in use swaps the icon on the already-selected note (see
+    // toggleKeyNoteSelection) instead of adding a second identical label.
+    window.PERFUME_NOTE_ICONS_V2 = [
+      { name: "Amber", icon: "ingredient Icons V2/amber.jpg" },
+      { name: "Birch", icon: "ingredient Icons V2/birch.jpg" },
+      { name: "Bitter Orange", icon: "ingredient Icons V2/bitter-orange.jpg" },
+      { name: "Blood Mandarin", icon: "ingredient Icons V2/blood-mandarin.jpg" },
+      { name: "Blood Orange", icon: "ingredient Icons V2/blood-orange.jpg" },
+      { name: "Chinese Black Tea", icon: "ingredient Icons V2/chinese-black-tea.jpg" },
+      { name: "Cinnamon", icon: "ingredient Icons V2/cinnamon.jpg" },
+      { name: "Geranium", icon: "ingredient Icons V2/geranium.jpg" },
+      { name: "Grapefruit", icon: "ingredient Icons V2/grapefruit.jpg" },
+      { name: "Guaiac Wood", icon: "ingredient Icons V2/guaiac-wood.jpg" },
+      { name: "Indian Patchouli", icon: "ingredient Icons V2/indian-patchouli.jpg" },
+      { name: "Jasmine", icon: "ingredient Icons V2/jasmine.jpg" },
+      { name: "Kaffir Lime", icon: "ingredient Icons V2/kaffir-lime.jpg" },
+      { name: "Labdanum", icon: "ingredient Icons V2/labdanum.jpg" },
+      { name: "Leather", icon: "ingredient Icons V2/leather.jpg" },
+      { name: "Lemon", icon: "ingredient Icons V2/lemon.jpg" },
+      { name: "Lemon Tree", icon: "ingredient Icons V2/lemon-tree.jpg" },
+      { name: "Lemon Zest", icon: "ingredient Icons V2/lemon-zest.jpg" },
+      { name: "Lemongrass", icon: "ingredient Icons V2/lemongrass.jpg" },
+      { name: "Lime", icon: "ingredient Icons V2/lime.jpg" },
+      { name: "Mandarin Orange", icon: "ingredient Icons V2/mandarin-orange.jpg" },
+      { name: "Mint", icon: "ingredient Icons V2/mint.jpg" },
+      { name: "Moroccan Jasmine", icon: "ingredient Icons V2/moroccan-jasmine.jpg" },
+      { name: "Moss", icon: "ingredient Icons V2/moss.jpg" },
+      { name: "Musk", icon: "ingredient Icons V2/musk.jpg" },
+      { name: "Oak Moss", icon: "ingredient Icons V2/oak-moss.jpg" },
+      { name: "Olibanum", icon: "ingredient Icons V2/olibanum.jpg" },
+      { name: "Patchouli", icon: "ingredient Icons V2/patchouli.jpg" },
+      { name: "Peach", icon: "ingredient Icons V2/peach.jpg" },
+      { name: "Pepper", icon: "ingredient Icons V2/pepper.jpg" },
+      { name: "Pineapple", icon: "ingredient Icons V2/pineapple.jpg" },
+      { name: "Pink Pepper", icon: "ingredient Icons V2/pink-pepper.jpg" },
+      { name: "Red Mandarin", icon: "ingredient Icons V2/red-mandarin.jpg" },
+      { name: "Sea Notes", icon: "ingredient Icons V2/sea-notes.jpg" },
+      { name: "Sea Salt", icon: "ingredient Icons V2/sea-salt.jpg" },
+      { name: "Sichuan Pepper", icon: "ingredient Icons V2/sichuan-pepper.jpg" },
+      { name: "Spicy Notes", icon: "ingredient Icons V2/spicy-notes.jpg" },
+      { name: "Vetiver", icon: "ingredient Icons V2/vetiver.jpg" },
+      { name: "White Cedar Extract", icon: "ingredient Icons V2/white-cedar-extract.jpg" },
+      { name: "Woody Notes", icon: "ingredient Icons V2/woody-notes.jpg" }
+    ].map(n => ({ name: n.name, icon: n.icon, set: "v2" }));
+
+    // The picker renders ONE flat library: the original "Perfume Note Icons/" webp
+    // set (set:"v1") merged with the V2 jpg set, sorted by note name so both
+    // artworks of a duplicated name sit next to each other (V1 first).
+    window.PERFUME_NOTE_LIBRARY = window.PERFUME_NOTE_LIBRARY
+      .map(n => ({ name: n.name, icon: `Perfume Note Icons/${n.file}`, set: "v1" }))
+      .concat(window.PERFUME_NOTE_ICONS_V2)
+      .sort((a, b) => a.name.localeCompare(b.name) || (a.set === b.set ? 0 : (a.set === "v1" ? -1 : 1)));
+
     window.currentEditKeyNotes = [];
 
     window.switchEditModalTab = function(tabName) {
@@ -874,13 +931,52 @@ window.PERFUME_NOTE_LIBRARY = [
       }
     };
 
-    window.toggleKeyNoteSelection = function(noteName, noteFile) {
+    // Icon paths are stored on the note itself ("Perfume Note Icons/Amber.webp" or
+    // "ingredient Icons V2/amber.jpg"), so a bare filename still resolves to the
+    // original set (keeps any old caller of toggleKeyNoteSelection working).
+    window.resolveNoteIconPath = function(iconOrFile) {
+      const v = String(iconOrFile || "").trim();
+      if (!v) return "";
+      return v.includes("/") ? v : `Perfume Note Icons/${v}`;
+    };
+
+    window.getKeyNoteName = function(k) {
+      return typeof k === "string" ? k : ((k && k.name) || "");
+    };
+
+    window.getKeyNoteIcon = function(k) {
+      if (typeof k === "string") return `Perfume Note Icons/${k.replace(/\s+/g, '_')}.webp`;
+      return window.resolveNoteIconPath((k && k.icon) || "");
+    };
+
+    // A library card counts as selected when the note NAME is in use with exactly
+    // that artwork - so "Amber" (webp) and "Amber" (V2 jpg) highlight separately.
+    window.isKeyNoteSelected = function(libNote) {
+      const wantIcon = String(libNote.icon || "").toLowerCase();
+      return (window.currentEditKeyNotes || []).some(k =>
+        window.getKeyNoteName(k).toLowerCase() === libNote.name.toLowerCase() &&
+        window.getKeyNoteIcon(k).toLowerCase() === wantIcon
+      );
+    };
+
+    window.toggleKeyNoteSelection = function(noteName, noteIconOrFile) {
       if (!window.currentEditKeyNotes) window.currentEditKeyNotes = [];
-      const iconPath = `Perfume Note Icons/${noteFile}`;
-      const existingIdx = window.currentEditKeyNotes.findIndex(k => (typeof k === "string" ? k : k.name).toLowerCase() === noteName.toLowerCase());
-      
+      const iconPath = window.resolveNoteIconPath(noteIconOrFile);
+      const existingIdx = window.currentEditKeyNotes.findIndex(k => window.getKeyNoteName(k).toLowerCase() === noteName.toLowerCase());
+
       if (existingIdx > -1) {
-        window.currentEditKeyNotes.splice(existingIdx, 1);
+        const currentIcon = window.getKeyNoteIcon(window.currentEditKeyNotes[existingIdx]);
+        if (currentIcon.toLowerCase() === iconPath.toLowerCase()) {
+          // Same note, same artwork -> deselect it.
+          window.currentEditKeyNotes.splice(existingIdx, 1);
+        } else {
+          // Same note, different artwork (other icon set) -> swap the icon, so the
+          // storefront never gets two identical note labels.
+          window.currentEditKeyNotes[existingIdx] = {
+            name: noteName,
+            icon: iconPath
+          };
+        }
       } else {
         window.currentEditKeyNotes.push({
           name: noteName,
@@ -901,8 +997,15 @@ window.PERFUME_NOTE_LIBRARY = [
       if (!grid) return;
       grid.innerHTML = "";
 
+      const countLabel = document.getElementById("noteLibraryCountLabel");
+      if (countLabel) countLabel.textContent = window.PERFUME_NOTE_LIBRARY.length;
+
       const query = (filterText || "").trim().toLowerCase();
-      const filtered = window.PERFUME_NOTE_LIBRARY.filter(n => n.name.toLowerCase().includes(query));
+      // Search matches the note name AND the icon path, so "v2" narrows the grid to
+      // the "ingredient Icons V2" set and "webp" to the original set.
+      const filtered = window.PERFUME_NOTE_LIBRARY.filter(n =>
+        n.name.toLowerCase().includes(query) || String(n.icon || "").toLowerCase().includes(query)
+      );
 
       if (filtered.length === 0) {
         grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); font-size: 10px; padding: 15px;">No fragrance notes found matching "${filterText}".</div>`;
@@ -910,16 +1013,19 @@ window.PERFUME_NOTE_LIBRARY = [
       }
 
       filtered.forEach(note => {
-        const isSelected = (window.currentEditKeyNotes || []).some(k => (typeof k === "string" ? k : k.name).toLowerCase() === note.name.toLowerCase());
+        const isSelected = window.isKeyNoteSelected(note);
+        const isV2 = note.set === "v2";
         const card = document.createElement("div");
         card.style.cssText = `display: flex; flex-direction: column; align-items: center; padding: 6px 4px; background: ${isSelected ? 'rgba(204, 255, 0, 0.15)' : 'rgba(255, 255, 255, 0.03)'}; border: 1px solid ${isSelected ? 'var(--accent)' : 'rgba(255, 255, 255, 0.08)'}; border-radius: 4px; cursor: pointer; text-align: center; transition: all 0.15s ease; user-select: none; position: relative;`;
-        card.onclick = () => window.toggleKeyNoteSelection(note.name, note.file);
+        card.title = `${note.name} - ${isV2 ? 'ingredient Icons V2' : 'Perfume Note Icons'}`;
+        card.onclick = () => window.toggleKeyNoteSelection(note.name, note.icon);
 
         card.innerHTML = `
           <div style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; margin-bottom: 4px;">
-            <img src="Perfume Note Icons/${note.file}" style="max-width: 30px; max-height: 30px; object-fit: contain;">
+            <img src="${note.icon}" style="max-width: 30px; max-height: 30px; object-fit: contain;" onerror="this.style.display='none'">
           </div>
           <span style="font-size: 9.5px; line-height: 1.1; color: ${isSelected ? 'var(--accent)' : '#fff'}; font-weight: ${isSelected ? 'bold' : 'normal'}; word-break: break-word;">${note.name}</span>
+          ${isV2 ? `<span style="position: absolute; top: 1px; left: 3px; font-size: 7px; line-height: 1; letter-spacing: 0.5px; color: #8b93a7;">V2</span>` : ''}
           ${isSelected ? `<span style="position: absolute; top: 2px; right: 4px; font-size: 8px; color: var(--accent);">✓</span>` : ''}
         `;
         grid.appendChild(card);
