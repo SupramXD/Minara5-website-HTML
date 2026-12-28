@@ -846,13 +846,30 @@ window.PERFUME_NOTE_LIBRARY = [
       { name: "Woody Notes", icon: "ingredient Icons V2/woody-notes.jpg" }
     ].map(n => ({ name: n.name, icon: n.icon, set: "v2" }));
 
+    // --- Icon set 3: "Note icons V3/" (jpg + webp, added 2026-12-28) -----------
+    // The owner's V3 artwork. File names keep their spacing/capitalisation (the
+    // paths below must match the files exactly); the LABEL is the clean note name -
+    // "Vanill Caviar.jpg" is shown as "Vanilla Caviar" (the perfumery spelling).
+    window.PERFUME_NOTE_ICONS_V3 = [
+      { name: "Almond", icon: "Note icons V3/almond.jpg" },
+      { name: "Bourbon Vanilla", icon: "Note icons V3/bourbon vanilla.webp" },
+      { name: "Cacao", icon: "Note icons V3/cacao.jpg" },
+      { name: "Coffee", icon: "Note icons V3/Coffee.jpg" },
+      { name: "Honey Absolute", icon: "Note icons V3/Honey Absolute.webp" },
+      { name: "Raspberry", icon: "Note icons V3/raspberry.jpg" },
+      { name: "Toffee", icon: "Note icons V3/toffee.jpg" },
+      { name: "Vanilla Caviar", icon: "Note icons V3/Vanill Caviar.jpg" },
+      { name: "Vanilla Absolute", icon: "Note icons V3/Vanilla Absolute.webp" }
+    ].map(n => ({ name: n.name, icon: n.icon, set: "v3" }));
+
     // The picker renders ONE flat library: the original "Perfume Note Icons/" webp
-    // set (set:"v1") merged with the V2 jpg set, sorted by note name so both
-    // artworks of a duplicated name sit next to each other (V1 first).
+    // set (set:"v1") merged with the V2 and V3 sets, sorted by note name (and then
+    // by set: v1, v2, v3) so both artworks of a duplicated name sit next to each
+    // other.
     window.PERFUME_NOTE_LIBRARY = window.PERFUME_NOTE_LIBRARY
       .map(n => ({ name: n.name, icon: `Perfume Note Icons/${n.file}`, set: "v1" }))
-      .concat(window.PERFUME_NOTE_ICONS_V2)
-      .sort((a, b) => a.name.localeCompare(b.name) || (a.set === b.set ? 0 : (a.set === "v1" ? -1 : 1)));
+      .concat(window.PERFUME_NOTE_ICONS_V2, window.PERFUME_NOTE_ICONS_V3)
+      .sort((a, b) => a.name.localeCompare(b.name) || a.set.localeCompare(b.set));
 
     window.currentEditKeyNotes = [];
 
@@ -1014,10 +1031,13 @@ window.PERFUME_NOTE_LIBRARY = [
 
       filtered.forEach(note => {
         const isSelected = window.isKeyNoteSelected(note);
-        const isV2 = note.set === "v2";
+        // V2/V3 cards carry a corner badge; the tooltip names the source folder,
+        // read straight off the icon path so a new set needs no extra wiring here.
+        const setBadge = note.set && note.set !== "v1" ? String(note.set).toUpperCase() : "";
+        const sourceFolder = String(note.icon || "").split("/")[0];
         const card = document.createElement("div");
         card.style.cssText = `display: flex; flex-direction: column; align-items: center; padding: 6px 4px; background: ${isSelected ? 'rgba(204, 255, 0, 0.15)' : 'rgba(255, 255, 255, 0.03)'}; border: 1px solid ${isSelected ? 'var(--accent)' : 'rgba(255, 255, 255, 0.08)'}; border-radius: 4px; cursor: pointer; text-align: center; transition: all 0.15s ease; user-select: none; position: relative;`;
-        card.title = `${note.name} - ${isV2 ? 'ingredient Icons V2' : 'Perfume Note Icons'}`;
+        card.title = `${note.name} - ${sourceFolder}`;
         card.onclick = () => window.toggleKeyNoteSelection(note.name, note.icon);
 
         card.innerHTML = `
@@ -1025,7 +1045,7 @@ window.PERFUME_NOTE_LIBRARY = [
             <img src="${note.icon}" style="max-width: 30px; max-height: 30px; object-fit: contain;" onerror="this.style.display='none'">
           </div>
           <span style="font-size: 9.5px; line-height: 1.1; color: ${isSelected ? 'var(--accent)' : '#fff'}; font-weight: ${isSelected ? 'bold' : 'normal'}; word-break: break-word;">${note.name}</span>
-          ${isV2 ? `<span style="position: absolute; top: 1px; left: 3px; font-size: 7px; line-height: 1; letter-spacing: 0.5px; color: #8b93a7;">V2</span>` : ''}
+          ${setBadge ? `<span style="position: absolute; top: 1px; left: 3px; font-size: 7px; line-height: 1; letter-spacing: 0.5px; color: #8b93a7;">${setBadge}</span>` : ''}
           ${isSelected ? `<span style="position: absolute; top: 2px; right: 4px; font-size: 8px; color: var(--accent);">✓</span>` : ''}
         `;
         grid.appendChild(card);
