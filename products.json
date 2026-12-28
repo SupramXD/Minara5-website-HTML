@@ -253,13 +253,25 @@
           "icon": "Perfume Note Icons/Vanilla.webp"
         },
         {
+          "name": "Cacao",
+          "icon": "Note icons V3/cacao.jpg"
+        },
+        {
           "name": "Lavender",
           "icon": "Perfume Note Icons/Lavender.webp"
+        },
+        {
+          "name": "Vanilla Absolute",
+          "icon": "Note icons V3/Vanilla Absolute.webp"
+        },
+        {
+          "name": "Vanilla Caviar",
+          "icon": "Note icons V3/Vanill Caviar.jpg"
         }
       ],
-      "topNotes": "Vanilla, Lavender, Cacao",
+      "topNotes": "Vanilla, Lavender",
       "topNotesDesc": "The first notes you smell",
-      "middleNotes": "Vanilla Cavier",
+      "middleNotes": "Cacao, Vanilla Caviar",
       "middleNotesDesc": "The heart of the perfume",
       "baseNotes": "Vanilla Absolute",
       "baseNotesDesc": "The notes that linger all day"
