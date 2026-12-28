@@ -471,12 +471,33 @@
     "bundleSize": 0,
     "sortOrder": 11,
     "scentProfile": {
-      "keyNotes": [],
-      "topNotes": "",
+      "keyNotes": [
+        {
+          "name": "Almond",
+          "icon": "Note icons V3/almond.jpg"
+        },
+        {
+          "name": "Coffee",
+          "icon": "Note icons V3/Coffee.jpg"
+        },
+        {
+          "name": "Jasmine Sambac",
+          "icon": "Perfume Note Icons/Jasmine_Sambac.webp"
+        },
+        {
+          "name": "Vanilla",
+          "icon": "Perfume Note Icons/Vanilla.webp"
+        },
+        {
+          "name": "Cacao",
+          "icon": "Note icons V3/cacao.jpg"
+        }
+      ],
+      "topNotes": "Almond, Coffee",
       "topNotesDesc": "The first notes you smell",
-      "middleNotes": "",
+      "middleNotes": "Jasmine",
       "middleNotesDesc": "The heart of the perfume",
-      "baseNotes": "",
+      "baseNotes": "Cacao, Vanilla",
       "baseNotesDesc": "The notes that linger all day"
     }
   },
