@@ -249,8 +249,12 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Vanilla",
-          "icon": "Perfume Note Icons/Vanilla.webp"
+          "icon": "Perfume Note Icons/Vanilla.webp",
+          "name": "Vanilla"
+        },
+        {
+          "name": "Vanilla Absolute",
+          "icon": "Note icons V3/Vanilla Absolute.webp"
         },
         {
           "name": "Cacao",
@@ -259,14 +263,6 @@
         {
           "name": "Lavender",
           "icon": "Perfume Note Icons/Lavender.webp"
-        },
-        {
-          "name": "Vanilla Absolute",
-          "icon": "Note icons V3/Vanilla Absolute.webp"
-        },
-        {
-          "name": "Vanilla Caviar",
-          "icon": "Note icons V3/Vanill Caviar.jpg"
         }
       ],
       "topNotes": "Vanilla, Lavender",
