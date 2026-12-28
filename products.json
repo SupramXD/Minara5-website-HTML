@@ -494,12 +494,29 @@
     "bundleSize": 0,
     "sortOrder": 5,
     "scentProfile": {
-      "keyNotes": [],
-      "topNotes": "",
+      "keyNotes": [
+        {
+          "name": "Calabrian Bergamot",
+          "icon": "Perfume Note Icons/Calabrian_Bergamot.webp"
+        },
+        {
+          "name": "Pepper",
+          "icon": "ingredient Icons V2/pepper.jpg"
+        },
+        {
+          "name": "Lavender",
+          "icon": "Perfume Note Icons/Lavender.webp"
+        },
+        {
+          "name": "White Cedar Extract",
+          "icon": "ingredient Icons V2/white-cedar-extract.jpg"
+        }
+      ],
+      "topNotes": "Calabrian Bergamot, Pepper",
       "topNotesDesc": "The first notes you smell",
-      "middleNotes": "",
+      "middleNotes": "Calabrian Bergamot, Lavender",
       "middleNotesDesc": "The heart of the perfume",
-      "baseNotes": "",
+      "baseNotes": "White Cedar Extract",
       "baseNotesDesc": "The notes that linger all day"
     }
   },
