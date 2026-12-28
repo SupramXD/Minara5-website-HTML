@@ -594,6 +594,9 @@ window.loadLiveProducts = async () => {
         // Sale display mode ("only" hides the crossed-out price) + the chip next to it.
         saleDisplay: strVal(f.saleDisplay),
         saleBadge: strVal(f.saleBadge),
+        // Per-product "Honest Comparison" copy (product page accordion). Empty on docs
+        // that never had one - product-core.js only overrides when it is non-empty.
+        honestComparison: strVal(f.honestComparison),
         isBundle: !!(f.isBundle && f.isBundle.booleanValue === true),
         bundleSize: bundleSizeVal || 0,
         status: statusVal || 'Active',

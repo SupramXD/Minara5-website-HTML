@@ -791,7 +791,7 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
 
   try {
     if (action === "saveProduct") {
-      const {id, nameShort, name, price, salePrice, saleDisplay, saleBadge, retailPrice, stock, image, image_thumb, image_zoom, galleryImages, description, status, flair, flairText, flairColor, invisibleFlair, standardBottleImg, masculinePremiumBottleImg, femininePremiumBottleImg, customisations, sizes, isBundle, bundleSize, sortOrder, scentProfile} = payload;
+      const {id, nameShort, name, price, salePrice, saleDisplay, saleBadge, retailPrice, stock, image, image_thumb, image_zoom, galleryImages, description, honestComparison, status, flair, flairText, flairColor, invisibleFlair, standardBottleImg, masculinePremiumBottleImg, femininePremiumBottleImg, customisations, sizes, isBundle, bundleSize, sortOrder, scentProfile} = payload;
 
       const {content: jsonContent} = await getFileShaAndContent("products.json", token);
       let productsList = [];
@@ -948,6 +948,7 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
         image_thumb: thumbImagePath || "",
         image_zoom: zoomImagePath || "",
         description: description || "",
+        honestComparison: honestComparison || "",
         status: status || "Active",
         flair: flair || "",
         flairText: flairText || "",
@@ -985,6 +986,7 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
         image_thumb: thumbImagePath || "",
         image_zoom: zoomImagePath || "",
         description: description || "",
+        honestComparison: honestComparison || "",
         status: status || "Active",
         flair: flair || "",
         flairText: flairText || "",

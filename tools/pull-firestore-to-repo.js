@@ -201,6 +201,12 @@ function toProduct({id, data}, previousProduct) {
     image_thumb: materializeImage(data.image_thumb || '', 'images/products/' + id + '_thumb'),
     image_zoom: materializeImage(data.image_zoom || '', 'images/products/' + id + '_zoom'),
     description: data.description || '',
+    // Per-product "Honest Comparison" copy. Firestore docs that were never re-saved
+    // after this field existed carry no value, so keep the reviewed products.json copy
+    // instead of blanking it (same guard as the customisation block prices above).
+    honestComparison: (typeof data.honestComparison === 'string' && data.honestComparison.trim())
+      ? data.honestComparison
+      : ((previousProduct && typeof previousProduct.honestComparison === 'string') ? previousProduct.honestComparison : ''),
     status: data.status || 'Active',
     flair: data.flair || '',
     flairText: data.flairText || '',

@@ -843,16 +843,25 @@
             `heart and the same lasting base, with 8-12 hours of wear and strong projection at a fraction of the retail price. ` +
             "STUDIO EXTRAIT is an independent label and is not affiliated with the original house.";
 
-          // The admin can still own this paragraph - as long as it uses the tokens
+          const fillTokens = (text) => String(text)
+              .replace(/\{inspired\}/gi, inspiredName)
+              .replace(/\{product\}/gi, productLabel)
+              .replace(/\{similarity\}/gi, String(similarity));
+
+          // PER-PRODUCT copy wins: Admin -> Edit Product -> "Honest Comparison" writes
+          // `honestComparison` on the product (products.json + Firestore), so every bottle
+          // compares itself to its own designer original - concentration, size, price per
+          // millilitre and where inspired versions of that scent usually fall short.
+          // The shared template below stays as the fallback for products without one.
+          const productCopy = usable(p.honestComparison) ? String(p.honestComparison).trim() : "";
+
+          // The admin can still own the fallback paragraph - as long as it uses the tokens
           // {inspired}, {product} and/or {similarity} so it stays product-specific.
           const storedTemplate = usable(accs.honestComparisonInspired) ? String(accs.honestComparisonInspired) : "";
           const hasTokens = /\{(inspired|product|similarity)\}/i.test(storedTemplate);
-          const chosen = hasTokens ?
-            storedTemplate
-                .replace(/\{inspired\}/gi, inspiredName)
-                .replace(/\{product\}/gi, productLabel)
-                .replace(/\{similarity\}/gi, String(similarity)) :
-            generatedText;
+          const chosen = productCopy ?
+            fillTokens(productCopy) :
+            (hasTokens ? fillTokens(storedTemplate) : generatedText);
 
           honestComparisonText.innerHTML = formatParagraphs(chosen);
         } else {
@@ -1222,6 +1231,7 @@
                   sizes: d.sizes || ["50ml"],
                   isBundle: !!d.isBundle,
                   bundleSize: Number(d.bundleSize) || 0,
+                  honestComparison: d.honestComparison || "",
                   scentProfile: d.scentProfile || null
                 });
               });
@@ -1254,6 +1264,7 @@
             image: dataInJson.image,
             image_thumb: dataInJson.image_thumb || "",
             description: dataInJson.description || "",
+            honestComparison: dataInJson.honestComparison || "",
             status: dataInJson.status,
             flair: dataInJson.flair || "",
             invisibleFlair: dataInJson.invisibleFlair || "",
@@ -1293,6 +1304,9 @@
               // reviewed products.json display mode.
               if (typeof l.saleDisplay === 'string' && l.saleDisplay.trim() !== '') data.saleDisplay = l.saleDisplay.trim();
               if (typeof l.saleBadge === 'string' && l.saleBadge.trim() !== '') data.saleBadge = l.saleBadge.trim();
+              // Per-product "Honest Comparison" copy: a saved Firestore value shows live, and
+              // an empty/missing one can never wipe the reviewed products.json copy.
+              if (typeof l.honestComparison === 'string' && l.honestComparison.trim() !== '') data.honestComparison = l.honestComparison.trim();
               if (Array.isArray(l.customisations) && Array.isArray(data.customisations)) {
                 for (let i = 0; i < data.customisations.length; i++) {
                   const lc = l.customisations[i] || l.customisations.find(x => String(x.label || '') === String(data.customisations[i].label || ''));
@@ -1309,7 +1323,7 @@
           const liveProduct = data;
           const custsChanged = JSON.stringify(product ? product.customisations : null) !== JSON.stringify(liveProduct.customisations);
           const scentChanged = JSON.stringify(product ? product.scentProfile : null) !== JSON.stringify(liveProduct.scentProfile);
-          if (!product || liveProduct.isBundle || product.nameShort !== liveProduct.nameShort || product.name !== liveProduct.name || product.price !== liveProduct.price || product.salePrice !== liveProduct.salePrice || product.saleDisplay !== liveProduct.saleDisplay || product.saleBadge !== liveProduct.saleBadge || product.retailPrice !== liveProduct.retailPrice || product.stock !== liveProduct.stock || product.image !== liveProduct.image || product.image_thumb !== liveProduct.image_thumb || product.description !== liveProduct.description || product.status !== liveProduct.status || product.flair !== liveProduct.flair || product.invisibleFlair !== liveProduct.invisibleFlair || product.standardBottleImg !== liveProduct.standardBottleImg || product.masculinePremiumBottleImg !== liveProduct.masculinePremiumBottleImg || product.femininePremiumBottleImg !== liveProduct.femininePremiumBottleImg || JSON.stringify(product.sizes) !== JSON.stringify(liveProduct.sizes) || product.isBundle !== liveProduct.isBundle || product.bundleSize !== liveProduct.bundleSize || custsChanged || scentChanged) {
+          if (!product || liveProduct.isBundle || product.nameShort !== liveProduct.nameShort || product.name !== liveProduct.name || product.price !== liveProduct.price || product.salePrice !== liveProduct.salePrice || product.saleDisplay !== liveProduct.saleDisplay || product.saleBadge !== liveProduct.saleBadge || product.retailPrice !== liveProduct.retailPrice || product.stock !== liveProduct.stock || product.image !== liveProduct.image || product.image_thumb !== liveProduct.image_thumb || product.description !== liveProduct.description || product.honestComparison !== liveProduct.honestComparison || product.status !== liveProduct.status || product.flair !== liveProduct.flair || product.invisibleFlair !== liveProduct.invisibleFlair || product.standardBottleImg !== liveProduct.standardBottleImg || product.masculinePremiumBottleImg !== liveProduct.masculinePremiumBottleImg || product.femininePremiumBottleImg !== liveProduct.femininePremiumBottleImg || JSON.stringify(product.sizes) !== JSON.stringify(liveProduct.sizes) || product.isBundle !== liveProduct.isBundle || product.bundleSize !== liveProduct.bundleSize || custsChanged || scentChanged) {
             product = liveProduct;
             swapContent(product);
           }

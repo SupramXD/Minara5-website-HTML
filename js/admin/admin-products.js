@@ -389,6 +389,7 @@ async function loadCatalog() {
                           image_thumb: data.image_thumb || "",
                           image_zoom: data.image_zoom || "",
                           description: data.description,
+                          honestComparison: data.honestComparison || "",
                           flair: data.flair || "",
                           flairText: data.flairText || "",
                           flairColor: data.flairColor || "",
@@ -427,7 +428,7 @@ async function loadCatalog() {
                       const existingIdx = products.findIndex(item => item.id === p.id);
                       if (existingIdx > -1) {
                           const current = products[existingIdx];
-                          if (current.nameShort !== p.nameShort || current.name !== p.name || current.price !== p.price || current.salePrice !== p.salePrice || current.saleDisplay !== p.saleDisplay || current.saleBadge !== p.saleBadge || current.retailPrice !== p.retailPrice || current.stock !== p.stock || current.status !== p.status || current.image !== p.image || current.image_thumb !== p.image_thumb || current.image_zoom !== p.image_zoom || current.description !== p.description || current.flair !== p.flair || current.invisibleFlair !== p.invisibleFlair || current.standardBottleImg !== p.standardBottleImg || current.masculinePremiumBottleImg !== p.masculinePremiumBottleImg || current.femininePremiumBottleImg !== p.femininePremiumBottleImg || JSON.stringify(current.customisations) !== JSON.stringify(p.customisations) || JSON.stringify(current.sizes) !== JSON.stringify(p.sizes) || current.isBundle !== p.isBundle || current.bundleSize !== p.bundleSize || current.sortOrder !== p.sortOrder || JSON.stringify(current.scentProfile) !== JSON.stringify(p.scentProfile) || JSON.stringify(current.costing) !== JSON.stringify(p.costing)) {
+                          if (current.nameShort !== p.nameShort || current.name !== p.name || current.price !== p.price || current.salePrice !== p.salePrice || current.saleDisplay !== p.saleDisplay || current.saleBadge !== p.saleBadge || current.retailPrice !== p.retailPrice || current.stock !== p.stock || current.status !== p.status || current.image !== p.image || current.image_thumb !== p.image_thumb || current.image_zoom !== p.image_zoom || current.description !== p.description || current.honestComparison !== p.honestComparison || current.flair !== p.flair || current.invisibleFlair !== p.invisibleFlair || current.standardBottleImg !== p.standardBottleImg || current.masculinePremiumBottleImg !== p.masculinePremiumBottleImg || current.femininePremiumBottleImg !== p.femininePremiumBottleImg || JSON.stringify(current.customisations) !== JSON.stringify(p.customisations) || JSON.stringify(current.sizes) !== JSON.stringify(p.sizes) || current.isBundle !== p.isBundle || current.bundleSize !== p.bundleSize || current.sortOrder !== p.sortOrder || JSON.stringify(current.scentProfile) !== JSON.stringify(p.scentProfile) || JSON.stringify(current.costing) !== JSON.stringify(p.costing)) {
                               products[existingIdx] = p;
                               updated = true;
                           }
@@ -1396,6 +1397,8 @@ window.PERFUME_NOTE_LIBRARY = [
         window.renderEditGallerySlots();
       }
       document.getElementById("editProdDesc").value = product.description;
+      const editHonestComparisonEl = document.getElementById("editProdHonestComparison");
+      if (editHonestComparisonEl) editHonestComparisonEl.value = product.honestComparison || "";
       document.getElementById("editProdStatus").value = product.status;
       document.getElementById("editProdFlair").value = product.flair || "";
       document.getElementById("editProdInvisibleFlair").value = product.invisibleFlair || "";
@@ -1538,6 +1541,9 @@ window.PERFUME_NOTE_LIBRARY = [
       const imageInput = sanitizeImageUrl(document.getElementById("editProdImage").value);
       const fileInput = document.getElementById("editProdFile").files[0];
       const description = document.getElementById("editProdDesc").value.trim();
+      // Per-product "Honest Comparison" copy (product page accordion). Empty falls back to
+      // the shared Honest Comparison template in Site Texts.
+      const honestComparison = document.getElementById("editProdHonestComparison") ? document.getElementById("editProdHonestComparison").value.trim() : "";
       const status = document.getElementById("editProdStatus").value;
       const flair = document.getElementById("editProdFlair").value;
       const invisibleFlair = document.getElementById("editProdInvisibleFlair").value;
@@ -1670,6 +1676,7 @@ window.PERFUME_NOTE_LIBRARY = [
           image_thumb: thumbImageBase64,
           image_zoom: zoomImageBase64,
           description: description,
+          honestComparison: honestComparison,
           status: status,
           flair: flair,
           flairText: flairText,
@@ -1736,6 +1743,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       image_thumb: thumbImageBase64,
                       image_zoom: zoomImageBase64,
                       description: description,
+                      honestComparison: honestComparison,
                       status: status,
                       flair: flair,
                       flairText: flairText,
@@ -1796,6 +1804,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       image_thumb: thumbImageBase64,
                       image_zoom: zoomImageBase64,
                       description: description,
+                      honestComparison: honestComparison,
                       status: status,
                       flair: flair,
                       flairText: flairText,
@@ -1886,6 +1895,9 @@ window.PERFUME_NOTE_LIBRARY = [
       const imageInput = document.getElementById("prodImage") ? document.getElementById("prodImage").value.trim() : "";
       const fileInput = document.getElementById("prodFile") && document.getElementById("prodFile").files ? document.getElementById("prodFile").files[0] : null;
       const description = document.getElementById("prodDesc") ? document.getElementById("prodDesc").value.trim() : "";
+      // Per-product "Honest Comparison" copy (product page accordion). Empty falls back to
+      // the shared Honest Comparison template in Site Texts.
+      const honestComparison = document.getElementById("prodHonestComparison") ? document.getElementById("prodHonestComparison").value.trim() : "";
       const status = document.getElementById("prodStatus") ? document.getElementById("prodStatus").value : "active";
       const flair = document.getElementById("prodFlair") ? document.getElementById("prodFlair").value : "";
       const invisibleFlair = document.getElementById("prodInvisibleFlair") ? document.getElementById("prodInvisibleFlair").value : "";
@@ -1975,6 +1987,7 @@ window.PERFUME_NOTE_LIBRARY = [
           image_thumb: thumbImageBase64,
           image_zoom: zoomImageBase64,
           description: description,
+          honestComparison: honestComparison,
           status: status,
           flair: flair,
           flairText: flairText,
@@ -2028,6 +2041,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       image_thumb: thumbImageBase64,
                       image_zoom: zoomImageBase64,
                       description: description,
+                      honestComparison: honestComparison,
                       status: status,
                       flair: flair,
                       flairText: flairText,
@@ -2083,6 +2097,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       image_thumb: thumbImageBase64,
                       image_zoom: zoomImageBase64,
                       description: description,
+                      honestComparison: honestComparison,
                       status: status,
                       flair: flair,
                       flairText: flairText,
