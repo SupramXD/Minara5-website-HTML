@@ -44,6 +44,54 @@
     return paras.map(p => `<p style="margin-bottom: 10px;">${p.replace(/\n/g, '<br>')}</p>`).join('');
   }
 
+  // Structured "Honest Comparison" copy -> labelled blocks (BOTH / WHERE THEY DIFFER /
+  // WHAT WE DID / BOTTOM LINE). The product's `honestComparison` text is plain text:
+  //
+  //   BOTH:
+  //   ...
+  //   WHERE THEY DIFFER:
+  //   ...
+  //   WHAT WE DID:
+  //   ...
+  //   BOTTOM LINE:
+  //   ...
+  //
+  // Each label becomes a chip and its text a card. Copy that uses none of those labels
+  // (the shared Site Texts template, for example) still renders as plain paragraphs.
+  const HONEST_COMPARISON_LABELS = ["BOTH", "WHERE THEY DIFFER", "WHAT WE DID", "BOTTOM LINE"];
+  function renderHonestComparison(text) {
+    const raw = String(text || "");
+    if (!raw.trim()) return "";
+    const blocks = [];
+    let current = null;
+    raw.replace(/\r/g, "").split("\n").forEach((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      const match = trimmed.match(/^([A-Za-z][A-Za-z ']{1,24}):\s*(.*)$/);
+      const label = match ? match[1].toUpperCase() : "";
+      if (match && HONEST_COMPARISON_LABELS.indexOf(label) !== -1) {
+        current = { label: label, parts: [] };
+        if (match[2]) current.parts.push(match[2]);
+        blocks.push(current);
+        return;
+      }
+      if (!current) {
+        current = { label: "", parts: [] };
+        blocks.push(current);
+      }
+      current.parts.push(trimmed);
+    });
+    if (!blocks.length) return "";
+    const html = blocks.map((block) => {
+      const body = block.parts.join(" ").trim();
+      const mod = block.label ? " hc-block--" + block.label.toLowerCase().replace(/[^a-z]+/g, "-").replace(/-+$/, "") : "";
+      const chip = block.label ? `<span class="hc-chip">${block.label}</span>` : "";
+      return `<div class="hc-block${mod}">${chip}<p class="hc-text">${body}</p></div>`;
+    }).join("");
+    // Small attribution under the comparison (owner request) - only for the structured copy.
+    return html + `<p class="hc-note">Comparison notes given by our perfumer.</p>`;
+  }
+
   // Convert HTML back to clean editable text in textareas (preserving user gaps/linebreaks)
   function htmlToText(html) {
     if (!html) return "";
@@ -850,20 +898,24 @@
 
           // PER-PRODUCT copy wins: Admin -> Edit Product -> "Honest Comparison" writes
           // `honestComparison` on the product (products.json + Firestore), so every bottle
-          // compares itself to its own designer original - concentration, size, price per
-          // millilitre and where inspired versions of that scent usually fall short.
-          // The shared template below stays as the fallback for products without one.
+          // compares itself to its own designer original and says where inspired versions
+          // of that scent usually fall short. The shared template stays as the fallback.
           const productCopy = usable(p.honestComparison) ? String(p.honestComparison).trim() : "";
 
           // The admin can still own the fallback paragraph - as long as it uses the tokens
           // {inspired}, {product} and/or {similarity} so it stays product-specific.
           const storedTemplate = usable(accs.honestComparisonInspired) ? String(accs.honestComparisonInspired) : "";
           const hasTokens = /\{(inspired|product|similarity)\}/i.test(storedTemplate);
-          const chosen = productCopy ?
-            fillTokens(productCopy) :
-            (hasTokens ? fillTokens(storedTemplate) : generatedText);
 
-          honestComparisonText.innerHTML = formatParagraphs(chosen);
+          if (productCopy) {
+            const filled = fillTokens(productCopy);
+            // Labelled copy (BOTH: / WHERE THEY DIFFER: / WHAT WE DID: / BOTTOM LINE:)
+            // renders as styled blocks; anything else falls back to plain paragraphs.
+            const structured = renderHonestComparison(filled);
+            honestComparisonText.innerHTML = structured || formatParagraphs(filled);
+          } else {
+            honestComparisonText.innerHTML = formatParagraphs(hasTokens ? fillTokens(storedTemplate) : generatedText);
+          }
         } else {
           const nonInspiredTemplate = usable(accs.honestComparisonNonInspired) ? accs.honestComparisonNonInspired : ownFormulationText;
           honestComparisonText.innerHTML = formatParagraphs(nonInspiredTemplate);
