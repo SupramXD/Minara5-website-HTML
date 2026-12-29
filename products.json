@@ -195,16 +195,16 @@
           "name": "Bergamot"
         },
         {
-          "name": "Apple",
-          "icon": "Perfume Note Icons/Apple.webp"
+          "icon": "Perfume Note Icons/Apple.webp",
+          "name": "Apple"
         },
         {
-          "name": "Pineapple",
-          "icon": "Perfume Note Icons/Pineapple.webp"
+          "icon": "Perfume Note Icons/Pineapple.webp",
+          "name": "Pineapple"
         },
         {
-          "name": "Oakmoss",
-          "icon": "Perfume Note Icons/Oakmoss.webp"
+          "icon": "Perfume Note Icons/Oakmoss.webp",
+          "name": "Oakmoss"
         },
         {
           "icon": "Perfume Note Icons/Patchouli.webp",
