@@ -1277,6 +1277,7 @@
                       : (typeof d.image === "string" && !d.image.startsWith("data:")
                           ? d.image.split(",").map(s => s.trim()).filter(Boolean) : []),
                   image_thumb: d.image_thumb || "",
+                  image_zoom: d.image_zoom || "",
                   status: d.status,
                   flair: d.flair || "",
                   invisibleFlair: d.invisibleFlair || "",
@@ -1325,6 +1326,9 @@
                 : (typeof dataInJson.image === "string" && !dataInJson.image.startsWith("data:")
                     ? dataInJson.image.split(",").map(s => s.trim()).filter(Boolean) : []),
             image_thumb: dataInJson.image_thumb || "",
+            // Higher-resolution copy used by the desktop hover close-up on the MAIN photo
+            // (product-gallery.js resolveZoomSrc) - without it the panel zoomed the base photo.
+            image_zoom: dataInJson.image_zoom || "",
             description: dataInJson.description || "",
             honestComparison: dataInJson.honestComparison || "",
             status: dataInJson.status,
@@ -1390,7 +1394,8 @@
           const liveProduct = data;
           const custsChanged = JSON.stringify(product ? product.customisations : null) !== JSON.stringify(liveProduct.customisations);
           const scentChanged = JSON.stringify(product ? product.scentProfile : null) !== JSON.stringify(liveProduct.scentProfile);
-          const galleryChanged = JSON.stringify(product ? product.galleryImages : null) !== JSON.stringify(liveProduct.galleryImages);
+          const galleryChanged = JSON.stringify(product ? product.galleryImages : null) !== JSON.stringify(liveProduct.galleryImages) ||
+            (product ? product.image_zoom : null) !== liveProduct.image_zoom;
           if (!product || liveProduct.isBundle || product.nameShort !== liveProduct.nameShort || product.name !== liveProduct.name || product.price !== liveProduct.price || product.salePrice !== liveProduct.salePrice || product.saleDisplay !== liveProduct.saleDisplay || product.saleBadge !== liveProduct.saleBadge || product.retailPrice !== liveProduct.retailPrice || product.stock !== liveProduct.stock || product.image !== liveProduct.image || product.image_thumb !== liveProduct.image_thumb || product.description !== liveProduct.description || product.honestComparison !== liveProduct.honestComparison || product.status !== liveProduct.status || product.flair !== liveProduct.flair || product.invisibleFlair !== liveProduct.invisibleFlair || product.standardBottleImg !== liveProduct.standardBottleImg || product.masculinePremiumBottleImg !== liveProduct.masculinePremiumBottleImg || product.femininePremiumBottleImg !== liveProduct.femininePremiumBottleImg || JSON.stringify(product.sizes) !== JSON.stringify(liveProduct.sizes) || product.isBundle !== liveProduct.isBundle || product.bundleSize !== liveProduct.bundleSize || custsChanged || scentChanged || galleryChanged) {
             product = liveProduct;
             swapContent(product);

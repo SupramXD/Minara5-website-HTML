@@ -231,11 +231,12 @@
       slide.appendChild(lens);
 
       const zoomSrc = resolveZoomSrc(cleanSrc, prod);
-      let zoomRequested = false;
 
+      // ONE floating panel is shared by every slide, so its <img> is re-pointed on every
+      // hover: hovering photo 2 and then photo 1 must show PHOTO 1 in the close-up. The old
+      // per-slide "zoomRequested" latch skipped the src swap on the second visit, so the
+      // panel kept showing the previously zoomed photo.
       const ensureZoomImage = () => {
-        if (zoomRequested) return;
-        zoomRequested = true;
         ensureZoomPopup();
         zoomPopupImg.onload = () => {
           if (zoomActive && zoomActive.slide === slide) {
@@ -255,7 +256,9 @@
             hideZoom();
           }
         };
-        zoomPopupImg.src = zoomSrc;
+        if (zoomPopupImg.getAttribute("src") !== zoomSrc) {
+          zoomPopupImg.src = zoomSrc;
+        }
       };
 
       slide.addEventListener('pointerenter', (e) => {
