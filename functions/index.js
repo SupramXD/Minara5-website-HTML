@@ -1788,6 +1788,7 @@ function computeTwoBottleRuleCents(products) {
 }
 
 /** The extra-bottle saving alone, in cents (kept for callers that only need the number). */
+// eslint-disable-next-line no-unused-vars
 function computeTwoBottleDiscountCents(products) {
   return computeTwoBottleRuleCents(products).extraCents;
 }
@@ -1820,6 +1821,7 @@ async function loadTwoBottleRuleCents() {
 }
 
 /** The extra-bottle saving alone, in cents (kept for older callers). */
+// eslint-disable-next-line no-unused-vars
 async function loadTwoBottleDiscountCents() {
   return (await loadTwoBottleRuleCents()).extraCents;
 }
@@ -1834,9 +1836,9 @@ function calculateOrderPricing(items, newsletterDiscount, twoBottleRuleCents) {
   // A rule object carries the duo price (any pair = duo) and the extra-bottle saving.
   // A bare number is the old shape: extra-bottle cents only, no pair rule.
   const ruleIsObject = twoBottleRuleCents && typeof twoBottleRuleCents === "object";
-  const twoBottleCents = ruleIsObject
-    ? Math.max(0, Math.round(Number(twoBottleRuleCents.extraCents) || 0))
-    : (Number.isFinite(Number(twoBottleRuleCents)) ?
+  const twoBottleCents = ruleIsObject ?
+    Math.max(0, Math.round(Number(twoBottleRuleCents.extraCents) || 0)) :
+    (Number.isFinite(Number(twoBottleRuleCents)) ?
       Math.max(0, Math.round(Number(twoBottleRuleCents))) : TWO_BOTTLE_DEFAULT_CENTS);
   const duoCents = ruleIsObject ? Math.max(0, Math.round(Number(twoBottleRuleCents.duoCents) || 0)) : 0;
 
