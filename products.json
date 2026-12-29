@@ -532,7 +532,6 @@
     "image_thumb": "images/products/dior-s-sauavage_thumb.webp",
     "image_zoom": "images/products/dior-s-sauavage_zoom.webp",
     "description": "Dior's Sauavage",
-    "honestComparison": "BOTH:\nThe bergamot-pepper-ambroxan DNA that made Sauvage a global bestseller - fresh, magnetic and wearable almost anywhere.\n\nWHERE THEY DIFFER:\nSauvage is essentially an ambroxan fragrance, and ambroxan is where cheap inspired versions fall apart: dosed badly it smells metallic and scratchy. Ours sits a touch smoother and rounder, a little less aggressive than the original, with slightly more lavender in the heart. The original's opening is sharper and brighter for the first few minutes; after that the two run parallel.\n\nWHAT WE DID:\n23% fragrance oil load on a clean ambroxan base, with cedarwood and a little labdanum to keep the tail warm instead of harsh. The formula is weighted towards the base, because that is where most of the wearing time happens and it is the part cheap imitations cut first.\n\nBOTTOM LINE:\nIf you wear Sauvage daily and want the ambroxan punch, this lives in the same place for a fraction of the price. Expect the opening to be marginally softer.",
     "status": "Active",
     "flair": "Masculine",
     "flairText": "FRESH",
@@ -551,8 +550,8 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Calabrian Bergamot",
-          "icon": "Perfume Note Icons/Calabrian_Bergamot.webp"
+          "icon": "Perfume Note Icons/Calabrian_Bergamot.webp",
+          "name": "Calabrian Bergamot"
         },
         {
           "name": "Pepper",
@@ -563,8 +562,8 @@
           "icon": "Perfume Note Icons/Lavender.webp"
         },
         {
-          "name": "White Cedar Extract",
-          "icon": "ingredient Icons V2/white-cedar-extract.jpg"
+          "icon": "ingredient Icons V2/white-cedar-extract.jpg",
+          "name": "White Cedar Extract"
         }
       ],
       "topNotes": "Calabrian Bergamot, Pepper",
