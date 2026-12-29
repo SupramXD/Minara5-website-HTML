@@ -591,11 +591,10 @@
     "image_thumb": "images/products/paco-rabanne-s-invictus_thumb.webp",
     "image_zoom": "images/products/paco-rabanne-s-invictus_zoom.webp",
     "description": "Inspired by Rabannes Invictus",
-    "honestComparison": "BOTH:\nGrapefruit, salt and woods - the fresh aquatic sport-scent formula Invictus made famous.\n\nWHERE THEY DIFFER:\nAquatics are the hardest category to build well: the marine note has to read as salt and open air, not shower gel, and that is exactly where most inspired versions go wrong. Ours keeps the grapefruit-and-salt opening bright and gives the guaiac wood and oakmoss enough weight to hold it together. The original is airier and louder for the first hour then falls away; ours is denser from the first spray and lasts longer.\n\nWHAT WE DID:\n20% fragrance oil load, the lighter end of our range so it stays fresh rather than heavy. Kept the oakmoss in the base instead of leaning on synthetic marine aldehydes.\n\nBOTTOM LINE:\nSpray less than you would the designer bottle. If you loved Invictus for its lightness you will need to adjust; if you loved it and wished it lasted, this is the fix.",
     "status": "Active",
     "flair": "Masculine",
     "flairText": "SEDUCTIVE",
-    "flairColor": "#ef3f43",
+    "flairColor": "#5684d8",
     "invisibleFlair": "men",
     "standardBottleImg": "",
     "masculinePremiumBottleImg": "",
@@ -622,12 +621,12 @@
           "icon": "ingredient Icons V2/mandarin-orange.jpg"
         },
         {
-          "name": "Jasmine",
-          "icon": "Perfume Note Icons/Jasmine.webp"
+          "icon": "Perfume Note Icons/Jasmine.webp",
+          "name": "Jasmine"
         },
         {
-          "name": "Patchouli",
-          "icon": "ingredient Icons V2/patchouli.jpg"
+          "icon": "ingredient Icons V2/patchouli.jpg",
+          "name": "Patchouli"
         }
       ],
       "topNotes": "Sea Notes, Grapefruit",
