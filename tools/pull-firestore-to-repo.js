@@ -131,7 +131,11 @@ function toProduct({id, data}, previousProduct) {
     ? data.galleryImages
     : imageEntries.slice(1);
   const galleryImages = gallerySource
-      .map((g, i) => materializeImage(g, 'images/products/' + id + '_gallery_' + (i + 1)))
+      .map((g, i) => (i === 0 && g === data.image)
+        // Entry 0 is the main photo - reuse the file already materialised above instead
+        // of writing a second copy of the same image as <id>_gallery_1.
+        ? mainImage
+        : materializeImage(g, 'images/products/' + id + '_gallery_' + (i + 1)))
       .filter(Boolean);
   const image = (imageEntries.length > 1 && galleryImages.length)
     ? [mainImage, ...galleryImages].join(', ')

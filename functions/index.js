@@ -845,6 +845,36 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
         await writeFileToGitHub(zoomImagePath, base64Data, `Add/Update zoom image for product ${id}`, zoomSha, token);
       }
 
+      // Gallery photos. The admin sends the FULL ordered list with the main photo first
+      // (index 0 === the main image handled above); photos picked with the upload button
+      // arrive as data URLs, so write them out as images/products/<id>_gallery_<n>.<ext>
+      // and keep only paths in products.json / Firestore (a data URL in products.json
+      // would balloon the catalog the storefront downloads).
+      let galleryImagePaths = [];
+      if (Array.isArray(galleryImages) && galleryImages.length) {
+        for (let gi = 0; gi < galleryImages.length; gi++) {
+          const rawGallery = String(galleryImages[gi] || "").trim();
+          if (!rawGallery) continue;
+          if (gi === 0) {
+            galleryImagePaths.push(mainImagePath);
+            continue;
+          }
+          if (!rawGallery.startsWith("data:image/")) {
+            galleryImagePaths.push(rawGallery);
+            continue;
+          }
+          const galleryParts = rawGallery.split(";base64,");
+          const galleryMime = (galleryParts[0].split(":")[1] || "image/webp").split(";")[0];
+          const galleryExt = galleryMime.split("/")[1] || "webp";
+          const galleryPath = `images/products/${id}_gallery_${gi}.${galleryExt}`;
+          const {sha: gallerySha} = await getFileShaAndContent(galleryPath, token);
+          await writeFileToGitHub(galleryPath, galleryParts[1] || "", `Add/Update gallery image ${gi} for product ${id}`, gallerySha, token);
+          galleryImagePaths.push(galleryPath);
+        }
+      } else if (mainImagePath) {
+        galleryImagePaths = mainImagePath.split(",").map((s) => s.trim()).filter(Boolean);
+      }
+
       // Extract and upload standard bottle image if base64 encoded
       let standardBottleImgPath = standardBottleImg || "";
       if (standardBottleImg && standardBottleImg.startsWith("data:image/")) {
@@ -944,7 +974,7 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
           retailPrice : null,
         stock: Number(stock),
         image: mainImagePath,
-        galleryImages: galleryImages || (mainImagePath ? mainImagePath.split(",").map((s) => s.trim()) : []),
+        galleryImages: galleryImagePaths,
         image_thumb: thumbImagePath || "",
         image_zoom: zoomImagePath || "",
         description: description || "",
@@ -982,7 +1012,7 @@ exports.syncToGithub = onCall({secrets: [githubTokenSecret]}, async (request) =>
           retailPrice : null,
         stock: Number(stock),
         image: mainImagePath,
-        galleryImages: galleryImages || (mainImagePath ? mainImagePath.split(",").map((s) => s.trim()) : []),
+        galleryImages: galleryImagePaths,
         image_thumb: thumbImagePath || "",
         image_zoom: zoomImagePath || "",
         description: description || "",

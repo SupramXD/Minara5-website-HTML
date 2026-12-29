@@ -1272,6 +1272,10 @@
                   retailPrice: (d.retailPrice !== undefined && d.retailPrice !== null && String(d.retailPrice).trim() !== "") ? d.retailPrice : null,
                   stock: Number(d.stock),
                   image: d.image,
+                  galleryImages: (Array.isArray(d.galleryImages) && d.galleryImages.length)
+                      ? d.galleryImages.slice()
+                      : (typeof d.image === "string" && !d.image.startsWith("data:")
+                          ? d.image.split(",").map(s => s.trim()).filter(Boolean) : []),
                   image_thumb: d.image_thumb || "",
                   status: d.status,
                   flair: d.flair || "",
@@ -1314,6 +1318,12 @@
             retailPrice: (dataInJson.retailPrice !== undefined && dataInJson.retailPrice !== null && String(dataInJson.retailPrice).trim() !== "") ? dataInJson.retailPrice : null,
             stock: Number(dataInJson.stock),
             image: dataInJson.image,
+            // Full gallery (main photo first) - this is what the product-page slider and
+            // thumbnails read. Falls back to the comma-separated `image` field.
+            galleryImages: (Array.isArray(dataInJson.galleryImages) && dataInJson.galleryImages.length)
+                ? dataInJson.galleryImages.slice()
+                : (typeof dataInJson.image === "string" && !dataInJson.image.startsWith("data:")
+                    ? dataInJson.image.split(",").map(s => s.trim()).filter(Boolean) : []),
             image_thumb: dataInJson.image_thumb || "",
             description: dataInJson.description || "",
             honestComparison: dataInJson.honestComparison || "",
@@ -1359,6 +1369,11 @@
               // Per-product "Honest Comparison" copy: a saved Firestore value shows live, and
               // an empty/missing one can never wipe the reviewed products.json copy.
               if (typeof l.honestComparison === 'string' && l.honestComparison.trim() !== '') data.honestComparison = l.honestComparison.trim();
+              // NOTE: gallery photos are deliberately NOT overridden from the live doc.
+              // Older Firestore documents still hold a stale single-item galleryImages
+              // ([main photo]) from before the admin saved the gallery, and that stale
+              // list would beat the reviewed products.json gallery. Like name/description/
+              // price, the gallery travels through the GitHub products.json sync.
               if (Array.isArray(l.customisations) && Array.isArray(data.customisations)) {
                 for (let i = 0; i < data.customisations.length; i++) {
                   const lc = l.customisations[i] || l.customisations.find(x => String(x.label || '') === String(data.customisations[i].label || ''));
@@ -1375,7 +1390,8 @@
           const liveProduct = data;
           const custsChanged = JSON.stringify(product ? product.customisations : null) !== JSON.stringify(liveProduct.customisations);
           const scentChanged = JSON.stringify(product ? product.scentProfile : null) !== JSON.stringify(liveProduct.scentProfile);
-          if (!product || liveProduct.isBundle || product.nameShort !== liveProduct.nameShort || product.name !== liveProduct.name || product.price !== liveProduct.price || product.salePrice !== liveProduct.salePrice || product.saleDisplay !== liveProduct.saleDisplay || product.saleBadge !== liveProduct.saleBadge || product.retailPrice !== liveProduct.retailPrice || product.stock !== liveProduct.stock || product.image !== liveProduct.image || product.image_thumb !== liveProduct.image_thumb || product.description !== liveProduct.description || product.honestComparison !== liveProduct.honestComparison || product.status !== liveProduct.status || product.flair !== liveProduct.flair || product.invisibleFlair !== liveProduct.invisibleFlair || product.standardBottleImg !== liveProduct.standardBottleImg || product.masculinePremiumBottleImg !== liveProduct.masculinePremiumBottleImg || product.femininePremiumBottleImg !== liveProduct.femininePremiumBottleImg || JSON.stringify(product.sizes) !== JSON.stringify(liveProduct.sizes) || product.isBundle !== liveProduct.isBundle || product.bundleSize !== liveProduct.bundleSize || custsChanged || scentChanged) {
+          const galleryChanged = JSON.stringify(product ? product.galleryImages : null) !== JSON.stringify(liveProduct.galleryImages);
+          if (!product || liveProduct.isBundle || product.nameShort !== liveProduct.nameShort || product.name !== liveProduct.name || product.price !== liveProduct.price || product.salePrice !== liveProduct.salePrice || product.saleDisplay !== liveProduct.saleDisplay || product.saleBadge !== liveProduct.saleBadge || product.retailPrice !== liveProduct.retailPrice || product.stock !== liveProduct.stock || product.image !== liveProduct.image || product.image_thumb !== liveProduct.image_thumb || product.description !== liveProduct.description || product.honestComparison !== liveProduct.honestComparison || product.status !== liveProduct.status || product.flair !== liveProduct.flair || product.invisibleFlair !== liveProduct.invisibleFlair || product.standardBottleImg !== liveProduct.standardBottleImg || product.masculinePremiumBottleImg !== liveProduct.masculinePremiumBottleImg || product.femininePremiumBottleImg !== liveProduct.femininePremiumBottleImg || JSON.stringify(product.sizes) !== JSON.stringify(liveProduct.sizes) || product.isBundle !== liveProduct.isBundle || product.bundleSize !== liveProduct.bundleSize || custsChanged || scentChanged || galleryChanged) {
             product = liveProduct;
             swapContent(product);
           }

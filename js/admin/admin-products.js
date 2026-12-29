@@ -1387,9 +1387,15 @@ window.PERFUME_NOTE_LIBRARY = [
       // Populate Images & Additional Gallery Images
       const rawImages = (product.image || "").split(",").map(s => s.trim()).filter(Boolean);
       const mainImg = rawImages[0] || "";
-      const galleryImgs = (product.galleryImages && Array.isArray(product.galleryImages))
-        ? product.galleryImages
+      // `galleryImages` is the FULL ordered list with the main photo first (that is what
+      // the product page slider reads). The "additional gallery" slots are everything
+      // after it, so the main photo is never listed twice.
+      let galleryImgs = (product.galleryImages && Array.isArray(product.galleryImages))
+        ? product.galleryImages.slice()
         : rawImages.slice(1);
+      if (galleryImgs.length && (galleryImgs[0] === mainImg || galleryImgs[0] === sanitizeImageUrl(mainImg))) {
+        galleryImgs = galleryImgs.slice(1);
+      }
 
       document.getElementById("editProdImage").value = sanitizeImageUrl(mainImg);
       window.currentEditGalleryImages = galleryImgs.map(img => sanitizeImageUrl(img));
@@ -1740,6 +1746,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       retailPrice: retailPrice,
                       stock: stock,
                       image: mainImageBase64,
+                      galleryImages: fullImageArray,
                       image_thumb: thumbImageBase64,
                       image_zoom: zoomImageBase64,
                       description: description,
@@ -1801,6 +1808,7 @@ window.PERFUME_NOTE_LIBRARY = [
                       retailPrice: retailPrice,
                       stock: stock,
                       image: mainImageBase64,
+                      galleryImages: fullImageArray,
                       image_thumb: thumbImageBase64,
                       image_zoom: zoomImageBase64,
                       description: description,
