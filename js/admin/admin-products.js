@@ -1707,6 +1707,32 @@ window.PERFUME_NOTE_LIBRARY = [
           costing: editCosting
       };
 
+      // ---- Firestore document size guard -----------------------------------------------
+      // Firestore caps a document at 1 MiB. A fresh upload arrives as base64 (main photo
+      // + thumbnail + the 2400px zoom copy + gallery photos) and base64 is ~33% bigger
+      // than the file, so writing those data URLs into the product document failed with
+      // "Document ... cannot be written because its size (1,066,319 bytes) exceeds the
+      // maximum allowed size of 1,048,576 bytes".
+      // The admin write therefore NEVER sends image bytes to Firestore: a data-URL value
+      // falls back to the path already stored, and the `saveProduct` Cloud Function
+      // uploads the files and writes the new `images/products/...` paths into this doc.
+      const priorStored = (window.minaraProducts || []).find(p => p.id === id) || {};
+      const storedPathOf = (value) => {
+          const raw = Array.isArray(value) ? (value[0] || "") : (value || "");
+          const first = String(raw).split(",")[0].trim();
+          return first.startsWith("data:") ? "" : first;
+      };
+      const priorMainPath = storedPathOf(priorStored.image);
+      let priorGalleryPaths = Array.isArray(priorStored.galleryImages)
+          ? priorStored.galleryImages.filter(g => typeof g === "string" && g && !g.startsWith("data:"))
+          : [];
+      if (!priorGalleryPaths.length && priorMainPath) priorGalleryPaths = [priorMainPath];
+      const firestoreImageValue = (value, fallback) =>
+          (typeof value === "string" && value.startsWith("data:")) ? (fallback || "") : (value || "");
+      const firestoreGallery = fullImageArray.some(g => typeof g === "string" && g.startsWith("data:"))
+          ? priorGalleryPaths
+          : fullImageArray;
+
       if (window.minaraProducts) {
           const mIdx = window.minaraProducts.findIndex(p => p.id === id);
           if (mIdx > -1) {
@@ -1752,10 +1778,10 @@ window.PERFUME_NOTE_LIBRARY = [
                       saleBadge: saleBadge,
                       retailPrice: retailPrice,
                       stock: stock,
-                      image: mainImageBase64,
-                      galleryImages: fullImageArray,
-                      image_thumb: thumbImageBase64,
-                      image_zoom: zoomImageBase64,
+                      image: firestoreImageValue(mainImageBase64, priorMainPath),
+                      galleryImages: firestoreGallery,
+                      image_thumb: firestoreImageValue(thumbImageBase64, storedPathOf(priorStored.image_thumb)),
+                      image_zoom: firestoreImageValue(zoomImageBase64, storedPathOf(priorStored.image_zoom)),
                       description: description,
                       honestComparison: honestComparison,
                       status: status,
@@ -2052,9 +2078,12 @@ window.PERFUME_NOTE_LIBRARY = [
                       saleBadge: saleBadge,
                       retailPrice: retailPrice,
                       stock: stock,
-                      image: mainImageBase64,
-                      image_thumb: thumbImageBase64,
-                      image_zoom: zoomImageBase64,
+                      // Never write image bytes to Firestore (1 MiB document cap) - the
+                      // `saveProduct` Cloud Function uploads the files and writes the real
+                      // `images/products/...` paths into this document right after.
+                      image: String(mainImageBase64 || "").startsWith("data:") ? "" : (mainImageBase64 || ""),
+                      image_thumb: String(thumbImageBase64 || "").startsWith("data:") ? "" : (thumbImageBase64 || ""),
+                      image_zoom: String(zoomImageBase64 || "").startsWith("data:") ? "" : (zoomImageBase64 || ""),
                       description: description,
                       honestComparison: honestComparison,
                       status: status,
