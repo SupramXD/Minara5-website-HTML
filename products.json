@@ -413,7 +413,6 @@
     "image_thumb": "images/products/rabanne-s-lady-million_thumb.webp",
     "image_zoom": "images/products/rabanne-s-lady-million_zoom.webp",
     "description": "Rabannes Lady Million",
-    "honestComparison": "BOTH:\nBitter orange, raspberry and neroli over white florals, landing on honey, patchouli and amber - sparkling, sweet-fruity and unapologetically feminine.\n\nWHERE THEY DIFFER:\nLady Million lives or dies on the raspberry. In the original it is tart and held in check by the bitter orange. Most inspired versions let the raspberry go to candy floss, which is exactly why so many of them smell cheap. Ours keeps the citrus bite and puts real floral weight in the heart.\n\nWHAT WE DID:\n22% fragrance oil load, with honey and patchouli at the base instead of extra sugar. The raspberry is dosed to stay tart rather than jammy.\n\nBOTTOM LINE:\nThe original is a medium-strength eau de parfum that softens after four hours. Ours does not. If you want a fruit-forward crowd-pleaser that survives a long day, this is it.",
     "status": "Active",
     "flair": "Feminine",
     "flairText": "RASPBERRY",
@@ -444,8 +443,8 @@
           "icon": "Perfume Note Icons/Orange_Blossom.webp"
         },
         {
-          "name": "Honey Absolute",
-          "icon": "Note icons V3/Honey Absolute.webp"
+          "icon": "Note icons V3/Honey Absolute.webp",
+          "name": "Honey Absolute"
         }
       ],
       "topNotes": "Raspberyy, Neroli",
