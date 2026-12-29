@@ -423,9 +423,16 @@ async function loadCatalog() {
                           scentProfile: data.scentProfile || null,
                           costing: data.costing || null
                       };
-                      firestoreProds.push(p);
-                      
                       const existingIdx = products.findIndex(item => item.id === p.id);
+                      // Firestore documents saved before the "Honest Comparison" field existed
+                      // carry no text. An empty doc value must never blank the reviewed
+                      // products.json copy - otherwise opening the edit form shows an empty
+                      // box and the next save writes "" over the product page copy.
+                      if (!String(p.honestComparison || "").trim() && existingIdx > -1 &&
+                          String(products[existingIdx].honestComparison || "").trim()) {
+                          p.honestComparison = products[existingIdx].honestComparison;
+                      }
+                      firestoreProds.push(p);
                       if (existingIdx > -1) {
                           const current = products[existingIdx];
                           if (current.nameShort !== p.nameShort || current.name !== p.name || current.price !== p.price || current.salePrice !== p.salePrice || current.saleDisplay !== p.saleDisplay || current.saleBadge !== p.saleBadge || current.retailPrice !== p.retailPrice || current.stock !== p.stock || current.status !== p.status || current.image !== p.image || current.image_thumb !== p.image_thumb || current.image_zoom !== p.image_zoom || current.description !== p.description || current.honestComparison !== p.honestComparison || current.flair !== p.flair || current.invisibleFlair !== p.invisibleFlair || current.standardBottleImg !== p.standardBottleImg || current.masculinePremiumBottleImg !== p.masculinePremiumBottleImg || current.femininePremiumBottleImg !== p.femininePremiumBottleImg || JSON.stringify(current.customisations) !== JSON.stringify(p.customisations) || JSON.stringify(current.sizes) !== JSON.stringify(p.sizes) || current.isBundle !== p.isBundle || current.bundleSize !== p.bundleSize || current.sortOrder !== p.sortOrder || JSON.stringify(current.scentProfile) !== JSON.stringify(p.scentProfile) || JSON.stringify(current.costing) !== JSON.stringify(p.costing)) {
