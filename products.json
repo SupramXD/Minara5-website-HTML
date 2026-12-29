@@ -283,8 +283,8 @@
     "id": "rabanne-s-one-million",
     "nameShort": "Sweet Cinnamon",
     "name": "Rabanne's One Million",
-    "price": 465,
-    "salePrice": null,
+    "price": 575,
+    "salePrice": 465,
     "saleDisplay": "",
     "saleBadge": "",
     "retailPrice": "2040",
@@ -331,8 +331,8 @@
           "name": "Mint"
         },
         {
-          "icon": "Perfume Note Icons/Amber.webp",
-          "name": "Amber"
+          "name": "Amber",
+          "icon": "Perfume Note Icons/Amber.webp"
         }
       ],
       "topNotes": "Blood Mandarin, Mint",
