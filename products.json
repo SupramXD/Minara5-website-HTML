@@ -171,9 +171,8 @@
       "images/products/creed-s-aventus.webp"
     ],
     "image_thumb": "images/products/creed-s-aventus_thumb.webp",
-    "image_zoom": "",
+    "image_zoom": "images/products/creed-s-aventus_zoom.webp",
     "description": "Creed's Aventus",
-    "honestComparison": "BOTH:\nThe pineapple-birch-oakmoss DNA - the fruit-into-smoke arc and the compliment-magnet quality that made Aventus the most copied fragrance of its generation.\n\nWHERE THEY DIFFER:\nAventus is famous for batch variation: some bottles project for hours, some die at four, and the birch smoke moves around between them. Ours is built to one fixed profile, so it never drifts. The original's birch is sharper and a little more natural on the smoke; ours sits softer in the dry-down. And the dozens of cheap Aventus alternatives nail the pineapple opening then collapse into generic woody-amber by hour two - that is not where this one breaks.\n\nWHAT WE DID:\nStabilised the pineapple-bergamot opening at 23% fragrance oil, used a stabilised birch note and weighted the oakmoss-musk base so the dry-down holds. Same signature, none of the batch roulette.\n\nBOTTOM LINE:\nIf you already own a good batch of Aventus, keep it. If you have been burned by a weak one, or you want the same scent as a daily driver, this is the practical choice.",
     "status": "Active",
     "flair": "Masculine",
     "flairText": "experienced",
@@ -192,8 +191,8 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Bergamot",
-          "icon": "Perfume Note Icons/Bergamot.webp"
+          "icon": "Perfume Note Icons/Bergamot.webp",
+          "name": "Bergamot"
         },
         {
           "name": "Apple",
@@ -208,8 +207,8 @@
           "icon": "Perfume Note Icons/Oakmoss.webp"
         },
         {
-          "name": "Patchouli",
-          "icon": "Perfume Note Icons/Patchouli.webp"
+          "icon": "Perfume Note Icons/Patchouli.webp",
+          "name": "Patchouli"
         }
       ],
       "topNotes": "Bergamot, Apple",
