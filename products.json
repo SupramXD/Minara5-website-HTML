@@ -315,8 +315,8 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Cinnamon",
-          "icon": "ingredient Icons V2/cinnamon.jpg"
+          "icon": "ingredient Icons V2/cinnamon.jpg",
+          "name": "Cinnamon"
         },
         {
           "icon": "ingredient Icons V2/spicy-notes.jpg",
@@ -327,8 +327,8 @@
           "icon": "ingredient Icons V2/blood-mandarin.jpg"
         },
         {
-          "icon": "ingredient Icons V2/mint.jpg",
-          "name": "Mint"
+          "name": "Mint",
+          "icon": "ingredient Icons V2/mint.jpg"
         },
         {
           "name": "Amber",
