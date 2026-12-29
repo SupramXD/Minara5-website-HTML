@@ -285,6 +285,8 @@
     "name": "Rabanne's One Million",
     "price": 465,
     "salePrice": null,
+    "saleDisplay": "",
+    "saleBadge": "",
     "retailPrice": "2040",
     "stock": 4,
     "image": "images/products/rabanne-s-one-million.webp",
@@ -294,7 +296,7 @@
     "image_thumb": "images/products/rabanne-s-one-million_thumb.webp",
     "image_zoom": "images/products/rabanne-s-one-million_zoom.webp",
     "description": "One million",
-    "honestComparison": "BOTH:\nThe mint-and-citrus blast into cinnamon, amber and leather - 1 Million's whole personality, and one of the loudest openings in men's fragrance.\n\nWHERE THEY DIFFER:\nThe original is an eau de toilette: it shouts for two hours and then fades to a whisper. Ours is built denser and stays where you put it. Most inspired versions of 1 Million fail in one specific way - they drown the cinnamon until it smells like warm candy. Ours keeps the mint-and-grapefruit lift and holds the cinnamon at the centre.\n\nWHAT WE DID:\n20% fragrance oil load, deliberately the lighter end of our range, because this scent wants to be loud rather than thick. Kept the amber-leather base dry so the dry-down never turns syrupy.\n\nBOTTOM LINE:\nTwo sprays do the job of four. If you find the original too sweet, this is not the answer. If you like it and want it to last the night, it is.",
+    "honestComparison": "",
     "status": "Active",
     "flair": "",
     "flairText": "GOURMAND",
@@ -317,20 +319,20 @@
           "icon": "ingredient Icons V2/cinnamon.jpg"
         },
         {
-          "name": "Spicy Notes",
-          "icon": "ingredient Icons V2/spicy-notes.jpg"
+          "icon": "ingredient Icons V2/spicy-notes.jpg",
+          "name": "Spicy Notes"
         },
         {
           "name": "Blood Mandarin",
           "icon": "ingredient Icons V2/blood-mandarin.jpg"
         },
         {
-          "name": "Mint",
-          "icon": "ingredient Icons V2/mint.jpg"
+          "icon": "ingredient Icons V2/mint.jpg",
+          "name": "Mint"
         },
         {
-          "name": "Amber",
-          "icon": "Perfume Note Icons/Amber.webp"
+          "icon": "Perfume Note Icons/Amber.webp",
+          "name": "Amber"
         }
       ],
       "topNotes": "Blood Mandarin, Mint",
