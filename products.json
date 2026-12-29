@@ -561,8 +561,8 @@
           "icon": "Perfume Note Icons/Lavender.webp"
         },
         {
-          "icon": "ingredient Icons V2/white-cedar-extract.jpg",
-          "name": "White Cedar Extract"
+          "name": "White Cedar Extract",
+          "icon": "ingredient Icons V2/white-cedar-extract.jpg"
         }
       ],
       "topNotes": "Calabrian Bergamot, Pepper",
