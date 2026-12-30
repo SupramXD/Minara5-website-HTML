@@ -40,6 +40,9 @@ window.minaraRegisterImageVersions = function(paths, version) {
     });
 };
 
+// Build salt: bump on each release to force one clean refetch of every admin image.
+window.minaraImageSalt = "20261230_1";
+
 // Idempotent: calling it twice never appends `v` twice.
 window.minaraVersionedImage = function(url) {
     if (!url || typeof url !== "string") return url || "";
@@ -48,8 +51,21 @@ window.minaraVersionedImage = function(url) {
     if (/[?&](v|t)=/.test(trimmed)) return trimmed;
     if (/^https?:\/\//i.test(trimmed) && trimmed.indexOf(location.host) === -1) return trimmed;
     const path = trimmed.split("#")[0].split("?")[0];
-    const version = window.minaraImageVersions ? window.minaraImageVersions[path] : null;
+    let version = window.minaraImageVersions ? window.minaraImageVersions[path] : null;
     if (!version) return trimmed;
+    // A freshly minted `?v=<timestamp>` can be requested a few seconds BEFORE GitHub Pages
+    // has published the new file. Cloudflare then pins the OLD photo to that exact URL for
+    // 4 hours (max-age=14400) and the card stays stale even though the file is live.
+    // While a version is younger than 10 minutes a rolling bucketed suffix is used instead,
+    // so the stable `?v=<timestamp>` key is only requested once the file is surely live.
+    const numeric = Number(version);
+    if (isFinite(numeric) && numeric > 0) {
+        const age = Date.now() - numeric;
+        if (age >= 0 && age < 10 * 60 * 1000) {
+            version = version + "-" + Math.floor(age / 120000);
+        }
+    }
+    if (window.minaraImageSalt) version = version + "." + window.minaraImageSalt;
     return trimmed + (trimmed.indexOf("?") === -1 ? "?" : "&") + "v=" + encodeURIComponent(version);
 };
 
