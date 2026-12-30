@@ -533,6 +533,8 @@
     "name": "Dior's Sauavage",
     "price": 495,
     "salePrice": null,
+    "saleDisplay": "",
+    "saleBadge": "",
     "retailPrice": "2200",
     "stock": 4,
     "image": "images/products/dior-s-sauavage.webp",
@@ -575,6 +577,10 @@
         {
           "name": "White Cedar Extract",
           "icon": "ingredient Icons V2/white-cedar-extract.jpg"
+        },
+        {
+          "name": "Ambroxan",
+          "icon": "Perfume Note Icons/Ambroxan.webp"
         }
       ],
       "topNotes": "Calabrian Bergamot, Pepper",
