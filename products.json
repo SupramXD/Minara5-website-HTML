@@ -48,6 +48,8 @@
     "name": "Azzaro's The Most Wanted",
     "price": 495,
     "salePrice": null,
+    "saleDisplay": "",
+    "saleBadge": "",
     "retailPrice": "2600",
     "stock": 4,
     "image": "images/products/azzaro-s-the-most-wanted.webp",
@@ -76,12 +78,12 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Cardamom",
-          "icon": "Perfume Note Icons/Cardamom.webp"
+          "icon": "Perfume Note Icons/Cardamom.webp",
+          "name": "Cardamom"
         },
         {
-          "name": "Toffee",
-          "icon": "Note icons V3/toffee.jpg"
+          "icon": "Note icons V3/toffee.jpg",
+          "name": "Toffee"
         },
         {
           "name": "Amber",
