@@ -503,12 +503,12 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Almond",
-          "icon": "Note icons V3/almond.jpg"
+          "icon": "Note icons V3/almond.jpg",
+          "name": "Almond"
         },
         {
-          "icon": "Note icons V3/Coffee.jpg",
-          "name": "Coffee"
+          "name": "Coffee",
+          "icon": "Note icons V3/Coffee.jpg"
         },
         {
           "icon": "Perfume Note Icons/Jasmine_Sambac.webp",
@@ -519,8 +519,8 @@
           "icon": "Perfume Note Icons/Vanilla.webp"
         },
         {
-          "name": "Cacao",
-          "icon": "Note icons V3/cacao.jpg"
+          "icon": "Note icons V3/cacao.jpg",
+          "name": "Cacao"
         }
       ],
       "topNotes": "Almond, Coffee",
