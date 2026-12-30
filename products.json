@@ -231,6 +231,8 @@
     "name": "Burberry's Goddess",
     "price": 465,
     "salePrice": null,
+    "saleDisplay": "",
+    "saleBadge": "",
     "retailPrice": "R2800",
     "stock": 4,
     "image": "images/products/burberry-s-goddess.webp",
@@ -259,8 +261,8 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "icon": "Perfume Note Icons/Vanilla.webp",
-          "name": "Vanilla"
+          "name": "Vanilla",
+          "icon": "Perfume Note Icons/Vanilla.webp"
         },
         {
           "name": "Vanilla Absolute",
