@@ -473,6 +473,8 @@
     "name": "Carolina Herera's Good Girl",
     "price": 495,
     "salePrice": null,
+    "saleDisplay": "",
+    "saleBadge": "",
     "retailPrice": "2430",
     "stock": 3,
     "image": "images/products/carolina-herera-s-good-girl.webp",
@@ -505,12 +507,12 @@
           "icon": "Note icons V3/almond.jpg"
         },
         {
-          "name": "Coffee",
-          "icon": "Note icons V3/Coffee.jpg"
+          "icon": "Note icons V3/Coffee.jpg",
+          "name": "Coffee"
         },
         {
-          "name": "Jasmine Sambac",
-          "icon": "Perfume Note Icons/Jasmine_Sambac.webp"
+          "icon": "Perfume Note Icons/Jasmine_Sambac.webp",
+          "name": "Jasmine Sambac"
         },
         {
           "name": "Vanilla",
