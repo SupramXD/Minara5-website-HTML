@@ -859,9 +859,12 @@
 
       const honestComparisonText = document.getElementById('honestComparisonText');
       if (honestComparisonText) {
-        // Clone/dupe wording stays blocked so the accordion can never describe our
-        // product as a counterfeit. Naming the designer scent we mirror and its
-        // similarity index is allowed - that is what the 97% accuracy claim is.
+        // ONLY the per-product comparison is shown: the four-block copy written in
+        // Admin -> Edit Product -> "Honest Comparison" (BOTH / WHERE THEY DIFFER /
+        // WHAT WE DID / BOTTOM LINE). The old generic wall of text - the generated
+        // "Inspired by X - a 97% similarity index..." sentence, the {brand} Site Texts
+        // template and the non-inspired blurb - is gone on purpose. A product without
+        // its own copy hides the accordion instead of printing filler.
         const blockedTokens = ["{" + "br" + "and}", "cl" + "one", "replica", "dupe",
           "counterfeit", "olfactory" + " profile"];
         const usable = (text) => {
@@ -869,56 +872,30 @@
           if (!value) return false;
           return !blockedTokens.some((token) => value.includes(token));
         };
-        const ownFormulationText = "Blended in South Africa in small batches from premium imported oils at a dense 25%+ extrait concentration, then macerated for even, long wear. Expect 8-12 hours of longevity and strong projection, without the luxury brand premium.";
-        // `isInspired` above already covers a short name that differs from `name`, so a
-        // product injected with name = "YSL's Libre" gets the product-specific accordion
-        // instead of the generic own-formulation paragraph (fixed 2026-12-11).
-        const isInspiredProduct = isInspired;
-        if (isInspiredProduct) {
-          const inspiredName = String(inspiredFragranceName || "").replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();
-          const productLabel = String(shortName || rawName || "").trim();
-          const similarityRaw = Number(
-              p.similarity !== undefined && p.similarity !== null ? p.similarity :
-                  (p.scentProfile && p.scentProfile.similarity !== undefined ? p.scentProfile.similarity : 97),
-          );
-          const similarity = Math.max(1, Math.min(100, Math.round(similarityRaw) || 97));
+        const inspiredName = String(inspiredFragranceName || "").replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();
+        const productLabel = String(shortName || rawName || "").trim();
+        const similarityRaw = Number(
+            p.similarity !== undefined && p.similarity !== null ? p.similarity :
+                (p.scentProfile && p.scentProfile.similarity !== undefined ? p.scentProfile.similarity : 97),
+        );
+        const similarity = Math.max(1, Math.min(100, Math.round(similarityRaw) || 97));
 
-          // Built per product so the accordion names the exact scent this bottle
-          // mirrors and states the similarity index - never a generic paragraph.
-          const generatedText = `Inspired by ${inspiredName} - a ${similarity}% similarity index. ` +
-            `Our ${productLabel || "extrait"} is blended in South Africa from premium imported French oils at a dense ` +
-            `25%+ extrait concentration to mirror the original ${inspiredName} signature: the same opening, the same ` +
-            `heart and the same lasting base, with 8-12 hours of wear and strong projection at a fraction of the retail price. ` +
-            "STUDIO EXTRAIT is an independent label and is not affiliated with the original house.";
-
-          const fillTokens = (text) => String(text)
+        const productCopy = usable(p.honestComparison) ?
+          String(p.honestComparison).trim()
               .replace(/\{inspired\}/gi, inspiredName)
               .replace(/\{product\}/gi, productLabel)
-              .replace(/\{similarity\}/gi, String(similarity));
+              .replace(/\{similarity\}/gi, String(similarity)) :
+          "";
+        const accordionItem = honestComparisonText.closest ? honestComparisonText.closest(".accordion-item") : null;
 
-          // PER-PRODUCT copy wins: Admin -> Edit Product -> "Honest Comparison" writes
-          // `honestComparison` on the product (products.json + Firestore), so every bottle
-          // compares itself to its own designer original and says where inspired versions
-          // of that scent usually fall short. The shared template stays as the fallback.
-          const productCopy = usable(p.honestComparison) ? String(p.honestComparison).trim() : "";
-
-          // The admin can still own the fallback paragraph - as long as it uses the tokens
-          // {inspired}, {product} and/or {similarity} so it stays product-specific.
-          const storedTemplate = usable(accs.honestComparisonInspired) ? String(accs.honestComparisonInspired) : "";
-          const hasTokens = /\{(inspired|product|similarity)\}/i.test(storedTemplate);
-
-          if (productCopy) {
-            const filled = fillTokens(productCopy);
-            // Labelled copy (BOTH: / WHERE THEY DIFFER: / WHAT WE DID: / BOTTOM LINE:)
-            // renders as styled blocks; anything else falls back to plain paragraphs.
-            const structured = renderHonestComparison(filled);
-            honestComparisonText.innerHTML = structured || formatParagraphs(filled);
-          } else {
-            honestComparisonText.innerHTML = formatParagraphs(hasTokens ? fillTokens(storedTemplate) : generatedText);
-          }
+        if (productCopy) {
+          // Labelled copy renders as styled blocks; an unlabelled product copy still
+          // renders as plain paragraphs (it is the owner's own text, never filler).
+          honestComparisonText.innerHTML = renderHonestComparison(productCopy) || formatParagraphs(productCopy);
+          if (accordionItem) accordionItem.style.display = "";
         } else {
-          const nonInspiredTemplate = usable(accs.honestComparisonNonInspired) ? accs.honestComparisonNonInspired : ownFormulationText;
-          honestComparisonText.innerHTML = formatParagraphs(nonInspiredTemplate);
+          honestComparisonText.innerHTML = "";
+          if (accordionItem) accordionItem.style.display = "none";
         }
       }
 

@@ -103,6 +103,27 @@ async function loadCatalog() {
       } catch (e) {
           console.error("Local storage products load failed:", e);
       }
+
+      // products.json is the reviewed source for the per-product "Honest Comparison"
+      // copy. Firestore documents saved before that field existed carry no text, and the
+      // localStorage cache can hold "" from an older save - either way the edit form
+      // must never open with an empty box (the next save would write "" over the copy).
+      try {
+          const hcRes = await fetch("products.json?t=" + Date.now());
+          if (hcRes.ok) {
+              const jsonProds = await hcRes.json();
+              if (Array.isArray(jsonProds)) {
+                  jsonProds.forEach(jp => {
+                      const row = products.find(item => item.id === jp.id);
+                      if (row && !String(row.honestComparison || "").trim() && String(jp.honestComparison || "").trim()) {
+                          row.honestComparison = jp.honestComparison;
+                      }
+                  });
+              }
+          }
+      } catch (hcErr) {
+          console.warn("Could not read products.json for the Honest Comparison copy:", hcErr);
+      }
       
       const renderTable = () => {
           tableBody.innerHTML = "";
