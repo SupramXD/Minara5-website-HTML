@@ -104,6 +104,8 @@
     "name": "YSL's Libre",
     "price": 495,
     "salePrice": null,
+    "saleDisplay": "",
+    "saleBadge": "",
     "retailPrice": "3600",
     "stock": 4,
     "image": "images/products/ysl-s-libre.webp",
@@ -132,8 +134,8 @@
     "scentProfile": {
       "keyNotes": [
         {
-          "name": "Lavender",
-          "icon": "Perfume Note Icons/Lavender.webp"
+          "icon": "Perfume Note Icons/Lavender.webp",
+          "name": "Lavender"
         },
         {
           "name": "Mandarin Orange",
@@ -144,8 +146,8 @@
           "icon": "Perfume Note Icons/Jasmine.webp"
         },
         {
-          "name": "Orange Blossom",
-          "icon": "Perfume Note Icons/Orange_Blossom.webp"
+          "icon": "Perfume Note Icons/Orange_Blossom.webp",
+          "name": "Orange Blossom"
         },
         {
           "name": "Vanilla",
