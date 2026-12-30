@@ -283,8 +283,8 @@
     "id": "rabanne-s-one-million",
     "nameShort": "Sweet Cinnamon",
     "name": "Rabanne's One Million",
-    "price": 575,
-    "salePrice": 465,
+    "price": 465,
+    "salePrice": null,
     "saleDisplay": "",
     "saleBadge": "",
     "retailPrice": "2040",
@@ -319,16 +319,16 @@
           "name": "Cinnamon"
         },
         {
-          "icon": "ingredient Icons V2/spicy-notes.jpg",
-          "name": "Spicy Notes"
+          "name": "Spicy Notes",
+          "icon": "ingredient Icons V2/spicy-notes.jpg"
         },
         {
           "name": "Blood Mandarin",
           "icon": "ingredient Icons V2/blood-mandarin.jpg"
         },
         {
-          "name": "Mint",
-          "icon": "ingredient Icons V2/mint.jpg"
+          "icon": "ingredient Icons V2/mint.jpg",
+          "name": "Mint"
         },
         {
           "name": "Amber",
