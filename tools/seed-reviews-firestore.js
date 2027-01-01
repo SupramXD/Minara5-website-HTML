@@ -2,6 +2,11 @@
 //
 //   node tools/seed-reviews-firestore.js --dry-run   # report what WOULD be written
 //   node tools/seed-reviews-firestore.js             # write to Firestore
+//   node tools/seed-reviews-firestore.js --delete <docId>   # remove that doc first (repeatable)
+//
+// `--delete` exists because the script only ADDS: when a row is pulled out of
+// reviews.json the matching Firestore doc has to be named explicitly, otherwise
+// the trigger rebuild would put it straight back into reviews.json.
 //
 // WHY THIS EXISTS
 // ---------------
@@ -26,6 +31,10 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const DRY_RUN = process.argv.includes('--dry-run');
+const DELETE_IDS = [];
+process.argv.forEach((arg, i) => {
+  if (arg === '--delete' && process.argv[i + 1]) DELETE_IDS.push(process.argv[i + 1]);
+});
 const REVIEWS_JSON = path.join(root, 'reviews.json');
 
 // Public installed-app credentials shipped inside firebase-tools (not a secret).
@@ -132,6 +141,25 @@ async function main() {
   const byKey = new Map(existing.map((d) => [reviewKey(d.data), d]));
   console.log(`Firestore has ${existing.length} review(s); reviews.json has ${reviews.length}.`);
 
+  let deleted = 0;
+
+  // 0. Explicit removals first (a review the owner pulled out of reviews.json).
+  for (const id of DELETE_IDS) {
+    const target = existing.find((d) => d.id === id);
+    if (!target) {
+      console.log(`DELETE ${id} - not in Firestore, nothing to do`);
+      continue;
+    }
+    console.log(`DELETE ${id}  (${target.data.name} - ${target.data.productId} - ${target.data.rating}*)`);
+    if (!DRY_RUN) {
+      const res = await fetch(base + '/' + encodeURIComponent(id), {method: 'DELETE', headers});
+      if (!res.ok && res.status !== 404) {
+        throw new Error('DELETE failed for ' + id + ': HTTP ' + res.status + ' - ' + (await res.text()).slice(0, 300));
+      }
+    }
+    deleted++;
+  }
+
   let created = 0;
   let patched = 0;
   let skipped = 0;
@@ -171,7 +199,7 @@ async function main() {
     created++;
   }
 
-  console.log(`\n${DRY_RUN ? 'DRY RUN - ' : ''}created ${created}, patched ${patched}, already present ${skipped}.`);
+  console.log(`\n${DRY_RUN ? 'DRY RUN - ' : ''}deleted ${deleted}, created ${created}, patched ${patched}, already present ${skipped}.`);
 }
 
 main().catch((err) => {

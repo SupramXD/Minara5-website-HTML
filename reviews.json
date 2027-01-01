@@ -1,6 +1,34 @@
 [
   {
     "productId": "paco-rabanne-s-invictus",
+    "name": "Marius",
+    "text": "second bottle for me the dry down is the best part stays on my hoodie for days",
+    "rating": 5,
+    "timestamp": "2026-12-31T18:40:00.000Z"
+  },
+  {
+    "productId": "rabanne-s-one-million",
+    "name": "Dylan",
+    "text": "bought this and the aventus one together the two bottle deal is worth it this one is sweeter than i expected",
+    "rating": 5,
+    "timestamp": "2026-12-31T14:22:00.000Z"
+  },
+  {
+    "productId": "creed-s-aventus",
+    "name": "Sizwe",
+    "text": "been wearing aventus for years and this is very close the pineapple is stronger at the start but the dry down is spot on",
+    "rating": 5,
+    "timestamp": "2026-12-31T09:55:00.000Z"
+  },
+  {
+    "productId": "carolina-herera-s-good-girl",
+    "name": "Thandi",
+    "text": "i have the real good girl and this smells the same to me lasts the whole night out",
+    "rating": 5,
+    "timestamp": "2026-12-30T19:30:00.000Z"
+  },
+  {
+    "productId": "paco-rabanne-s-invictus",
     "name": "Nadia",
     "text": "honestly this is a longer lasting version of invictus to me same smell but it stays on my skin the whole day",
     "rating": 5,
@@ -96,12 +124,5 @@
     "text": "got this as a gift for my son he uses it every day and it still smells strong at night",
     "rating": 5,
     "timestamp": "2026-11-21T20:18:00.000Z"
-  },
-  {
-    "productId": "creed-s-aventus",
-    "name": "Sophie",
-    "text": "Wow, this fragrance is absolutely beautiful. Thank you, for sending it to me for review. I can’t wait to share my thoughts.",
-    "rating": 5,
-    "timestamp": "2026-09-02T14:32:00.000Z"
   }
 ]
