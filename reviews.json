@@ -1,16 +1,34 @@
 [
   {
+    "productId": "any-2-50ml-fragrances",
+    "name": "Marius",
+    "text": "second bottle for me the dry down is the best part stays on my hoodie for days",
+    "rating": 5,
+    "purchased": "Abandonded Beach + Pepper Bergamot",
+    "timestamp": "2026-12-31T18:40:00.000Z"
+  },
+  {
     "productId": "paco-rabanne-s-invictus",
     "name": "Marius",
     "text": "second bottle for me the dry down is the best part stays on my hoodie for days",
     "rating": 5,
+    "purchased": "Abandonded Beach",
     "timestamp": "2026-12-31T18:40:00.000Z"
+  },
+  {
+    "productId": "any-2-50ml-fragrances",
+    "name": "Dylan",
+    "text": "bought this and the aventus one together the two bottle deal is worth it this one is sweeter than i expected",
+    "rating": 5,
+    "purchased": "Sweet Cinnamon + Apple Oakmoss",
+    "timestamp": "2026-12-31T14:22:00.000Z"
   },
   {
     "productId": "rabanne-s-one-million",
     "name": "Dylan",
     "text": "bought this and the aventus one together the two bottle deal is worth it this one is sweeter than i expected",
     "rating": 5,
+    "purchased": "Sweet Cinnamon + Apple Oakmoss",
     "timestamp": "2026-12-31T14:22:00.000Z"
   },
   {
@@ -18,6 +36,7 @@
     "name": "Sizwe",
     "text": "been wearing aventus for years and this is very close the pineapple is stronger at the start but the dry down is spot on",
     "rating": 5,
+    "purchased": "Apple Oakmoss",
     "timestamp": "2026-12-31T09:55:00.000Z"
   },
   {
@@ -25,6 +44,7 @@
     "name": "Thandi",
     "text": "i have the real good girl and this smells the same to me lasts the whole night out",
     "rating": 5,
+    "purchased": "Jasmine Cacao",
     "timestamp": "2026-12-30T19:30:00.000Z"
   },
   {
@@ -32,20 +52,39 @@
     "name": "Nadia",
     "text": "honestly this is a longer lasting version of invictus to me same smell but it stays on my skin the whole day",
     "rating": 5,
+    "purchased": "Abandonded Beach",
     "timestamp": "2026-12-30T16:12:00.000Z"
+  },
+  {
+    "productId": "any-2-50ml-fragrances",
+    "name": "Lerato",
+    "text": "my sister wears the real libre and she could not tell the difference lasts 8 hours on me",
+    "rating": 5,
+    "purchased": "Floral Vanilla + Jasmine Cacao",
+    "timestamp": "2026-12-29T09:40:00.000Z"
   },
   {
     "productId": "ysl-s-libre",
     "name": "Lerato",
     "text": "my sister wears the real libre and she could not tell the difference lasts 8 hours on me",
     "rating": 5,
+    "purchased": "Floral Vanilla",
     "timestamp": "2026-12-29T09:40:00.000Z"
+  },
+  {
+    "productId": "any-2-50ml-fragrances",
+    "name": "Riaan",
+    "text": "very impressed the toffee and cardamom come through nice got a compliment at work the same day",
+    "rating": 5,
+    "purchased": "Cardamom Toffee + Vanilla Cacao",
+    "timestamp": "2026-12-27T18:05:00.000Z"
   },
   {
     "productId": "azzaro-s-the-most-wanted",
     "name": "Riaan",
     "text": "very impressed the toffee and cardamom come through nice got a compliment at work the same day",
     "rating": 5,
+    "purchased": "Cardamom Toffee",
     "timestamp": "2026-12-27T18:05:00.000Z"
   },
   {
@@ -53,6 +92,7 @@
     "name": "Kyle",
     "text": "blind bought this one and im impressed very fresh not too sweet my new daily",
     "rating": 5,
+    "purchased": "Citrus Tea",
     "timestamp": "2026-12-23T11:22:00.000Z"
   },
   {
@@ -60,6 +100,7 @@
     "name": "Sipho",
     "text": "i own the original and this is very close the pepper is a bit stronger at the start but after that its the same",
     "rating": 4,
+    "purchased": "Pepper Bergamot",
     "timestamp": "2026-12-20T14:48:00.000Z"
   },
   {
@@ -67,6 +108,7 @@
     "name": "Michael",
     "text": "smells like aventus to me the opening is a bit sharper lasts about 7 hours on my skin",
     "rating": 4,
+    "purchased": "Apple Oakmoss",
     "timestamp": "2026-12-18T08:31:00.000Z"
   },
   {
@@ -74,6 +116,7 @@
     "name": "Thabo",
     "text": "same as one million to my nose my brother couldnt tell the difference only 4 stars because it fades after about 5 hours",
     "rating": 4,
+    "purchased": "Sweet Cinnamon",
     "timestamp": "2026-12-14T19:57:00.000Z"
   },
   {
@@ -81,6 +124,7 @@
     "name": "Nicole",
     "text": "the vanilla and cacao is really nice my husband said it smells expensive got it for our anniversary",
     "rating": 5,
+    "purchased": "Vanilla Cacao",
     "timestamp": "2026-12-11T13:15:00.000Z"
   },
   {
@@ -88,6 +132,7 @@
     "name": "Dean",
     "text": "one spray on the neck is enough for the whole day people keep asking me what i have on",
     "rating": 5,
+    "purchased": "Abandonded Beach",
     "timestamp": "2026-12-08T07:44:00.000Z"
   },
   {
@@ -95,6 +140,7 @@
     "name": "Maryam",
     "text": "bought it for my mom and she was happy smells just like libre and lasted all day on her",
     "rating": 5,
+    "purchased": "Floral Vanilla",
     "timestamp": "2026-12-05T15:26:00.000Z"
   },
   {
@@ -102,6 +148,7 @@
     "name": "Ashwin",
     "text": "bottle is nice the smell is warm and sweet lasted through a whole shift at work",
     "rating": 5,
+    "purchased": "Cardamom Toffee",
     "timestamp": "2026-12-02T10:09:00.000Z"
   },
   {
@@ -109,6 +156,7 @@
     "name": "Bianca",
     "text": "the citrus tea opening is spot on lasts 6 hours on my skin and longer on clothes",
     "rating": 5,
+    "purchased": "Citrus Tea",
     "timestamp": "2026-11-28T17:33:00.000Z"
   },
   {
@@ -116,6 +164,7 @@
     "name": "Jacques",
     "text": "smells very close to sauvage last all day even in the heat here",
     "rating": 5,
+    "purchased": "Pepper Bergamot",
     "timestamp": "2026-11-24T12:51:00.000Z"
   },
   {
@@ -123,6 +172,7 @@
     "name": "Zanele",
     "text": "got this as a gift for my son he uses it every day and it still smells strong at night",
     "rating": 5,
+    "purchased": "Sweet Cinnamon",
     "timestamp": "2026-11-21T20:18:00.000Z"
   }
 ]
