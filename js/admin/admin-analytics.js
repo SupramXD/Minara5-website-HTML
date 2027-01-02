@@ -173,8 +173,8 @@ function formatRelativeTime(isoStr) {
 
       const titleEl = document.getElementById("sessionListHeaderTitle");
       if (titleEl) {
-        if (subTab === 'unique') titleEl.textContent = "Unique Visitors (One Row Per Browser)";
-        else if (subTab === 'recurring') titleEl.textContent = `Recurring Visitors (${RECURRING_MIN_VISITS}+ Visits)`;
+        if (subTab === 'unique') titleEl.textContent = "Unique Visitors (1-3 Visits • Recurring Excluded)";
+        else if (subTab === 'recurring') titleEl.textContent = `Recurring Visitors (${RECURRING_MIN_VISITS}+ Visits • Excluded From Stats)`;
         else titleEl.textContent = "All Raw Session Logs (Chronological)";
       }
 
@@ -308,17 +308,27 @@ function formatRelativeTime(isoStr) {
       const recurringIpsList = uniqueVisitorsList.filter(g => g.sessions.length >= RECURRING_MIN_VISITS);
       recurringIpsList.sort((a, b) => b.sessions.length - a.sessions.length);
 
+      // STATS SET = every visitor EXCEPT the recurring ones (4+ visits).
+      // Recurring browsers are our own testing / family / the same returning person, and
+      // leaving them in over-weights every average, chart and conversion rate (one phone
+      // with 15 visits counts 15x as much as a real first-time shopper). They stay visible
+      // in the visitor inspector under their own tab and never touch the numbers.
+      const reportableVisitorsList = uniqueVisitorsList.filter(g => g.sessions.length < RECURRING_MIN_VISITS);
+
       const duplicatesMerged = validSessions.length - uniqueVisitorsList.length;
 
       return {
         rawSessions: validSessions,
         uniqueVisitorsList: uniqueVisitorsList,
+        reportableVisitorsList: reportableVisitorsList,
         recurringIpsList: recurringIpsList,
         telemetry: {
           botsPurged,
           geoblockedPurged,
           ghostsPurged,
-          duplicatesMerged
+          duplicatesMerged,
+          recurringExcluded: recurringIpsList.length,
+          recurringSessionsExcluded: recurringIpsList.reduce((sum, g) => sum + g.sessions.length, 0)
         }
       };
     }
@@ -396,23 +406,31 @@ function formatRelativeTime(isoStr) {
       if (bGeo) bGeo.textContent = `${processed.telemetry.geoblockedPurged} Geoblocked Filtered`;
       if (bDupes) bDupes.textContent = `${processed.telemetry.duplicatesMerged} Repeat Sessions Merged`;
 
+      // Recurring visitors (4+ visits) are EXCLUDED from every statistic - see
+      // reportableVisitorsList in processSessionsData.
+      const bRecur = document.getElementById("telemetryRecurringBadge");
+      if (bRecur) bRecur.textContent = `${processed.telemetry.recurringExcluded} Recurring Excluded (4+ visits)`;
+
       // Update Sub-tab Counter Badges
       const badgeUnique = document.getElementById("uniqueVisitorsBadge");
       const badgeRecur = document.getElementById("recurringIpsBadge");
       const badgeRaw = document.getElementById("allRawBadge");
 
-      if (badgeUnique) badgeUnique.textContent = processed.uniqueVisitorsList.length;
+      if (badgeUnique) badgeUnique.textContent = processed.reportableVisitorsList.length;
       if (badgeRecur) badgeRecur.textContent = processed.recurringIpsList.length;
       if (badgeRaw) badgeRaw.textContent = processed.rawSessions.length;
 
       // 1. Calculate Traffic & Behavior KPIs
-      // In Optimised mode, visits count represents unique visitor reach. In Raw mode, it represents total raw hits.
+      // In Optimised mode the numbers are built from reportableVisitorsList: unique
+      // visitors with 1-3 visits only. Recurring browsers (4+) are dropped so they cannot
+      // skew the counts, the averages or the conversion rate. Raw mode is the unfiltered
+      // debug view and still shows everything.
       const statsSessionsForCharts = currentStatsDataMode === 'optimised' 
-        ? processed.uniqueVisitorsList.map(u => ({ ...u, pages: u.allPages, clicks: u.allClicks }))
+        ? processed.reportableVisitorsList.map(u => ({ ...u, pages: u.allPages, clicks: u.allClicks }))
         : processed.rawSessions;
 
-      const totalVisits = currentStatsDataMode === 'optimised' ? processed.uniqueVisitorsList.length : processed.rawSessions.length;
-      const uniqueIps = processed.uniqueVisitorsList.length;
+      const totalVisits = currentStatsDataMode === 'optimised' ? processed.reportableVisitorsList.length : processed.rawSessions.length;
+      const uniqueIps = currentStatsDataMode === 'optimised' ? processed.reportableVisitorsList.length : processed.uniqueVisitorsList.length;
       
       // Calculate Dwell Time & Scroll Depth strictly across genuine unique visitors
       // Caps single session duration at 900s (15m) to prevent background open tabs from inflating numbers
@@ -422,7 +440,7 @@ function formatRelativeTime(isoStr) {
       let bounceCount = 0;
 
       if (currentStatsDataMode === 'optimised') {
-        processed.uniqueVisitorsList.forEach(u => {
+        processed.reportableVisitorsList.forEach(u => {
           // If this IP has abnormal recurring hits (>15 sessions), it is an internal/admin device; exclude it from visitor dwell averages
           if (u.sessions && u.sessions.length > 15) return;
 
@@ -484,7 +502,7 @@ function formatRelativeTime(isoStr) {
       const elVisits = document.getElementById("kpiTotalVisits");
       if (elVisits) elVisits.textContent = totalVisits.toLocaleString();
       const elVisitsSub = document.getElementById("kpiVisitsSub");
-      if (elVisitsSub) elVisitsSub.textContent = currentStatsDataMode === 'optimised' ? 'Unique Customer Journeys' : 'Total Raw Hits';
+      if (elVisitsSub) elVisitsSub.textContent = currentStatsDataMode === 'optimised' ? 'Unique Customer Journeys (recurring excluded)' : 'Total Raw Hits';
 
       const elUnique = document.getElementById("kpiUniqueVisitors");
       if (elUnique) elUnique.textContent = uniqueIps.toLocaleString();
@@ -504,7 +522,7 @@ function formatRelativeTime(isoStr) {
       if (elBounceSub) elBounceSub.textContent = `${bounceRate}% Bounce Rate • Click to inspect drop-off`;
 
       const statsCounterEl = document.getElementById("sessionsStats");
-      if (statsCounterEl) statsCounterEl.textContent = `${processed.uniqueVisitorsList.length} Unique • ${processed.rawSessions.length} Total Logs`;
+      if (statsCounterEl) statsCounterEl.textContent = `${processed.reportableVisitorsList.length} Unique • ${processed.recurringIpsList.length} Recurring Excluded • ${processed.rawSessions.length} Total Logs`;
 
       const badgeEl = document.getElementById("trafficTrendBadge");
       if (badgeEl) {
@@ -539,7 +557,9 @@ function formatRelativeTime(isoStr) {
       const filteredOrders = filterByPeriod(adminOrders, currentStatsPeriod, 'createdAt');
       const processed = lastProcessedData || processSessionsData(filteredRawSessions, currentStatsDataMode);
       
-      const uniqueVisitors = processed.uniqueVisitorsList.length;
+      // Same rule as the KPI row: recurring visitors (4+ visits) are not part of the
+      // funnel/conversion maths.
+      const uniqueVisitors = currentStatsDataMode === 'optimised' ? processed.reportableVisitorsList.length : processed.uniqueVisitorsList.length;
       const paidOrders = filteredOrders.filter(o => o.paid || o.status === "paid" || o.status === "Shipped" || o.status === "Delivered");
       const paidCount = paidOrders.length;
       const overallConv = uniqueVisitors > 0 ? ((paidCount / uniqueVisitors) * 100).toFixed(1) : '0.0';
@@ -555,7 +575,8 @@ function formatRelativeTime(isoStr) {
       let stage3_Cart = 0;
       let stage4_Checkout = 0;
 
-      processed.uniqueVisitorsList.forEach(u => {
+      const funnelVisitors = currentStatsDataMode === 'optimised' ? processed.reportableVisitorsList : processed.uniqueVisitorsList;
+      funnelVisitors.forEach(u => {
         const pages = u.allPages || [];
         const clicks = u.allClicks || [];
         
@@ -589,7 +610,7 @@ function formatRelativeTime(isoStr) {
 
       // Device Breakdown
       let mobileVisitors = 0, desktopVisitors = 0;
-      processed.uniqueVisitorsList.forEach(u => {
+      funnelVisitors.forEach(u => {
         if ((u.device || '').toLowerCase().includes("mobile") || (u.userAgent || '').toLowerCase().includes("mobi")) {
           mobileVisitors++;
         } else {
@@ -781,7 +802,9 @@ function formatRelativeTime(isoStr) {
 
       let itemsToRender = [];
       if (currentVisitorSubTab === 'unique') {
-        itemsToRender = processed.uniqueVisitorsList;
+        // Unique = 1-3 visit visitors only. The 4+ recurring ones live in their own tab
+        // (and are excluded from the statistics) so this list matches the KPI numbers.
+        itemsToRender = processed.reportableVisitorsList;
       } else if (currentVisitorSubTab === 'recurring') {
         itemsToRender = processed.recurringIpsList;
       } else {
