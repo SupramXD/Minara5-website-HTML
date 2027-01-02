@@ -324,6 +324,60 @@ const auth = getAuth(app);
 const isLocalFile = window.location.protocol === "file:";
 
 window.auth = auth;
+// What the browser is willing to say about itself, with no cookie, probe or permission
+// prompt. This is what lets the admin tell "my iPhone" from "my desktop" from "Mom's
+// Samsung" when the IP alone says nothing (and a mobile IP changes on its own).
+function collectDeviceFingerprint() {
+    const ua = navigator.userAgent || "";
+    const browser = (() => {
+        const m = ua.match(/(Edg|EdgA|OPR|SamsungBrowser|Chrome|CriOS|Firefox|FxiOS)\/(\d+)/);
+        if (m) {
+            const names = { Edg: "Edge", EdgA: "Edge", OPR: "Opera", SamsungBrowser: "Samsung Internet", Chrome: "Chrome", CriOS: "Chrome", Firefox: "Firefox", FxiOS: "Firefox" };
+            return (names[m[1]] || m[1]) + " " + m[2];
+        }
+        const safari = ua.match(/Version\/(\d+)[\d.]*\s.*Safari/);
+        if (safari) return "Safari " + safari[1];
+        return /Safari/.test(ua) ? "Safari" : "Unknown browser";
+    })();
+    const os = (() => {
+        if (/iPhone/.test(ua)) return "iPhone";
+        if (/iPad/.test(ua)) return "iPad";
+        if (/Android/.test(ua)) {
+            const m = ua.match(/Android (\d+(?:\.\d+)?)/);
+            return "Android" + (m ? " " + m[1] : "");
+        }
+        if (/Mac OS X/.test(ua)) return "macOS";
+        if (/Windows NT/.test(ua)) return "Windows";
+        if (/CrOS/.test(ua)) return "Chromebook";
+        if (/Linux/.test(ua)) return "Linux";
+        return "Unknown OS";
+    })();
+    const screenSize = (window.screen && window.screen.width && window.screen.height)
+        ? `${window.screen.width}x${window.screen.height}` : "";
+    const viewport = `${window.innerWidth}x${window.innerHeight}`;
+    let timezone = "";
+    try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+    const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+    const cores = Number(navigator.hardwareConcurrency) || 0;
+    const memory = Number(navigator.deviceMemory) || 0;
+    const touch = Number(navigator.maxTouchPoints) > 0;
+
+    return {
+        browser,
+        os,
+        screen: screenSize,
+        viewport,
+        timezone,
+        language: navigator.language || "",
+        platform: String(platform || ""),
+        cores,
+        memory,
+        touch,
+        // One-line "who is this?" label shown on the admin visitor cards.
+        label: [os, screenSize, browser, timezone].filter(Boolean).join(" · ")
+    };
+}
+
 // Dynamic Session Interaction Tracker
 async function startSessionTracker(db, doc, setDoc) {
     if (window.location.pathname.includes("admin.html")) return;
@@ -336,12 +390,37 @@ async function startSessionTracker(db, doc, setDoc) {
         isNewSession = true;
     }
 
+    // ---- Stable visitor identity -------------------------------------------------
+    // sessionStorage's sessionId dies when the tab closes and a mobile IP rotates on its
+    // own, so one person used to show up as several "unique visitors" in the admin. The
+    // visitorId lives in localStorage: one browser profile = one visitor, whatever the
+    // IP does. `visitNumber` counts how many sessions that browser has ever opened.
+    let visitorId = "";
+    try {
+        visitorId = localStorage.getItem("minara_visitor_id") || "";
+        if (!visitorId) {
+            visitorId = "VIS-" + Math.random().toString(36).slice(2, 8).toUpperCase() + "-" + Date.now().toString(36).slice(-5).toUpperCase();
+            localStorage.setItem("minara_visitor_id", visitorId);
+        }
+    } catch (e) { visitorId = ""; }
+
+    let visitNumber = 0;
+    if (isNewSession) {
+        try {
+            visitNumber = (Number(localStorage.getItem("minara_visit_count")) || 0) + 1;
+            localStorage.setItem("minara_visit_count", String(visitNumber));
+        } catch (e) { visitNumber = 1; }
+    }
+    const deviceFingerprint = collectDeviceFingerprint();
+
     const device = window.innerWidth <= 900 ? "Mobile" : "Desktop";
     const referrer = document.referrer || "Direct";
     const currentPage = window.location.pathname.split("/").pop() || "index.html";
 
     let sessionData = {
         sessionId: sessionId,
+        visitorId: visitorId,
+        visitNumber: visitNumber || 1,
         device: device,
         referrer: referrer,
         ip: "Pending...",
@@ -358,6 +437,26 @@ async function startSessionTracker(db, doc, setDoc) {
         try {
             sessionData = JSON.parse(cached);
         } catch(e) {}
+    }
+
+    // Visitor identity + device fingerprint: written once per session, so the cached copy
+    // in this tab keeps the landing page and the numbers from when the visit started.
+    if (isNewSession || !sessionData.visitorId) {
+        sessionData.visitorId = visitorId;
+        sessionData.visitNumber = visitNumber || sessionData.visitNumber || 1;
+        sessionData.landingPage = sessionData.landingPage || currentPage;
+        sessionData.browser = deviceFingerprint.browser;
+        sessionData.os = deviceFingerprint.os;
+        sessionData.screen = deviceFingerprint.screen;
+        sessionData.viewport = sessionData.viewport || deviceFingerprint.viewport;
+        sessionData.timezone = deviceFingerprint.timezone;
+        sessionData.language = deviceFingerprint.language;
+        sessionData.platform = deviceFingerprint.platform;
+        sessionData.cores = deviceFingerprint.cores;
+        sessionData.memory = deviceFingerprint.memory;
+        sessionData.touch = deviceFingerprint.touch;
+        sessionData.fingerprint = deviceFingerprint.label;
+        sessionData.trackingVersion = 2;
     }
 
     const pageExists = sessionData.pages.some(p => p.page === currentPage);

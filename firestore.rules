@@ -140,5 +140,12 @@ service cloud.firestore {
       // Only authenticated Admins can query or read logs
       allow read, list, delete: if isAdmin();
     }
+
+    // Visitor labels: the owner's own tags for a browser ("Me - iPhone test", "Mom",
+    // "Real customer"), keyed by the tracker's visitorId. Admin-only, like the session
+    // logs they annotate, so a visitor can never read or write a label.
+    match /visitor_labels/{visitorId} {
+      allow read, write, delete: if isAdmin();
+    }
   }
 }

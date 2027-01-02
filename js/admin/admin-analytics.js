@@ -14,6 +14,39 @@ var selectedSessionOrIpId = window.selectedSessionOrIpId;
 window.lastProcessedData = null;
 var lastProcessedData = window.lastProcessedData;
 
+// A visitor becomes "Recurring" at 4+ visits (owner's rule: 1-3 visits is still someone
+// passing through, 4+ is a repeat visitor or one of your own testing devices).
+window.RECURRING_MIN_VISITS = 4;
+var RECURRING_MIN_VISITS = window.RECURRING_MIN_VISITS;
+
+// Owner-authored tags for a browser, keyed by the tracker's visitorId (Firestore
+// collection `visitor_labels`): { "VIS-XXXX-YY": "Me - iPhone test" }.
+window.visitorLabels = window.visitorLabels || {};
+var visitorLabels = window.visitorLabels;
+
+// ONE visitor = one browser profile.
+//
+// The tracker's `visitorId` (localStorage - survives closing the tab, and survives a
+// rotating mobile IP) is the identity. The IP is only the fallback for logs written
+// before the visitorId existed: grouping on IP alone split one person into several
+// "unique visitors" every time their network handed them a new address, and merged a
+// whole family on one Wi-Fi into a single visitor.
+function sessionGroupKey(s) {
+  if (!s) return "unknown";
+  if (s.visitorId) return "VIS:" + s.visitorId;
+  const ip = s.ip;
+  if (ip && ip !== "Unknown IP") return ip;
+  return s.sessionId || s.id || "unknown";
+}
+
+// The owner's tag for a browser ("Me - iPhone test"), if there is one.
+function visitorLabelFor(visitorId) {
+  if (!visitorId) return "";
+  const labels = window.visitorLabels || {};
+  return labels[visitorId] || "";
+}
+
+
 // Helper: Formats full date and time (e.g. "18 Aug 2026 • 20:15:32")
 function formatSessionDateTime(isoStr) {
   if (!isoStr) return "N/A";
@@ -100,7 +133,7 @@ function formatRelativeTime(isoStr) {
         }
         if (bannerIcon) bannerIcon.textContent = "⚡";
         if (bannerText) {
-          bannerText.innerHTML = `<strong style="color: #fff;">Optimised Mode Active:</strong> Bots/spiders purged, geoblocked hits excluded, and duplicate test sessions grouped into unique visitor journeys.`;
+          bannerText.innerHTML = `<strong style="color: #fff;">Optimised Mode Active:</strong> Bots/spiders purged, geoblocked hits excluded, and every browser grouped into ONE visitor (by visitor ID, not IP). 4+ visits marks a visitor as Recurring.`;
         }
       } else {
         if (badge) {
@@ -140,8 +173,8 @@ function formatRelativeTime(isoStr) {
 
       const titleEl = document.getElementById("sessionListHeaderTitle");
       if (titleEl) {
-        if (subTab === 'unique') titleEl.textContent = "Unique Visitors (Deduplicated)";
-        else if (subTab === 'recurring') titleEl.textContent = "Recurring & Frequent Testing IPs";
+        if (subTab === 'unique') titleEl.textContent = "Unique Visitors (One Row Per Browser)";
+        else if (subTab === 'recurring') titleEl.textContent = `Recurring Visitors (${RECURRING_MIN_VISITS}+ Visits)`;
         else titleEl.textContent = "All Raw Session Logs (Chronological)";
       }
 
@@ -193,17 +226,32 @@ function formatRelativeTime(isoStr) {
         validSessions.push({ ...s, isBot, isGeoBlocked, isGhost });
       });
 
-      // Group & Deduplicate by IP / Session Identity
+      // Group & Deduplicate by VISITOR (browser profile), not by IP - see sessionGroupKey.
+      // Every group also collects the signals that tell two people apart: all the IPs it
+      // has been seen on, and every device fingerprint it reported.
       const ipGroups = {};
+      const pushUnique = (arr, value) => {
+        if (value && arr.indexOf(value) === -1) arr.push(value);
+      };
       validSessions.forEach(s => {
-        const key = s.ip && s.ip !== "Unknown IP" ? s.ip : (s.sessionId || s.id);
+        const key = sessionGroupKey(s);
         if (!ipGroups[key]) {
           ipGroups[key] = {
             ipKey: key,
+            visitorId: s.visitorId || "",
             ip: s.ip || key,
+            ips: [],
             location: s.location || "Unknown Location",
+            locations: [],
             device: s.device || "Desktop",
+            devices: [],
             userAgent: s.userAgent || "Unknown",
+            fingerprints: [],
+            screens: [],
+            timezones: [],
+            browsers: [],
+            visitNumbers: [],
+            landingPages: [],
             firstSeen: s.createdAt || s.lastActive,
             lastActive: s.lastActive || s.createdAt,
             maxScrollDepth: Number(s.maxScrollDepth) || 0,
@@ -216,11 +264,24 @@ function formatRelativeTime(isoStr) {
         const group = ipGroups[key];
         group.sessions.push(s);
 
+        pushUnique(group.ips, s.ip && s.ip !== "Pending..." ? s.ip : "");
+        pushUnique(group.locations, s.location && s.location !== "Loading..." ? s.location : "");
+        pushUnique(group.devices, s.device || "");
+        if (s.fingerprint || s.browser || s.os || s.screen) {
+          pushUnique(group.fingerprints, s.fingerprint || [s.os, s.screen, s.browser, s.timezone].filter(Boolean).join(" · "));
+        }
+        pushUnique(group.screens, s.screen || "");
+        pushUnique(group.timezones, s.timezone || "");
+        pushUnique(group.browsers, s.browser || "");
+        pushUnique(group.landingPages, s.landingPage || "");
+        if (Number(s.visitNumber) > 0) group.visitNumbers.push(Number(s.visitNumber));
+
         if (new Date(s.createdAt) < new Date(group.firstSeen)) group.firstSeen = s.createdAt;
         if (new Date(s.lastActive) > new Date(group.lastActive)) {
           group.lastActive = s.lastActive;
           group.location = s.location || group.location;
           group.device = s.device || group.device;
+          if (s.ip && s.ip !== "Pending...") group.ip = s.ip;
         }
 
         if ((Number(s.maxScrollDepth) || 0) > group.maxScrollDepth) {
@@ -243,7 +304,8 @@ function formatRelativeTime(isoStr) {
       const uniqueVisitorsList = Object.values(ipGroups);
       uniqueVisitorsList.sort((a, b) => new Date(b.lastActive) - new Date(a.lastActive));
 
-      const recurringIpsList = uniqueVisitorsList.filter(g => g.sessions.length > 1);
+      // Recurring = 4+ visits (RECURRING_MIN_VISITS). 1-3 visits stays in Unique only.
+      const recurringIpsList = uniqueVisitorsList.filter(g => g.sessions.length >= RECURRING_MIN_VISITS);
       recurringIpsList.sort((a, b) => b.sessions.length - a.sessions.length);
 
       const duplicatesMerged = validSessions.length - uniqueVisitorsList.length;
@@ -280,6 +342,22 @@ function formatRelativeTime(isoStr) {
             adminSessions.push({ id: docSnap.id, ...docSnap.data() });
           });
           adminSessions.sort((a, b) => new Date(b.lastActive || 0) - new Date(a.lastActive || 0));
+        }
+
+        // Owner tags for a browser ("Me - iPhone test", "Family") so a visitor can be
+        // named instead of guessed at. Admin-only collection (firestore.rules).
+        try {
+          const labelsSnap = await window.dbGetDocs(window.dbCollection(window.db, "visitor_labels"));
+          const labels = {};
+          labelsSnap.forEach(docSnap => {
+            const d = docSnap.data() || {};
+            if (d.label) labels[docSnap.id] = String(d.label);
+          });
+          window.visitorLabels = labels;
+          visitorLabels = labels;
+        } catch (labelErr) {
+          // Rules not deployed yet / offline: the panel still works, just without tags.
+          console.warn("visitor_labels not readable yet:", labelErr);
         }
 
         // Fetch orders if not loaded
@@ -749,25 +827,57 @@ function formatRelativeTime(isoStr) {
         const scrollDepth = item.maxScrollDepth || 0;
         const visitCount = isGroup ? item.sessions.length : 1;
 
-        const recurringBadge = visitCount > 1 
-          ? `<span style="background: rgba(204,255,0,0.15); color: var(--accent); font-weight: bold; padding: 2px 7px; border-radius: 10px; font-size: 9.5px; border: 1px solid rgba(204,255,0,0.3); margin-left: 6px;">🔁 ${visitCount} VISITS</span>` 
-          : '';
+        // Visit badge: 4+ = RECURRING (the owner's threshold), 2-3 = plain repeat, 1 = NEW.
+        const isRecurring = visitCount >= RECURRING_MIN_VISITS;
+        const recurringBadge = isRecurring
+          ? `<span style="background: rgba(204,255,0,0.18); color: var(--accent); font-weight: bold; padding: 2px 7px; border-radius: 10px; font-size: 9.5px; border: 1px solid rgba(204,255,0,0.45); margin-left: 6px;">🔁 RECURRING · ${visitCount} VISITS</span>`
+          : (visitCount > 1
+            ? `<span style="background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.75); font-weight: bold; padding: 2px 7px; border-radius: 10px; font-size: 9.5px; border: 1px solid rgba(255,255,255,0.15); margin-left: 6px;">${visitCount} VISITS</span>`
+            : `<span style="background: rgba(255,255,255,0.04); color: var(--text-muted); font-weight: bold; padding: 2px 7px; border-radius: 10px; font-size: 9.5px; border: 1px solid rgba(255,255,255,0.1); margin-left: 6px;">NEW</span>`);
+
+        // Owner's own tag for this browser, if he has set one ("Me - iPhone test").
+        const ownerLabel = visitorLabelFor(item.visitorId);
+        const labelBadge = ownerLabel
+          ? `<span style="background: rgba(56,189,248,0.15); color: #38bdf8; font-weight: bold; padding: 2px 7px; border-radius: 3px; font-size: 9px; border: 1px solid rgba(56,189,248,0.35); margin-left: 6px;">🏷️ ${window.escapeHTML ? window.escapeHTML(ownerLabel) : ownerLabel}</span>`
+          : "";
+
+        // Every device fingerprint this visitor has reported (usually one).
+        const fingerprintLine = isGroup && item.fingerprints && item.fingerprints.length
+          ? item.fingerprints.join("  |  ")
+          : [item.os, item.screen, item.browser, item.timezone].filter(Boolean).join(" · ");
+
+        // How many IPs this visitor has been seen on (mobile networks rotate the address).
+        const ipsList = isGroup ? (item.ips || []) : (item.ip ? [item.ip] : []);
+        const multiIpBadge = ipsList.length > 1
+          ? `<span style="background: rgba(167,139,250,0.14); color: #a78bfa; padding: 2px 6px; border-radius: 3px; font-size: 9px; border: 1px solid rgba(167,139,250,0.3); margin-left: 6px;">📶 ${ipsList.length} IPs</span>`
+          : "";
 
         const isGeoBlockedItem = item.isGeoBlocked || item.isVpn || (item.location && (item.location.includes("VPN") || item.location.includes("Geo Blocked"))) || (item.ip && (item.ip.includes("VPN") || item.ip.includes("Protected")));
         const geoBadge = isGeoBlockedItem
           ? `<span style="background: rgba(255, 159, 10, 0.12); color: #ff9f0a; padding: 2px 6px; border-radius: 3px; font-size: 9px; border: 1px solid rgba(255, 159, 10, 0.25); margin-left: 6px;">🛡️ VPN / GEOBLOCKED</span>`
           : '';
 
+        // Headline identity: the visitor ID (stable per browser) with its IP underneath;
+        // legacy rows without a visitorId keep showing their IP as the headline.
+        const primaryIdentity = item.visitorId
+          ? `<span style="font-family:monospace; color:var(--accent);" title="Stable browser ID (localStorage)">${item.visitorId}</span>
+             <span style="font-family:monospace; color:var(--text-muted); font-size:10.5px; font-weight:normal; margin-left:6px;">IP ${item.ip || "Unknown"}</span>`
+          : `<span style="font-family:monospace; color:var(--accent);">${item.ip || "Unknown IP"}</span>`;
+
         div.innerHTML = `
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <div style="font-weight:bold; font-size:12px; color:#fff; display:flex; align-items:center; flex-wrap:wrap;">
-              ${activeDot} <span style="font-family:monospace; color:var(--accent);">${item.ip || "Unknown IP"}</span>
+              ${activeDot} ${primaryIdentity}
               ${recurringBadge}
+              ${labelBadge}
+              ${multiIpBadge}
               ${geoBadge}
             </div>
             <span style="font-size:10px; color:var(--text-muted); font-family:monospace;">📅 ${formattedDate}</span>
           </div>
-          
+
+          ${fingerprintLine ? `<div style="font-size:10.5px; color:#38bdf8; opacity:0.85; font-family:monospace; margin-bottom:6px; word-break:break-word;">🖥️ ${window.escapeHTML ? window.escapeHTML(fingerprintLine) : fingerprintLine}</div>` : ""}
+
           <div style="font-size:11px; color:var(--text-muted); display:flex; justify-content:space-between; margin-bottom:6px;">
             <span>📍 <strong>${item.location || "Unknown Location"}</strong></span>
             <span>📱 ${item.device || "Desktop"} (${relTime})</span>
@@ -845,24 +955,40 @@ function formatRelativeTime(isoStr) {
           </div>`;
       });
 
+      // Everything this visitor has been seen on: IPs, fingerprints, landing pages, visit #s
+      const ipsAll = (group.ips && group.ips.length ? group.ips : [group.ip]).filter(Boolean);
+      const ownerLabel = visitorLabelFor(group.visitorId);
+      const escAdmin = (v) => (window.escapeHTML ? window.escapeHTML(String(v)) : String(v));
+
       detailContainer.innerHTML = `
         <div style="background: rgba(255,255,255,0.01); border: 1px solid var(--border-color); padding: 20px; border-radius: 8px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:1px solid var(--border-color); padding-bottom:15px; margin-bottom:20px; flex-wrap: wrap; gap: 10px;">
             <div>
-              <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <h3 style="font-size:16px; color:#fff; font-family:'Outfit',sans-serif;">Visitor Journey Profile</h3>
                 <span style="font-size: 10px; background: rgba(204, 255, 0, 0.15); color: var(--accent); border: 1px solid rgba(204, 255, 0, 0.3); padding: 2px 8px; border-radius: 12px; font-weight: bold;">${totalSessionsCount} Total Sessions</span>
+                ${totalSessionsCount >= RECURRING_MIN_VISITS ? `<span style="font-size: 10px; background: rgba(204,255,0,0.12); color: var(--accent); border: 1px solid rgba(204,255,0,0.35); padding: 2px 8px; border-radius: 12px; font-weight: bold;">🔁 RECURRING (${RECURRING_MIN_VISITS}+)</span>` : ''}
+                ${ownerLabel ? `<span style="font-size: 10px; background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); padding: 2px 8px; border-radius: 12px; font-weight: bold;">🏷️ ${escAdmin(ownerLabel)}</span>` : ''}
               </div>
-              <p style="font-size:11px; color:var(--text-muted); font-family:monospace; margin-top: 4px;">IP / Client: ${group.ip}</p>
+              <p style="font-size:11px; color:var(--text-muted); font-family:monospace; margin-top: 4px;">${group.visitorId ? `Visitor ID: <span style="color:var(--accent);">${group.visitorId}</span> · ` : ''}IP: ${ipsAll.join(", ") || "Unknown"}</p>
             </div>
-            <button onclick="clearVisitorGroupSessions('${group.ipKey}')" style="background:rgba(255,59,48,0.15); color:var(--danger); border:1px solid rgba(255,59,48,0.25); font-size:10px; font-weight:bold; padding:6px 12px; border-radius:3px; cursor:pointer; text-transform:uppercase;">Delete All ${totalSessionsCount} Logs</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${group.visitorId ? `<button onclick="setVisitorLabel('${group.visitorId}')" style="background:rgba(56,189,248,0.15); color:#38bdf8; border:1px solid rgba(56,189,248,0.35); font-size:10px; font-weight:bold; padding:6px 12px; border-radius:3px; cursor:pointer; text-transform:uppercase;">🏷️ ${ownerLabel ? 'Edit Label' : 'Label This Visitor'}</button>` : ''}
+              <button onclick="clearVisitorGroupSessions('${group.ipKey}')" style="background:rgba(255,59,48,0.15); color:var(--danger); border:1px solid rgba(255,59,48,0.25); font-size:10px; font-weight:bold; padding:6px 12px; border-radius:3px; cursor:pointer; text-transform:uppercase;">Delete All ${totalSessionsCount} Logs</button>
+            </div>
           </div>
 
           <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; margin-bottom:20px; font-size:11.5px; background:rgba(0,0,0,0.2); padding:15px; border-radius:6px; border:1px solid var(--border-color);">
-            <div><strong>IP Address:</strong> <span style="font-family:monospace; color:var(--accent);">${group.ip}</span></div>
-            <div><strong>Location:</strong> ${group.location}</div>
-            <div><strong>Primary Device:</strong> ${group.device}</div>
-            <div><strong>Total Visits Logged:</strong> ${totalSessionsCount} Times</div>
+            <div><strong>Visitor ID:</strong> <span style="font-family:monospace; color:var(--accent);">${group.visitorId || "— (logged before visitor IDs)"}</span></div>
+            <div><strong>Total Visits Logged:</strong> ${totalSessionsCount} Times ${totalSessionsCount >= RECURRING_MIN_VISITS ? "(recurring)" : ""}</div>
+            <div style="grid-column: span 2;"><strong>IP Address${ipsAll.length > 1 ? "es (" + ipsAll.length + ")" : ""}:</strong> <span style="font-family:monospace; color:var(--accent); word-break:break-all;">${ipsAll.join(", ") || "Unknown"}</span></div>
+            <div><strong>Location:</strong> ${(group.locations && group.locations.length ? group.locations.join(" / ") : group.location)}</div>
+            <div><strong>Device${group.devices && group.devices.length > 1 ? "s" : ""}:</strong> ${(group.devices && group.devices.length ? group.devices.join(" / ") : group.device)}</div>
+            <div style="grid-column: span 2;"><strong>Device Fingerprint${group.fingerprints && group.fingerprints.length > 1 ? "s" : ""}:</strong> <span style="font-family:monospace; color:#38bdf8;">${(group.fingerprints && group.fingerprints.length ? group.fingerprints.join("  |  ") : "— (logged before fingerprints)")}</span></div>
+            ${group.browsers && group.browsers.length ? `<div><strong>Browser:</strong> ${group.browsers.join(" / ")}</div>` : ""}
+            ${group.timezones && group.timezones.length ? `<div><strong>Timezone:</strong> ${group.timezones.join(" / ")}</div>` : ""}
+            ${group.visitNumbers && group.visitNumbers.length ? `<div style="grid-column: span 2;"><strong>Visit Numbers Seen:</strong> <span style="font-family:monospace;">#${group.visitNumbers.slice().sort((a, b) => a - b).join(", #")}</span></div>` : ""}
+            ${group.landingPages && group.landingPages.length ? `<div style="grid-column: span 2;"><strong>Landing Page${group.landingPages.length > 1 ? "s" : ""}:</strong> <span style="font-family:monospace;">/${group.landingPages.join(", /")}</span></div>` : ""}
             <div><strong>📅 First Seen:</strong> ${firstSeenStr}</div>
             <div><strong>⏱️ Latest Activity:</strong> ${lastActiveStr}</div>
             <div style="grid-column: span 2;"><strong>User Agent:</strong> <span style="font-size: 10px; opacity: 0.6; word-break: break-all;">${group.userAgent}</span></div>
@@ -906,23 +1032,56 @@ function formatRelativeTime(isoStr) {
     };
 
     window.clearVisitorGroupSessions = async function(ipKey) {
-      if (!confirm(`Are you sure you want to delete all logged sessions for IP: ${ipKey}?`)) return;
+      if (!confirm(`Are you sure you want to delete all logged sessions for: ${ipKey}?`)) return;
       try {
         if (!window.db || !window.dbDoc || !window.dbDeleteDoc) return;
-        const toDelete = adminSessions.filter(s => (s.ip || s.sessionId || s.id) === ipKey);
+        // Match with the same key the grouping used (visitorId first, IP as the fallback).
+        const toDelete = adminSessions.filter(s => sessionGroupKey(s) === ipKey);
         for (const s of toDelete) {
           await window.dbDeleteDoc(window.dbDoc(window.db, "sessions", s.id));
         }
-        alert("Visitor IP sessions deleted.");
+        alert("Visitor sessions deleted.");
         document.getElementById("sessionDetailContainer").innerHTML = `
           <div style="border: 1px dashed var(--border-color); border-radius: 6px; padding: 40px; text-align: center; color: var(--text-muted);">
             <span style="font-size: 32px; display: block; margin-bottom: 15px;">🔍</span>
-            Select any visitor session or recurring IP from the left column to view full dates, scroll pathways, page flows, and custom interaction logs.
+            Select any visitor or session from the left column to view the device fingerprint, IPs, visit count, scroll pathways, page flows and interaction logs.
           </div>`;
         window.loadAdminSessions(true);
       } catch (err) {
         console.error("Delete IP sessions failed:", err);
         alert("Delete failed: " + err.message);
+      }
+    };
+
+    // Tag a browser ("Me - iPhone test", "Mom", "Ignore"). Stored per visitorId in
+    // Firestore `visitor_labels` (admin-only), so the tag follows that browser across
+    // IPs, sessions and devices of the admin panel.
+    window.setVisitorLabel = async function(visitorId) {
+      if (!visitorId) return;
+      const current = visitorLabelFor(visitorId);
+      const next = prompt("Label this visitor (e.g. \"Me - iPhone test\", \"Mom\", \"Real customer\"). Leave it empty to remove the label.", current);
+      if (next === null) return;
+      const label = String(next).trim().slice(0, 60);
+      try {
+        if (!window.db || !window.dbDoc || !window.dbSetDoc) throw new Error("Firestore not ready");
+        if (label) {
+          await window.dbSetDoc(window.dbDoc(window.db, "visitor_labels", visitorId), {
+            visitorId: visitorId,
+            label: label,
+            updatedAt: new Date().toISOString()
+          });
+          window.visitorLabels[visitorId] = label;
+        } else {
+          if (window.dbDeleteDoc) {
+            await window.dbDeleteDoc(window.dbDoc(window.db, "visitor_labels", visitorId));
+          }
+          delete window.visitorLabels[visitorId];
+        }
+        visitorLabels = window.visitorLabels;
+        renderGeneralStatistics();
+      } catch (err) {
+        console.error("Save visitor label failed:", err);
+        alert("Could not save the label: " + (err.message || err));
       }
     };
 
@@ -984,6 +1143,9 @@ function formatRelativeTime(isoStr) {
             <div><strong>Location:</strong> ${session.location || "Unknown"}</div>
             <div><strong>Referrer Channel:</strong> ${session.referrer || "Direct"}</div>
             <div><strong>Device:</strong> ${session.device || "Desktop"}</div>
+            <div><strong>Visitor ID:</strong> <span style="font-family:monospace; color:var(--accent);">${session.visitorId || "—"}</span>${session.visitNumber ? ` <span style="color:var(--text-muted);">(visit #${session.visitNumber})</span>` : ""}</div>
+            <div><strong>Landing Page:</strong> <span style="font-family:monospace;">/${session.landingPage || (session.pages && session.pages[0] ? session.pages[0].page : "—")}</span></div>
+            <div style="grid-column: span 2;"><strong>Device Fingerprint:</strong> <span style="font-family:monospace; color:#38bdf8;">${session.fingerprint || [session.os, session.screen, session.browser, session.timezone].filter(Boolean).join(" · ") || "— (logged before fingerprints)"}</span></div>
             <div><strong>📅 Session Started:</strong> ${createdStr}</div>
             <div><strong>⏱️ Last Activity:</strong> ${lastActiveStr}</div>
             <div style="grid-column: span 2;"><strong>User Agent:</strong> <span style="font-size: 10px; opacity: 0.6; word-break: break-all;">${session.userAgent || "Unknown"}</span></div>
@@ -1028,7 +1190,7 @@ function formatRelativeTime(isoStr) {
         document.getElementById("sessionDetailContainer").innerHTML = `
           <div style="border: 1px dashed var(--border-color); border-radius: 6px; padding: 40px; text-align: center; color: var(--text-muted);">
             <span style="font-size: 32px; display: block; margin-bottom: 15px;">🔍</span>
-            Select any visitor session or recurring IP from the left column to view full dates, scroll pathways, page flows, and custom interaction logs.
+            Select any visitor or session from the left column to view the device fingerprint, IPs, visit count, scroll pathways, page flows and interaction logs.
           </div>`;
         window.loadAdminSessions(true);
       } catch (err) {
