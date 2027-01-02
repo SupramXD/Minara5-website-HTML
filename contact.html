@@ -7,7 +7,7 @@
   <meta name="google" content="notranslate">
   <title>Studio Extrait – Contact</title>
   <link rel="icon" type="image/svg+xml" href="Studio Extrait Icon Svg only logo.svg">
-  <meta name="description" content="Contact Studio Extrait — customer support for orders, scents and business enquiries. Email jadon@studioextrait.co.za or message us on WhatsApp at +27 68 917 6485.">
+  <meta name="description" content="Contact Studio Extrait — support from the people who blend the perfume. Email jadon@studioextrait.co.za or WhatsApp +27 68 917 6485, Monday to Friday 09:00–17:00 SAST. Orders, delivery, returns and scent advice.">
   <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
   <link rel="canonical" href="https://studioextrait.co.za/contact.html">
   <link rel="alternate" hreflang="en-ZA" href="https://studioextrait.co.za/contact.html">
@@ -16,7 +16,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Studio Extrait">
   <meta property="og:title" content="Contact Studio Extrait">
-  <meta property="og:description" content="Customer support for orders, scents and business enquiries: jadon@studioextrait.co.za or WhatsApp +27 68 917 6485.">
+  <meta property="og:description" content="Real support from the team that blends the perfume: jadon@studioextrait.co.za or WhatsApp +27 68 917 6485, Monday to Friday 09:00–17:00 SAST.">
   <meta property="og:url" content="https://studioextrait.co.za/contact.html">
   <meta property="og:image" content="https://studioextrait.co.za/images/second-hero/left.jpg">
   <meta property="og:image:width" content="2354">
@@ -24,6 +24,44 @@
   <meta property="og:locale" content="en_ZA">
   <meta name="twitter:image" content="https://studioextrait.co.za/images/second-hero/left.jpg">
   <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Contact page + support hours for crawlers (kept in step with the copy below
+       and with about.html section 3). -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    "url": "https://studioextrait.co.za/contact.html",
+    "name": "Contact Studio Extrait",
+    "inLanguage": "en-ZA",
+    "isPartOf": {"@type": "WebSite", "name": "Studio Extrait", "url": "https://studioextrait.co.za/"},
+    "about": {
+      "@type": "Organization",
+      "name": "Studio Extrait",
+      "legalName": "Studio Extrait Proprietary Limited",
+      "url": "https://studioextrait.co.za/",
+      "email": "jadon@studioextrait.co.za",
+      "telephone": "+27689176485",
+      "areaServed": {"@type": "Country", "name": "South Africa"},
+      "address": {"@type": "PostalAddress", "addressRegion": "Gauteng", "addressCountry": "ZA"},
+      "sameAs": ["https://www.instagram.com/studioextraitsa/"],
+      "contactPoint": [{
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "email": "jadon@studioextrait.co.za",
+        "telephone": "+27689176485",
+        "areaServed": "ZA",
+        "availableLanguage": ["en"],
+        "hoursAvailable": [{
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+          "opens": "09:00",
+          "closes": "17:00"
+        }]
+      }]
+    }
+  }
+  </script>
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preload" href="Gotham Narrow Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="minara 5 transparent 2.svg" as="image" type="image/svg+xml">
@@ -296,6 +334,170 @@
       padding-bottom: 2px;
     }
 
+    /* CHANNEL LIST (email / WhatsApp / Instagram) */
+    .contact-channels {
+      list-style: none;
+      margin: 44px 0 0 0;
+      padding: 0;
+      max-width: 660px;
+      border-top: 1px solid #000;
+    }
+
+    .contact-channels li {
+      display: flex;
+      align-items: baseline;
+      gap: 20px;
+      padding: 15px 0;
+      border-bottom: 0.5px solid #e5e5e5;
+    }
+
+    .channel-label {
+      font-family: 'Gotham Narrow Bold', sans-serif;
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: #999999;
+      flex: 0 0 92px;
+    }
+
+    .contact-channels a {
+      font-size: 14px;
+      letter-spacing: 0.1em;
+      color: #000;
+      text-decoration: none;
+      border-bottom: 1px solid #000;
+      padding-bottom: 2px;
+      word-break: break-word;
+      transition: opacity 0.2s ease;
+    }
+
+    .contact-channels a:hover {
+      opacity: 0.55;
+    }
+
+    /* SERVICE HOURS */
+    .contact-hours {
+      margin-top: 24px;
+      max-width: 660px;
+      font-family: 'Gotham Narrow Bold', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.3px;
+      line-height: 2;
+      text-transform: uppercase;
+      color: #000;
+    }
+
+    .contact-hours span {
+      display: block;
+      margin-top: 8px;
+      font-family: Helvetica, Arial, sans-serif;
+      font-weight: 400;
+      font-size: 11.5px;
+      letter-spacing: 0.6px;
+      line-height: 1.9;
+      text-transform: none;
+      color: #555555;
+    }
+
+    /* SECTION LABEL */
+    .contact-section-label {
+      font-family: 'Gotham Narrow Bold', sans-serif;
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+      color: #999999;
+      margin-top: 72px;
+      margin-bottom: 18px;
+    }
+
+    /* QUICK ANSWERS GRID */
+    .contact-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: #e5e5e5;
+      border: 1px solid #e5e5e5;
+      max-width: 920px;
+    }
+
+    .contact-card {
+      background: #ffffff;
+      padding: 24px 24px 22px;
+    }
+
+    .contact-card h3 {
+      font-family: 'Gotham Narrow Bold', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #000000;
+      margin-bottom: 11px;
+    }
+
+    .contact-card p {
+      font-size: 12px;
+      line-height: 1.9;
+      letter-spacing: 0.02em;
+      color: #333333;
+    }
+
+    .contact-card a {
+      display: inline-block;
+      margin-top: 13px;
+      font-family: 'Gotham Narrow Bold', sans-serif;
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #1106e8;
+      text-decoration: none;
+      border-bottom: 1px solid #1106e8;
+      padding-bottom: 2px;
+    }
+
+    .contact-card a:hover {
+      opacity: 0.6;
+    }
+
+    /* BUSINESS / PRESS / SMALL PRINT */
+    .contact-business {
+      max-width: 720px;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      line-height: 1.9;
+      color: #333333;
+    }
+
+    .contact-business a {
+      color: #000000;
+      border-bottom: 1px solid #000000;
+      text-decoration: none;
+      padding-bottom: 1px;
+    }
+
+    .contact-legal {
+      margin-top: 60px;
+      padding-top: 24px;
+      border-top: 0.5px solid #e5e5e5;
+      max-width: 720px;
+    }
+
+    .contact-legal p {
+      font-size: 11px;
+      line-height: 1.9;
+      letter-spacing: 0.04em;
+      color: #6b7280;
+      margin-bottom: 14px;
+    }
+
+    .contact-legal strong {
+      color: #444444;
+    }
+
     /* MOBILE */
     @media(max-width:900px) {
 
@@ -361,6 +563,52 @@
 
       .contact-email {
         font-size: 14px;
+      }
+
+      /* Stack the channel rows and the answer cards on phones. */
+      .contact-channels li {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+        padding: 13px 0;
+      }
+
+      .channel-label {
+        flex: none;
+      }
+
+      .contact-channels a {
+        font-size: 13px;
+        letter-spacing: 0.06em;
+      }
+
+      .contact-hours {
+        font-size: 9.5px;
+        letter-spacing: 1.1px;
+      }
+
+      .contact-hours span {
+        font-size: 11px;
+      }
+
+      .contact-section-label {
+        margin-top: 55px;
+      }
+
+      .contact-cards {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .contact-card {
+        padding: 20px 18px 18px;
+      }
+
+      .contact-card p {
+        font-size: 11.5px;
+      }
+
+      .contact-business {
+        font-size: 12px;
       }
     }
 
@@ -764,21 +1012,85 @@
     <div class="brand-header">STUDIO EXTRAIT</div>
 
     <div class="contact-text">
-      is an independent South African fragrance house crafting extraits de parfum at a dense 25% concentration. Our high-concentration formulations are macerated in-house for projection and longevity that lasts all day.
+      is a small South African extrait de parfum house. Every bottle is blended from imported French oils at 25%+ concentration, macerated, filled and packed by hand in Gauteng — and support is handled by the same team, not a call centre. Ask about an order, a scent, or anything else and a person answers.
       <br><br>
-      To maintain quality and transparency, all customer service is managed directly through our team.
-      If you have any questions regarding orders, scents, or business inquiries, we are here to assist you personally.
+      Writing about an order? Send your order number (it looks like EXTRAIT-123456-7890 and is on your confirmation email) and we can pull it up and reply with the facts instead of guessing.
     </div>
 
-    <div class="contact-email">
-      <a href="mailto:jadon@studioextrait.co.za">jadon@studioextrait.co.za</a>
+    <ul class="contact-channels">
+      <li>
+        <span class="channel-label">Email</span>
+        <a href="mailto:jadon@studioextrait.co.za">jadon@studioextrait.co.za</a>
+      </li>
+      <li>
+        <span class="channel-label">WhatsApp</span>
+        <a href="https://wa.me/27689176485" target="_blank" rel="noopener">+27 68 917 6485</a>
+      </li>
+      <li>
+        <span class="channel-label">Instagram</span>
+        <a href="https://www.instagram.com/studioextraitsa/" target="_blank" rel="noopener">@studioextraitsa</a>
+      </li>
+    </ul>
+
+    <div class="contact-hours">
+      Service hours: Monday to Friday, 09:00 &ndash; 17:00 (SAST), excluding public holidays
+      <span>WhatsApp is the quickest way to reach us during the day. Email is better for photos, addresses and anything you want on record. Messages that land after hours or over a weekend are answered on the next business day.</span>
     </div>
 
-    <div class="contact-whatsapp" style="margin-top: 18px; font-family: 'Gotham Narrow Bold', Helvetica, Arial, sans-serif; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #000; font-weight: 700;">
-      MESSAGE ON WHATSAPP: <a href="https://wa.me/27689176485" target="_blank" rel="noopener" style="color: inherit; text-decoration: underline; font-weight: 900;">+27 68 917 6485</a>
+    <h2 class="contact-section-label">Quick answers</h2>
+
+    <div class="contact-cards">
+
+      <div class="contact-card">
+        <h3>Where is my order?</h3>
+        <p>The Courier Guy sends you an SMS and an email with your waybill link the moment your parcel is handed over — usually within 24 to 48 hours of payment. Delivery is 1 to 3 business days to major centres and up to 5 to regional areas. If no waybill has reached you two business days after you paid, send us your order number and we will chase it for you.</p>
+        <a href="returns-shipping.html">Delivery &amp; tracking</a>
+      </div>
+
+      <div class="contact-card">
+        <h3>Returns &amp; exchanges</h3>
+        <p>Seven days from the day it arrives, on a bottle that is unopened and still sealed. Send it back with The Courier Guy: the return leg is R120 (a swap is two-way, so R240) and a refund may carry a 15% admin fee. Approved refunds go back to the card or account you paid with.</p>
+        <a href="returns-shipping.html">Read the full policy</a>
+      </div>
+
+      <div class="contact-card">
+        <h3>Damaged, leaking or wrong</h3>
+        <p>Photograph it and message us within 7 days of delivery. We will collect it and get a replacement out as soon as stock allows, or refund you in full including the courier. No forms to fill in.</p>
+      </div>
+
+      <div class="contact-card">
+        <h3>Which scent should I pick?</h3>
+        <p>Tell us what you — or the person you are buying for — wear now, and we will name the closest two or three in the range. Two bottles together (the Launch Offer duo) is the cheapest way to try two profiles at once.</p>
+        <a href="catalog.html">Shop all fragrances</a>
+      </div>
+
+      <div class="contact-card">
+        <h3>Out of stock</h3>
+        <p>Every sold-out bottle carries a NOTIFY ME button on its page. Leave your email once and we will message you when that batch is back on the shelf.</p>
+        <a href="catalog.html">Browse the catalogue</a>
+      </div>
+
+      <div class="contact-card">
+        <h3>Payment &amp; promo codes</h3>
+        <p>Cards (Visa and Mastercard, plus Apple Pay and Google Pay where your device supports it) are processed by Yoco, and EFT and Capitec Pay by Ozow. You type your details on the gateway's own page — we never see or store your card. If a code will not apply, send a screenshot and we will sort it.</p>
+      </div>
+
     </div>
 
-    <div style="margin-top: 35px;">
+    <h2 class="contact-section-label">Business, press &amp; wholesale</h2>
+
+    <div class="contact-business">
+      For wholesale, stockists, press, collaborations or anything about an invoice, email
+      <a href="mailto:jadon@studioextrait.co.za?subject=WHOLESALE">jadon@studioextrait.co.za</a>
+      with WHOLESALE, PRESS or BILLING in the subject line, so it does not sit in the middle of order mail.
+    </div>
+
+    <div class="contact-legal">
+      <p><strong>Studio Extrait Proprietary Limited</strong>, Gauteng, Republic of South Africa. We sell online only, at studioextrait.co.za. Our trading address appears on your order confirmation and is available on request.</p>
+      <p>Studio Extrait is an independent label and is not affiliated with, endorsed by or sponsored by any of the designer or niche houses whose scents we reference. References such as &ldquo;inspired by Dior&rsquo;s Sauvage&rdquo; are descriptive only, to give a frame of reference for a scent profile. All third-party trademarks remain the property of their respective owners.</p>
+    </div>
+
+    <div style="margin-top: 38px;">
       <a class="back-link" href="catalog.html"
         style="font-family: inherit; font-size: 9px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; text-decoration: none; color: #000; border: 1px solid #000; padding: 10px 18px; display: inline-flex; align-items: center; gap: 6px; transition: all 0.25s ease;"
         onmouseover="this.style.background='#000'; this.style.color='#fff';"
