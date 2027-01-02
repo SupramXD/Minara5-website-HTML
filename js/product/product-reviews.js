@@ -3,6 +3,24 @@
 (function() {
   let currentProductReviews = [];
   let visibleReviewsCount = 3;
+  // A bundle page (product.html?id=any-2-50ml-fragrances) is a link that gets sent to
+  // people, so it shows reviews only: no "Write A Review" button and no form.
+  let bundleReviewMode = false;
+
+  // Flip the review form off on a bundle page. Called from js/product/product-core.js
+  // (swapContent) with product.isBundle, so it runs both for the cached product and for
+  // the products.json/Firestore pass.
+  function applyReviewMode(isBundle) {
+    bundleReviewMode = !!isBundle;
+    const form = document.getElementById("reviewForm");
+    const btn = document.getElementById("toggleReviewFormBtn");
+    if (isBundle) {
+      if (form) form.style.display = "none";
+      if (btn) btn.style.display = "none";
+    } else if (btn) {
+      btn.style.display = "";
+    }
+  }
 
   function escapeHTML(str) {
     if (!str) return "";
@@ -16,6 +34,7 @@
 
   // Toggle review form display
   function toggleReviewForm() {
+    if (bundleReviewMode) return;
     const form = document.getElementById("reviewForm");
     const btn = document.getElementById("toggleReviewFormBtn");
     if (!form) return;
@@ -61,14 +80,24 @@
     const cleanText = escapeHTML(review.text || "");
     const dateStr = review.timestamp ? new Date(review.timestamp).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : "";
 
+    // "BOUGHT: CARDAMOM TOFFEE + SWEET CINNAMON" - what this customer actually ordered,
+    // typed by them in the review form (or seeded per review). Amber is the site's flair
+    // colour, so it reads as a tag next to the grey VERIFIED BUYER chip and can never be
+    // mistaken for it. No value = no chip (older reviews keep their card unchanged).
+    const cleanPurchased = escapeHTML(review.purchased || "").trim();
+    const boughtFlair = cleanPurchased
+      ? `<span style="font-size: 7.5px; font-weight: bold; letter-spacing: 0.8px; text-transform: uppercase; color: #b45309; background: rgba(180, 83, 9, 0.12); padding: 3px 7px; border-radius: 999px; line-height: 1; white-space: nowrap;">BOUGHT: ${cleanPurchased}</span>`
+      : "";
+
     return `
       <div class="review-item-card" style="background: #ffffff; border: 1px solid #eee; padding: 14px 18px; margin-bottom: 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px;">
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #f7f7f7; padding-bottom: 8px;">
-          <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
             <span style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #000;">${cleanName}</span>
             <span style="font-size: 7.5px; font-weight: bold; letter-spacing: 0.8px; text-transform: uppercase; color: #555; background: #f5f5f5; padding: 2px 6px;">
               VERIFIED BUYER
             </span>
+            ${boughtFlair}
           </div>
           <div style="display: flex; align-items: center; gap: 10px;">
             <span style="display: inline-flex; align-items: center;">${starsHTML}</span>
@@ -290,6 +319,9 @@
   async function submitReview(event) {
     event.preventDefault();
 
+    // Bundle pages are review-only (see applyReviewMode).
+    if (bundleReviewMode) return;
+
     const params = new URLSearchParams(window.location.search);
     const prodId = params.get('id');
     if (!prodId) return;
@@ -304,12 +336,19 @@
     const nameInput = document.getElementById("reviewName");
     const textInput = document.getElementById("reviewText");
     const ratingInput = document.getElementById("reviewRatingInput");
+    // "What did you buy?" - one bottle, or two when they took the duo. Rendered as the
+    // amber BOUGHT: flair on the review card and saved with the review so it survives the
+    // Firestore -> reviews.json rebuild. Optional when the input is missing (a cached page
+    // serving the older form), required when it is on screen.
+    const purchasedInput = document.getElementById("reviewPurchased");
 
     const name = nameInput ? nameInput.value.trim() : "";
     const text = textInput ? textInput.value.trim() : "";
     const rating = ratingInput ? Number(ratingInput.value) : 5;
+    const purchased = purchasedInput ? purchasedInput.value.trim() : "";
 
     if (!name || !text || isNaN(rating)) return;
+    if (purchasedInput && !purchased) return;
 
     const submitBtn = event.target ? event.target.querySelector('button[type="submit"]') : null;
     if (submitBtn) {
@@ -342,6 +381,7 @@
           name: name,
           text: text,
           rating: rating,
+          purchased: purchased,
           timestamp: timestamp
         });
       }
@@ -355,12 +395,14 @@
         name: name,
         text: text,
         rating: rating,
+        purchased: purchased,
         timestamp: timestamp
       });
       sessionStorage.setItem("my_session_reviews", JSON.stringify(mySessionReviews));
 
       if (nameInput) nameInput.value = "";
       if (textInput) textInput.value = "";
+      if (purchasedInput) purchasedInput.value = "";
       setFormRating(5);
       toggleReviewForm();
 
@@ -377,6 +419,7 @@
   }
 
   // Global window bindings
+  window.applyReviewMode = applyReviewMode;
   window.toggleReviewForm = toggleReviewForm;
   window.setFormRating = setFormRating;
   window.buildReviewHTML = buildReviewHTML;

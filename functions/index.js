@@ -1427,6 +1427,9 @@ async function rebuildAndSyncReviews(token) {
       name: data.name || "",
       text: data.text || "",
       rating: Number(data.rating || 5),
+      // "What did you buy?" - the amber BOUGHT: flair on the review card. Only written when
+      // the review carries one, so a rebuild can never blank an older row's flair.
+      ...(data.purchased ? {purchased: String(data.purchased)} : {}),
       timestamp: data.timestamp || new Date().toISOString(),
     });
   });

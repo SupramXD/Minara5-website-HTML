@@ -1321,12 +1321,12 @@
       background: #b45309;
       color: #ffffff;
       font-family: 'Gotham Narrow Bold', sans-serif;
-      font-size: 8px;
+      font-size: 7px;
       font-weight: bold;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
+      letter-spacing: 0.4px;
       line-height: 1;
-      padding: 3px 7px;
+      padding: 2px 6px;
       border-radius: 999px;
       white-space: nowrap;
     }
@@ -1633,11 +1633,27 @@
 
       .home-product-card .hp-price-action-row {
         flex-direction: row;
+        flex-wrap: wrap;
         justify-content: space-between;
         align-items: center;
         width: 100%;
         margin-top: auto;
-        gap: 8px;
+        gap: 6px 8px;
+      }
+
+      .home-product-card .hp-price-block {
+        min-width: 0;
+        max-width: 100%;
+        flex-wrap: wrap;
+        row-gap: 5px;
+      }
+
+      /* The bundle card's row (R749 + "Launch Offer" chip + CREATE BUNDLE) used to run
+         11px past the card edge at 1440 - the chip is smaller now and the row wraps the
+         button onto its own line rather than ever spilling out. */
+      .home-product-card .add-to-cart-btn.bundle-btn,
+      .home-product-card .add-to-cart.bundle-btn {
+        margin-left: auto;
       }
 
       .home-product-card .add-to-cart {

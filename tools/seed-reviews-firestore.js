@@ -21,9 +21,12 @@
 // (`firebase login`) together with firebase-tools' public installed-app client
 // id/secret. No secret is written anywhere - the access token stays in memory.
 //
-// Idempotent: docs are written with a deterministic id (`seed-<productId>-<name>`),
-// and a review that already exists in Firestore under a different/legacy productId
-// is PATCHed in place instead of being duplicated.
+// Idempotent: docs are written with a deterministic id (`seed-<productId>-<name>`), and
+// the match key is `productId|name|rating|text` - the productId is part of the identity
+// because the SAME customer review is deliberately carried on both the single-product
+// page and the duo bundle page (with a different `purchased` flair). Matching on
+// name|rating|text alone made the bundle copy "repair" the single review's productId and
+// delete the single-page row (caught by a --dry-run on 2027-01-02).
 
 const fs = require('fs');
 const os = require('os');
@@ -97,20 +100,27 @@ function decodeFields(fields) {
 }
 
 function encodeReview(r) {
-  return {
-    fields: {
-      productId: {stringValue: String(r.productId)},
-      name: {stringValue: String(r.name)},
-      text: {stringValue: String(r.text)},
-      rating: {integerValue: String(Math.round(Number(r.rating) || 5))},
-      timestamp: {stringValue: String(r.timestamp)},
-    },
+  const fields = {
+    productId: {stringValue: String(r.productId)},
+    name: {stringValue: String(r.name)},
+    text: {stringValue: String(r.text)},
+    rating: {integerValue: String(Math.round(Number(r.rating) || 5))},
+    timestamp: {stringValue: String(r.timestamp)},
   };
+  // "What did you buy?" - printed as the amber BOUGHT: flair on the review card.
+  if (r.purchased) fields.purchased = {stringValue: String(r.purchased)};
+  return {fields};
 }
 
-// Same composite key the admin panel matches reviews on: name + rating + text.
+// Which product page a review lives on + who wrote it + what it says. The productId is
+// part of the key because the same review is intentionally carried on the bundle page too.
 function reviewKey(r) {
-  return [String(r.name || '').trim(), Number(r.rating) || 5, String(r.text || '').trim()].join('|');
+  return [
+    String(r.productId || '').trim(),
+    String(r.name || '').trim(),
+    Number(r.rating) || 5,
+    String(r.text || '').trim(),
+  ].join('|');
 }
 
 function seedId(r) {
@@ -167,18 +177,21 @@ async function main() {
   for (const review of reviews) {
     const match = byKey.get(reviewKey(review));
 
-    // A doc with the same name/rating/text but a legacy productId: fix the id in place.
+    // Already in Firestore under the same product page: only the "purchased" flair can
+    // still be out of date (reviews.json edited by hand). PATCH it and leave the rest.
     if (match) {
-      if (match.data.productId === review.productId) {
+      const want = String(review.purchased || '');
+      const have = String(match.data.purchased || '');
+      if (want === have) {
         skipped++;
         continue;
       }
-      console.log(`PATCH productId  ${match.id}: ${match.data.productId} -> ${review.productId}`);
+      console.log(`PATCH purchased  ${match.id}: "${have}" -> "${want}"`);
       if (!DRY_RUN) {
-        const res = await fetch(base + '/' + encodeURIComponent(match.id) + '?updateMask.fieldPaths=productId', {
+        const res = await fetch(base + '/' + encodeURIComponent(match.id) + '?updateMask.fieldPaths=purchased', {
           method: 'PATCH',
           headers,
-          body: JSON.stringify({fields: {productId: {stringValue: String(review.productId)}}}),
+          body: JSON.stringify({fields: {purchased: {stringValue: want}}}),
         });
         if (!res.ok) throw new Error('PATCH failed for ' + match.id + ': HTTP ' + res.status + ' - ' + (await res.text()).slice(0, 300));
       }

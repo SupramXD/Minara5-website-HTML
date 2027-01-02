@@ -507,7 +507,7 @@
         let btnHtml = '';
         if (p.stock > 0) {
           if (p.isBundle) {
-            btnHtml = `<button class="add-to-cart" onclick="window.location.href='${p.url}'"><svg class="cart-icon" style="width: 12px; height: 12px;" viewBox="0 0 30 30" fill="none"><rect x="7" y="12" width="16" height="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 12 V7 H20 V12" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>CREATE BUNDLE</span></button>`;
+            btnHtml = `<button class="add-to-cart bundle-btn" onclick="window.location.href='${p.url}'"><svg class="cart-icon" style="width: 12px; height: 12px;" viewBox="0 0 30 30" fill="none"><rect x="7" y="12" width="16" height="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 12 V7 H20 V12" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>CREATE BUNDLE</span></button>`;
           } else {
             btnHtml = `<button class="add-to-cart" onclick="addToCart('${p.id}')"><svg class="cart-icon" style="width: 12px; height: 12px;" viewBox="0 0 30 30" fill="none"><rect x="7" y="12" width="16" height="11" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 12 V7 H20 V12" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>ADD TO BAG</span></button>`;
           }

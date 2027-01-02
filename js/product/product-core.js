@@ -701,6 +701,9 @@
       if (!p) return;
       window.product = p;
       try { document.dispatchEvent(new CustomEvent('minara:product', { detail: p })); } catch (e) { }
+      // Bundle pages are review-only: no "Write A Review" button and no form (the bundle
+      // page is a link we send to people). js/product/product-reviews.js owns the switch.
+      if (typeof window.applyReviewMode === 'function') window.applyReviewMode(!!p.isBundle);
       const formatPrice = window.formatPrice || (val => {
         if (val === undefined || val === null || isNaN(val)) return "0";
         return Math.round(Number(val)).toString();

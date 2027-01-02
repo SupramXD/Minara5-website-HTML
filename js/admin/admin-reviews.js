@@ -75,6 +75,12 @@
         tdContent.style.whiteSpace = "normal";
         tdContent.style.wordBreak = "break-word";
         tdContent.textContent = review.text || "";
+        if (review.purchased) {
+          const tdPurchased = document.createElement("div");
+          tdPurchased.style.cssText = "margin-top:6px; font-size:9.5px; font-weight:bold; letter-spacing:0.6px; text-transform:uppercase; color:#b45309;";
+          tdPurchased.textContent = `BOUGHT: ${review.purchased}`;
+          tdContent.appendChild(tdPurchased);
+        }
         tr.appendChild(tdContent);
 
         // Date
@@ -149,6 +155,7 @@
     }
     if (document.getElementById("editReviewDate")) document.getElementById("editReviewDate").value = dateVal;
     if (document.getElementById("editReviewContent")) document.getElementById("editReviewContent").value = review.text || "";
+    if (document.getElementById("editReviewPurchased")) document.getElementById("editReviewPurchased").value = review.purchased || "";
 
     const modal = document.getElementById("editReviewModal");
     if (modal) modal.classList.add("active");
@@ -167,6 +174,7 @@
     const rating = document.getElementById("editReviewRating") ? Number(document.getElementById("editReviewRating").value) : 5;
     const dateStr = document.getElementById("editReviewDate") ? document.getElementById("editReviewDate").value : "";
     const text = document.getElementById("editReviewContent") ? document.getElementById("editReviewContent").value.trim() : "";
+    const purchased = document.getElementById("editReviewPurchased") ? document.getElementById("editReviewPurchased").value.trim() : "";
 
     if (!reviewId || !name || !text || isNaN(rating)) return;
 
@@ -188,7 +196,8 @@
         name: name,
         rating: rating,
         timestamp: timestamp,
-        text: text
+        text: text,
+        purchased: purchased
       });
 
       alert("Review updated successfully!");
@@ -233,6 +242,7 @@
         name: r.name,
         text: r.text,
         rating: Number(r.rating),
+        purchased: r.purchased || "",
         timestamp: r.timestamp
       }));
 

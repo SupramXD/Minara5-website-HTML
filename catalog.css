@@ -521,7 +521,10 @@
 
         .catalog-grid {
             display: grid;
-            grid-template-columns: repeat(5, 1fr);
+            /* minmax(0, 1fr) so a card can never widen its own column: the bundle card's
+               price + chip + CREATE BUNDLE row was stretching column 2 past 1fr and
+               spilling its button over the next product. */
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 45px 20px;
         }
 
@@ -727,6 +730,37 @@
             gap: 8px;
         }
 
+        /* Desktop: the bundle card's row (R749 + "Launch Offer" chip + CREATE BUNDLE)
+           is wider than a 5-column card, so the button used to run ~27px past the card
+           edge at 1440 and ~52px at 1280 - straight over the next product's price. The
+           row now wraps the button onto its own line (right-aligned) instead of ever
+           spilling out, and the price block is allowed to wrap too. */
+        @media(min-width: 901px) {
+            .product-price-action-row {
+                flex-wrap: wrap;
+                gap: 6px 8px;
+            }
+
+            .product-price-block {
+                min-width: 0;
+                max-width: 100%;
+                flex-wrap: wrap;
+                row-gap: 5px;
+            }
+
+            .product-price-action-row .add-to-cart-btn {
+                margin-left: auto;
+            }
+
+            /* "CREATE BUNDLE" is the longest button label in the catalog: a slightly
+               tighter box keeps price + chip + button on ONE line at 1440px (a 248px
+               card) and only lets it wrap below that. */
+            .add-to-cart-btn.bundle-btn {
+                padding: 10px 12px;
+                letter-spacing: 0.1em;
+            }
+        }
+
         .product-price-block {
             font-family: 'Gotham Narrow Bold', sans-serif;
             font-size: 13.5px;
@@ -755,19 +789,21 @@
         /* "Sale price only" chip (Admin -> Sale display): amber pill printed next to the
            blue sale price instead of the crossed-out regular price. Amber (#b45309) is
            the site's flair colour and collides with neither the saving blue (#1106e8) nor
-           the red SAVE 5% badge. */
+           the red SAVE 5% badge. Trimmed down on 2026-01-02 (8px/3px 7px/0.8em ->
+           7px/2px 6px/0.4em, 80px -> 60px wide) so "Launch Offer" sits next to the price
+           next to CREATE BUNDLE inside a 5-column card. */
         .sale-chip {
             display: inline-flex;
             align-items: center;
             background: #b45309;
             color: #ffffff;
             font-family: 'Gotham Narrow Bold', sans-serif;
-            font-size: 8px;
+            font-size: 7px;
             font-weight: bold;
             text-transform: uppercase;
-            letter-spacing: 0.8px;
+            letter-spacing: 0.4px;
             line-height: 1;
-            padding: 3px 7px;
+            padding: 2px 6px;
             border-radius: 999px;
             white-space: nowrap;
         }

@@ -637,6 +637,10 @@
               </svg>
               <span>CREATE BUNDLE</span>
             `;
+            // The bundle button carries the longest label, so it gets the tighter
+            // desktop box (catalog.css .add-to-cart-btn.bundle-btn) that keeps the
+            // price + chip + button on one line inside a 5-column card.
+            btn.classList.add('bundle-btn');
             btn.disabled = false;
             btn.style.opacity = "";
             btn.style.cursor = "pointer";
