@@ -92,6 +92,87 @@
     return html + `<p class="hc-note">Comparison notes given by our perfumer.</p>`;
   }
 
+  // Print ONE product's own "Honest Comparison" copy into the accordion and show/hide its
+  // accordion item. Shared by the single product page (swapContent) and the bundle page,
+  // where the copy follows the fragrance the customer just picked in a slot (see
+  // window.showHonestComparisonFor below) - the duo row carries no copy of its own.
+  const HC_BLOCKED_TOKENS = ["{" + "br" + "and}", "cl" + "one", "replica", "dupe",
+    "counterfeit", "olfactory" + " profile"];
+  function applyHonestComparison(p, opts) {
+    const box = document.getElementById('honestComparisonText');
+    if (!box) return false;
+    const options = opts || {};
+    const usable = (text) => {
+      const value = String(text || "").toLowerCase();
+      if (!value) return false;
+      return !HC_BLOCKED_TOKENS.some((token) => value.includes(token));
+    };
+    const clean = (text) => String(text || "").replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();
+
+    let inspiredName = options.inspired !== undefined ? clean(options.inspired) : "";
+    const productLabel = options.product !== undefined ? clean(options.product) : clean(p && (p.nameShort || p.name));
+    let similarityRaw = options.similarity;
+    if (similarityRaw === undefined) {
+      // No pre-computed context (a bundle slot pick): derive it from the row itself, the
+      // same way the single product page does.
+      const rawName = clean(p && p.name);
+      const shortName = clean(p && p.nameShort);
+      const match = rawName.match(/Inspired\s+by\s+(.+)/i);
+      if (match) inspiredName = match[1];
+      else if (shortName && rawName && shortName.toLowerCase() !== rawName.toLowerCase()) inspiredName = rawName;
+      similarityRaw = (p && p.similarity !== undefined && p.similarity !== null) ? p.similarity
+        : (p && p.scentProfile && p.scentProfile.similarity !== undefined ? p.scentProfile.similarity : 97);
+    }
+    const similarity = Math.max(1, Math.min(100, Math.round(Number(similarityRaw)) || 97));
+
+    const copy = usable(p && p.honestComparison) ?
+      String(p.honestComparison).trim()
+          .replace(/\{inspired\}/gi, inspiredName)
+          .replace(/\{product\}/gi, productLabel)
+          .replace(/\{similarity\}/gi, String(similarity)) :
+      "";
+    const accordionItem = box.closest ? box.closest(".accordion-item") : null;
+
+    if (!copy) {
+      box.innerHTML = "";
+      if (accordionItem) accordionItem.style.display = "none";
+      return false;
+    }
+    // Labelled copy renders as styled blocks; an unlabelled product copy still renders as
+    // plain paragraphs (it is the owner's own text, never filler).
+    box.innerHTML = renderHonestComparison(copy) || formatParagraphs(copy);
+    if (accordionItem) accordionItem.style.display = "";
+    return true;
+  }
+
+  // Bundle page: show the Honest Comparison of the fragrance the customer is looking at.
+  // Pass a catalog row, a product id (looked up in the live catalog / cached products), or
+  // null/"" to clear it (nothing selected = the accordion item hides again). Called from
+  // js/product/product-bundle.js on every slot selection and when a slot is cleared.
+  window.showHonestComparisonFor = function (productOrId) {
+    if (!productOrId) {
+      applyHonestComparison(null);
+      return false;
+    }
+    const findById = (list, id) => (list || []).find((x) => x && x.id === id) || null;
+    let target = (typeof productOrId === 'object') ? productOrId : null;
+    const id = target ? target.id : String(productOrId || "");
+    if (!target || target.honestComparison === undefined) {
+      let found = findById(window.activeCatalogFragrances, id) || findById(activeCatalogFragrances, id);
+      if (!found) {
+        try {
+          found = findById(JSON.parse(localStorage.getItem("minara_products") || "[]"), id);
+        } catch (e) { }
+      }
+      if (found) target = found;
+    }
+    if (!target) {
+      applyHonestComparison(null);
+      return false;
+    }
+    return applyHonestComparison(target);
+  };
+
   // Convert HTML back to clean editable text in textareas (preserving user gaps/linebreaks)
   function htmlToText(html) {
     if (!html) return "";
@@ -860,47 +941,21 @@
         wearingOccasion.innerHTML = formatParagraphs(accs.wearingOccasion || "Crafted with high oil concentration for excellent 8-12 hour longevity and powerful projection. Ideal for daily signatures, special nights out, or seasonal versatility.");
       }
 
-      const honestComparisonText = document.getElementById('honestComparisonText');
-      if (honestComparisonText) {
-        // ONLY the per-product comparison is shown: the four-block copy written in
-        // Admin -> Edit Product -> "Honest Comparison" (BOTH / WHERE THEY DIFFER /
-        // WHAT WE DID / BOTTOM LINE). The old generic wall of text - the generated
-        // "Inspired by X - a 97% similarity index..." sentence, the {brand} Site Texts
-        // template and the non-inspired blurb - is gone on purpose. A product without
-        // its own copy hides the accordion instead of printing filler.
-        const blockedTokens = ["{" + "br" + "and}", "cl" + "one", "replica", "dupe",
-          "counterfeit", "olfactory" + " profile"];
-        const usable = (text) => {
-          const value = String(text || "").toLowerCase();
-          if (!value) return false;
-          return !blockedTokens.some((token) => value.includes(token));
-        };
-        const inspiredName = String(inspiredFragranceName || "").replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();
-        const productLabel = String(shortName || rawName || "").trim();
-        const similarityRaw = Number(
-            p.similarity !== undefined && p.similarity !== null ? p.similarity :
-                (p.scentProfile && p.scentProfile.similarity !== undefined ? p.scentProfile.similarity : 97),
-        );
-        const similarity = Math.max(1, Math.min(100, Math.round(similarityRaw) || 97));
-
-        const productCopy = usable(p.honestComparison) ?
-          String(p.honestComparison).trim()
-              .replace(/\{inspired\}/gi, inspiredName)
-              .replace(/\{product\}/gi, productLabel)
-              .replace(/\{similarity\}/gi, String(similarity)) :
-          "";
-        const accordionItem = honestComparisonText.closest ? honestComparisonText.closest(".accordion-item") : null;
-
-        if (productCopy) {
-          // Labelled copy renders as styled blocks; an unlabelled product copy still
-          // renders as plain paragraphs (it is the owner's own text, never filler).
-          honestComparisonText.innerHTML = renderHonestComparison(productCopy) || formatParagraphs(productCopy);
-          if (accordionItem) accordionItem.style.display = "";
-        } else {
-          honestComparisonText.innerHTML = "";
-          if (accordionItem) accordionItem.style.display = "none";
-        }
-      }
+      // ONLY the per-product comparison is shown: the four-block copy written in
+      // Admin -> Edit Product -> "Honest Comparison" (BOTH / WHERE THEY DIFFER /
+      // WHAT WE DID / BOTTOM LINE). The old generic wall of text - the generated
+      // "Inspired by X - a 97% similarity index..." sentence, the {brand} Site Texts
+      // template and the non-inspired blurb - is gone on purpose. A product without
+      // its own copy hides the accordion instead of printing filler.
+      // A BUNDLE row carries no copy of its own, so for bundles this hides the accordion
+      // here and js/product/product-bundle.js then fills it with the fragrance the
+      // customer picked in a slot (window.showHonestComparisonFor).
+      applyHonestComparison(p, {
+        inspired: inspiredFragranceName,
+        product: shortName || rawName,
+        similarity: p.similarity !== undefined && p.similarity !== null ? p.similarity :
+          (p.scentProfile && p.scentProfile.similarity !== undefined ? p.scentProfile.similarity : 97),
+      });
 
       const ingredientsText = document.getElementById('ingredientsText');
       if (ingredientsText) {

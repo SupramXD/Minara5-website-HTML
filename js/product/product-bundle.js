@@ -222,6 +222,7 @@
 
           window.bundleScentActiveIndex = index;
           updateAddToBagBtnState();
+          syncHonestComparison(index);
         };
 
         itemEl.appendChild(leftContainer);
@@ -244,6 +245,24 @@
         window.renderProductScentProfile(p, selectedScents, activeCatalogFragrances);
       }
     };
+
+    // The "Honest Comparison" accordion follows the fragrance the customer is looking at:
+    // the perfume they just picked in a slot, else the slot they last used, else the first
+    // filled one - and nothing selected puts it back to hidden, because the bundle row has
+    // no comparison copy of its own. window.showHonestComparisonFor() (product-core.js)
+    // does the rendering, so the copy on a bundle page is the same four-block text as on
+    // that perfume's own page.
+    const syncHonestComparison = (preferredIndex) => {
+      if (typeof window.showHonestComparisonFor !== 'function') return;
+      const order = [];
+      if (typeof preferredIndex === 'number' && preferredIndex >= 0) order.push(preferredIndex);
+      for (let i = 0; i < selectedScents.length; i++) {
+        if (order.indexOf(i) === -1) order.push(i);
+      }
+      const picked = order.map((i) => selectedScents[i]).find((s) => s && s.id);
+      window.showHonestComparisonFor(picked ? picked.id : null);
+    };
+    window.syncBundleHonestComparison = syncHonestComparison;
 
     const updateAddToBagBtnState = () => {
       syncScentProfile();
@@ -354,6 +373,7 @@
 
         window.bundleScentActiveIndex = i;
         updateAddToBagBtnState();
+        syncHonestComparison(i);
       };
 
       if (window.innerWidth <= 900) {
@@ -401,6 +421,7 @@
           if (!inputEl.value.trim()) {
             selectedScents[i] = null;
             updateAddToBagBtnState();
+            syncHonestComparison();
           }
         }
       };
@@ -419,6 +440,7 @@
         displayBox.style.display = "none";
         inputBox.style.display = "flex";
         updateAddToBagBtnState();
+        syncHonestComparison();
 
         if (window.innerWidth <= 900) {
           setTimeout(() => {
@@ -465,6 +487,9 @@
     };
 
     updateAddToBagBtnState();
+    // Fresh page (or a re-render after the products.json / live-stock pass): any slots
+    // restored from sessionStorage get their Honest Comparison straight away.
+    syncHonestComparison(typeof window.bundleScentActiveIndex === 'number' ? window.bundleScentActiveIndex : undefined);
   }
 
   function renderDrawerList(catalogList, reviewsMapData, formatBrandNameFn, parentProduct) {

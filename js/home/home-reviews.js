@@ -19,6 +19,20 @@
       .replace(/'/g, "&#039;");
   }
 
+  // Fisher-Yates. The strip is dealt in a fresh random order on every visit, so the
+  // homepage no longer opens on the same review every single time (the admin-curated
+  // `featured_reviews` order is the pool, not the running order).
+  function shuffle(list) {
+    const arr = (list || []).slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
   function starSVG(filled, size) {
     const w = size || 16;
     if (filled) {
@@ -130,7 +144,15 @@
     if (rotateTimer) clearTimeout(rotateTimer);
     if (featuredReviews.length <= 1) return;
     rotateTimer = setTimeout(() => {
-      currentIndex = (currentIndex + 1) % featuredReviews.length;
+      const next = currentIndex + 1;
+      if (next >= featuredReviews.length) {
+        // End of a pass: re-deal, so the running order never becomes predictable and a
+        // visitor who stays a while does not see the same sequence twice.
+        featuredReviews = shuffle(featuredReviews);
+        currentIndex = 0;
+      } else {
+        currentIndex = next;
+      }
       renderSlide();
     }, 5200);
   }
@@ -145,6 +167,7 @@
     }
 
     renderAggregate();
+    featuredReviews = shuffle(featuredReviews);
     currentIndex = 0;
     renderSlide(true);
   }
